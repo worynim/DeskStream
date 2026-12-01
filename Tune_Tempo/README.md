@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# Tune & Tempo — Tuner & Metronome (v0.1.3)
+# Tune & Tempo — Tuner & Metronome (v0.1.4)
 
 An **instrument tuner** that measures pitch from a microphone, combined with a **metronome**.
 The tuner shows the target note, octave and **which string** for the chosen instrument; the metronome has accents and a silent mode.

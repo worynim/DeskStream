@@ -1,6 +1,6 @@
 [English](GUIDE.md) | **한국어**
 
-# Tune & Tempo 상세 가이드 - v0.1.3
+# Tune & Tempo 상세 가이드 - v0.1.4
 
 [README](README.ko.md)의 자세한 설명입니다.
 

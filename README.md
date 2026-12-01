@@ -42,7 +42,7 @@ Click a name to open that project's README.
 | 13 | [Page_Turner](./Page_Turner/) (v1.1.0) | BLE page turner for web novels, webtoons, Shorts and slides |
 | | **Graphics & demos** | |
 | 14 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/) (v3.6.0) | 128-band audio visualizer from a microphone |
-| 15 | [Tune_Tempo](./Tune_Tempo/) (v0.1.3) | Microphone instrument tuner (with string number) and metronome |
+| 15 | [Tune_Tempo](./Tune_Tempo/) (v0.1.4) | Microphone instrument tuner (with string number) and metronome |
 | 16 | [Game_Of_Life](./Game_Of_Life/) (v1.1.1) | Game of Life on 512x64 |
 | 17 | [OLED_Wide_test](./OLED_Wide_test/) (v1.3.1) | Demo that drives the four screens as one 512x64 screen |
 | — | [Desk_Runner](./Desk_Runner/) (v0.1.0) | One-button runner game: jump with screen 4 (not in the web flasher yet) |
