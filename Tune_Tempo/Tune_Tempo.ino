@@ -1,14 +1,14 @@
 // worynim@gmail.com
 /**
  * @file Tune_Tempo.ino
- * @brief Tune & Tempo 0.1.4 — 악기 튜너 + 메트로놈
+ * @brief Tune & Tempo 0.1.5 — 악기 튜너 + 메트로놈
  * @details GPIO 0 마이크(ADC 32kHz → FIR → 16kHz → YIN)로 음높이를 재고,
  *          악기 프리셋(기타·베이스·우쿨렐레·바이올린·크로매틱)에 맞춰 목표 음·옥타브·줄 번호를 보여 준다.
  *          메트로놈은 esp_timer 원샷으로 절대 시각에 맞춰 울리고, 무음 모드에서는 화면·LED로 박을 보여 준다.
  *
  * 버튼 규칙 (화면을 누르면 그 아래 버튼이 눌린다 → 화면마다 아래 띠에 자기 버튼 역할을 적는다)
  *   BTN1 = 이 모드의 "고르기/주 동작"   BTN2 = − / 아래   BTN3 = + / 위   BTN4 = 다음 모드
- *   BTN4 길게 = 런처로 (모든 모드 공통)
+ *   BTN4 길게는 쓰지 않는다. 런처 진입은 USB를 뺐다가 BTN1을 누른 채 연결하거나 리셋하고, BTN1을 2초 더 누르고 있기뿐이다.
  *
  *            BTN1                    BTN2           BTN3           BTN4
  *   튜너     악기 바꾸기              기준음 낮은 줄  기준음 높은 줄  → 메트로놈
@@ -334,11 +334,11 @@ static Mode nextMode(Mode m) {
     return m == Mode::Tuner ? Mode::Metro : (m == Mode::Metro ? Mode::Settings : Mode::Tuner);
 }
 
-/** BTN4 이름표: 다음 모드 이름 + 길게 = 런처 */
+/** BTN4 이름표: 다음 모드 이름 */
 static void drawModeKey() {
     char buf[20];
     snprintf(buf, sizeof(buf), "> %s", nextMode(mode) == Mode::Metro ? "METRO" : modeName(nextMode(mode)));
-    drawKey(3, buf, "hold:EXIT");
+    drawKey(3, buf);
 }
 
 /** 메트로놈·설정의 OLED4 본문: 세 모드 중 지금 위치 */
@@ -691,13 +691,7 @@ static void handleButtons() {
     for (int i = 0; i < ds::kNumButtons; i++) ev[i] = buttons.events(i);
     const uint32_t now = millis();
 
-    // BTN4: 모든 모드 공통 — 짧게 = 다음 모드, 길게 = 런처
-    if (ev[3] & ds::BUTTON_LONG) {
-        store.saveNow();
-        metroStop();
-        if (!ds::returnToLauncher()) Serial.println("# launcher not installed");
-        return;
-    }
+    // BTN4: 모든 모드 공통 — 짧게 = 다음 모드 (길게는 쓰지 않음)
     if (ev[3] & ds::BUTTON_SHORT) {
         enterMode(nextMode(mode));
         return;

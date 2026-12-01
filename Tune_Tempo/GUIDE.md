@@ -74,7 +74,7 @@ Instrument and BPM are stored too. Settings are saved when you leave the setting
 
 ## 📺 Screen Layout
 
-The strip at the bottom of each screen names its button's role and inverts while pressed. OLED4's strip shows the next mode and `hold:EXIT` (launcher).
+The strip at the bottom of each screen names its button's role and inverts while pressed. OLED4's strip shows the next mode. To open the launcher: unplug USB, then plug it back in (or reset) while holding BTN1, and keep holding BTN1 for 2 more seconds.
 
 | Mode | OLED1 (BTN1) | OLED2 (BTN2) | OLED3 (BTN3) | OLED4 (BTN4) |
 | :--- | :--- | :--- | :--- | :--- |

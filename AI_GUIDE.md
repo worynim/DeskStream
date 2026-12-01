@@ -319,9 +319,9 @@ server.begin();
 
 - The launcher (esp-launcher) lives in the factory partition and apps are installed into `ota_0`. `ds::returnToLauncher()` sets the next
   boot to factory and restarts (it does not return). If there is no launcher or the boot partition cannot be changed, it returns `false` and changes nothing.
-- New projects should add **long press on the mode button = return to launcher** (Tune_Tempo: hold screen 4, Morse_Trainer: hold screen 1).
-  Save pending settings with `store.saveNow()` first; on failure, log something like `# launcher not installed` to serial and keep running.
-- The button-combo return (unplug USB, plug it back in while holding BTN1, keep holding 2 seconds) is handled by the bootloader and has nothing to do with app code.
+- **The only way into the launcher: unplug USB, then plug it back in (or reset) while holding BTN1, and keep holding BTN1 for 2 more seconds** (a rule for every project). The bootloader handles it, so app code is not involved.
+- Apps do not call `ds::returnToLauncher()` from a button (long press or otherwise), and no button long press returns to the launcher.
+  The library function stays, but new projects do not wire it to a button.
 
 ### 5.9 Other
 

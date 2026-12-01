@@ -42,11 +42,11 @@ DeskStream 보드용 20가지 프로그램입니다. 번호는 웹 플래셔·�
 | 13 | [Page_Turner](./Page_Turner/README.ko.md) (v1.1.0) | 웹소설·웹툰·쇼츠·발표용 BLE 페이지 터너 |
 | | **그래픽·데모** | |
 | 14 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/README.ko.md) (v3.6.0) | 마이크 입력 128밴드 오디오 비주얼라이저 |
-| 15 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.1.4) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |
+| 15 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.1.5) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |
 | 16 | [Game_Of_Life](./Game_Of_Life/README.ko.md) (v1.1.1) | 512x64 생명 게임 |
 | 17 | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.5.0) | 화면 4로 점프하며 너트·별을 모으는 원버튼 러너 게임, 칩튠 음악, 레벨이 오를수록 어려워짐 |
 | 18 | [Tilt_Fluid](./Tilt_Fluid/README.ko.md) (v0.1.0) | 화면 4개를 긴 수조로 쓰고 MPU-6050으로 기울이는 알갱이 유체 — 물(FLIP)·모래·꿀 |
-| 19 | [Morse_Trainer](./Morse_Trainer/README.ko.md) (v0.2.0) | 화면을 전신 키로 누르는 모스 부호 연습기, 속도 자동 맞춤, Koch 순서 연습·레벨 자동 올리기 |
+| 19 | [Morse_Trainer](./Morse_Trainer/README.ko.md) (v0.2.1) | 화면을 전신 키로 누르는 모스 부호 연습기, 속도 자동 맞춤, Koch 순서 연습·레벨 자동 올리기 |
 | 20 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.3.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
 
 ## 🚀 시작하기

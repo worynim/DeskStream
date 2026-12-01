@@ -30,7 +30,9 @@ Set HAND to LEFT to mirror the layout (screen 1 becomes the key). The band at th
 | Screen 4 (key) | send | send | next item |
 | Screen 3 | play back the text | play the question | + (repeats while held) |
 | Screen 2 | delete a letter · hold = clear all | skip | − (repeats while held) |
-| Screen 1 | next mode · hold = launcher | next mode · hold = launcher | next mode · hold = launcher |
+| Screen 1 | next mode | next mode | next mode |
+
+To open the launcher: unplug USB, then plug it back in (or reset) while holding BTN1, and keep holding BTN1 for 2 more seconds (the app itself never jumps to the launcher).
 
 Settings: SPEED (AUTO / 5–40 WPM) · TONE (400–1200 Hz) · SOUND · LEVEL (2–41) · AUTO LV (raise the level automatically) · HINT (show the code above the question) · HAND.
 Settings and the speed AUTO learned are saved in NVS `morse`.

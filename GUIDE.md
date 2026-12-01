@@ -110,7 +110,7 @@ A launcher that lets you switch projects on the board without a PC. The launcher
 
 - If you flash another project with the web flasher onto a board that has the launcher, the flasher reads the board's partition table and installs **only the app** into ota_0, **keeping the launcher**.
 - To remove the launcher, turn on **Erase all** and flash any project (all 4 images are written the old way).
-- To return to the launcher from app code, call `ds::returnToLauncher()` from DeskStreamCore 0.7.0.
+- Step 4 above (unplug USB, then plug it back in (or reset) while holding BTN1, and keep holding BTN1 for 2 more seconds) is the only way into the launcher. Apps never jump to the launcher from a button (DeskStreamCore's `ds::returnToLauncher()` is not wired to any button).
 - The launcher source lives in the separate `esp-launcher` repository. The released files are a bundle exported with `tools/mkbundle.py deskstream_c3 <DeskStream>/firmware/Launcher`.
 
 ### Related Files and Links

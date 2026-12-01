@@ -15,7 +15,7 @@ The tuner shows the target note, octave and **which string** for the chosen inst
 
 ## 🎮 Buttons
 
-The strip at the bottom of each screen names what its button does. **BTN4 = next mode** (tuner → metronome → settings), **hold BTN4 = launcher**.
+The strip at the bottom of each screen names what its button does. **BTN4 = next mode** (tuner → metronome → settings). To open the launcher: unplug USB, then plug it back in (or reset) while holding BTN1, and keep holding BTN1 for 2 more seconds.
 
 | Mode | BTN1 | BTN2 | BTN3 |
 | :--- | :--- | :--- | :--- |

@@ -8,7 +8,7 @@
  *            화면 1·2 = 모드에 따라 풀이 글 / 문제·점수 / 설정 목록
  *          화면 1~3 아래 띠에 그 화면(=버튼)의 역할을 적는다. 누르고 있으면 띠가 비워진다.
  *
- *          모드 (화면 1 짧게 = 다음 모드, 길게 = 런처):
+ *          모드 (화면 1 짧게 = 다음 모드. 길게 눌러도 아무 일 없음):
  *            FREE     자유 치기. 화면 2 = 한 글자 지우기(길게 = 모두), 화면 3 = 친 글 다시 듣기.
  *                     점 8개 이상(정정 부호)도 한 글자 지우기.
  *            PRACTICE Koch 순서 레벨만큼의 글자를 문제로 낸다. 맞히면 다음, 틀리면 정답 부호를 보여 주고 다시.
@@ -16,6 +16,8 @@
  *                     AUTO LV가 켜져 있으면 최근 20개 중 90% 이상 맞힐 때 레벨 +1, 새 글자를 바로 낸다.
  *            SETUP    키 = 다음 항목, 화면 2 = −, 화면 3 = + (누르고 있으면 반복).
  *                     SPEED(AUTO/5~40 WPM) · TONE · SOUND · LEVEL · AUTO LV · HINT · HAND
+ *
+ *          런처 진입은 USB를 뺐다가 BTN1을 누른 채 연결하거나 리셋하고, BTN1을 2초 더 누르고 있기뿐이다 (앱 안에서는 가지 않는다).
  *
  *          속도 AUTO: 최근 누름 길이로 점·선 길이를 스스로 맞춘다 (keyer.h).
  *          키는 1ms 주기 태스크가 직접 읽어(5ms 안정) 눌림·놓임 시각을 큐로 보내고, 판정은 메인 루프가 한다.
@@ -387,7 +389,7 @@ static void drawTextArea() {
 
 static void renderFree(uint32_t now) {
     drawTextArea();
-    drawBand(pos(3), "> PRACTICE", "hold:EXIT");
+    drawBand(pos(3), "> PRACTICE");
     drawBand(pos(2), "DELETE", "hold:CLEAR");
     drawCurrent(now, "PLAY TEXT");
     drawKeyScreen("KEY");
@@ -401,7 +403,7 @@ static void renderPractice(uint32_t now) {
         s.setFont(u8g2_font_logisoso42_tr);
         char buf[2] = {t, 0};
         drawCentered(s, 52, buf);
-        drawBand(pos(3), "> SETUP", "hold:EXIT");
+        drawBand(pos(3), "> SETUP");
     }
     {   // 점수 (P2)
         U8G2& s = display.screen(pos(2));
@@ -475,7 +477,7 @@ static void renderSetup() {
             drawRight(s, 124, y + 8, buf);
             s.setDrawColor(1);
         }
-        drawBand(pos(3), "> FREE", "hold:EXIT");
+        drawBand(pos(3), "> FREE");
     }
     {   // 항목 이름·설명 (P2)
         U8G2& s = display.screen(pos(2));
@@ -649,13 +651,7 @@ static void handleButtons(uint32_t now) {
     const bool keyShort = takeFlag(shortFlag, key);
     longFlag[key] = repeatFlag[key] = false;
 
-    if (takeFlag(longFlag, p3)) {
-        shortFlag[p3] = false;
-        buzzer.stop();
-        store.saveNow();
-        if (!ds::returnToLauncher()) Serial.println("# launcher not installed");
-        return;
-    }
+    // 길게 누름은 쓰지 않는다 (런처 진입은 부팅 때 BTN1 홀드뿐). 남은 플래그는 아래에서 버린다
     if (takeFlag(shortFlag, p3)) {
         click();
         setMode(nextMode(mode));

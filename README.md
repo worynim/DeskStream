@@ -42,11 +42,11 @@ Click a name to open that project's README.
 | 13 | [Page_Turner](./Page_Turner/) (v1.1.0) | BLE page turner for web novels, webtoons, Shorts and slides |
 | | **Graphics & demos** | |
 | 14 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/) (v3.6.0) | 128-band audio visualizer from a microphone |
-| 15 | [Tune_Tempo](./Tune_Tempo/) (v0.1.4) | Microphone instrument tuner (with string number) and metronome |
+| 15 | [Tune_Tempo](./Tune_Tempo/) (v0.1.5) | Microphone instrument tuner (with string number) and metronome |
 | 16 | [Game_Of_Life](./Game_Of_Life/) (v1.1.1) | Game of Life on 512x64 |
 | 17 | [Desk_Runner](./Desk_Runner/) (v0.5.0) | One-button runner game: jump with screen 4, collect nuts and stars, chiptune music; keeps getting harder with levels |
 | 18 | [Tilt_Fluid](./Tilt_Fluid/) (v0.1.0) | Particle fluid in one long tank across the four screens, tilted with an MPU-6050: water (FLIP), sand, honey |
-| 19 | [Morse_Trainer](./Morse_Trainer/) (v0.2.0) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order practice with automatic level-up |
+| 19 | [Morse_Trainer](./Morse_Trainer/) (v0.2.1) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order practice with automatic level-up |
 | 20 | [OLED_Wide_test](./OLED_Wide_test/) (v1.3.1) | Demo that drives the four screens as one 512x64 screen |
 
 ## 🚀 Getting Started

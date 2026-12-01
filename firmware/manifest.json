@@ -733,7 +733,7 @@
     {
       "id": "Tune_Tempo",
       "name": "튜너 & 메트로놈",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "icon": "🎸",
       "order": 15,
       "description": "마이크로 음높이를 재는 악기 튜너(기타·베이스·우쿨렐레·바이올린·크로매틱, 목표 음·옥타브·줄 번호 표시)와 박자 강세·무음 모드를 갖춘 메트로놈",
@@ -748,9 +748,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-01T07:49:11.846Z",
+      "exportedAt": "2026-12-01T19:18:09.531Z",
       "sourcePath": "Tune_Tempo",
-      "sourceCommit": "755971ab8a36b958a6066a4b5c8ac1a3c8f85607",
+      "sourceCommit": "33e35e5523037b72d0773f0da4e83b78504c4826",
       "images": [
         {
           "offset": "0x0",
@@ -773,8 +773,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Tune_Tempo/Tune_Tempo.ino.bin",
-          "size": 490288,
-          "sha256": "a09bc21a698869cb9f79478173c0f563da1721fb8888a0570fc78a4131ac4037"
+          "size": 489920,
+          "sha256": "ebb071cbcec8bb2e6f6c8d1d1330d3440f65d3dbecd38c3d33c29f2e9c55852d"
         }
       ]
     },
@@ -925,7 +925,7 @@
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "icon": "📟",
       "order": 19,
       "description": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
@@ -940,9 +940,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-01T15:06:34.306Z",
+      "exportedAt": "2026-12-01T19:19:19.916Z",
       "sourcePath": "Morse_Trainer",
-      "sourceCommit": "4077f392b9bfec5990040be8542042a43f2172af",
+      "sourceCommit": "33e35e5523037b72d0773f0da4e83b78504c4826",
       "images": [
         {
           "offset": "0x0",
@@ -965,8 +965,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Morse_Trainer/Morse_Trainer.ino.bin",
-          "size": 456960,
-          "sha256": "c1fc77b379fc5a711c5244176f47c293d37f0b37bc9184c57f424923a8ff73d5"
+          "size": 456576,
+          "sha256": "b8469dcdbdb9199c1e367dad3059dd27e7c6d77394f4c6b096be71713e106b44"
         }
       ]
     },

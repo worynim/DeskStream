@@ -212,7 +212,7 @@
     {
       "id": "Tune_Tempo",
       "name": "튜너 & 메트로놈",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "icon": "🎸",
       "order": 15,
       "sourcePath": "Tune_Tempo",
@@ -264,7 +264,7 @@
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "icon": "📟",
       "order": 19,
       "sourcePath": "Morse_Trainer",
