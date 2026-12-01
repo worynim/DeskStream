@@ -18,7 +18,7 @@ https://www.youtube.com/playlist?list=PL2He47zwR3XjQv_0kjdzW76SOO_vlLyVU
 - Details: see [hardware.md](./hardware.md)
 
 ## 📁 Sub-Projects
-18 programs for the DeskStream board. The numbers match the web flasher and launcher list (0 is the launcher).
+19 programs for the DeskStream board. The numbers match the web flasher and launcher list (0 is the launcher).
 Click a name to open that project's README.
 
 | # | Project | Description |
@@ -45,7 +45,8 @@ Click a name to open that project's README.
 | 15 | [Tune_Tempo](./Tune_Tempo/) (v0.1.4) | Microphone instrument tuner (with string number) and metronome |
 | 16 | [Game_Of_Life](./Game_Of_Life/) (v1.1.1) | Game of Life on 512x64 |
 | 17 | [Desk_Runner](./Desk_Runner/) (v0.5.0) | One-button runner game: jump with screen 4, collect nuts and stars, chiptune music; keeps getting harder with levels |
-| 18 | [OLED_Wide_test](./OLED_Wide_test/) (v1.3.1) | Demo that drives the four screens as one 512x64 screen |
+| 19 | [Morse_Trainer](./Morse_Trainer/) (v0.2.0) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order practice with automatic level-up |
+| 20 | [OLED_Wide_test](./OLED_Wide_test/) (v1.3.1) | Demo that drives the four screens as one 512x64 screen |
 
 ## 🚀 Getting Started
 

@@ -241,9 +241,23 @@
       "descEn": "One-button runner game: a little robot called Bolt runs across a desk at night and jumps over stationery. Screens 1–3 are the play area, press screen 4 to jump, collect nuts and stars, with a four-part chiptune soundtrack. It keeps speeding up for over 9 minutes, and the level rises every 1000 points with combo obstacles"
     },
     {
+      "id": "Morse_Trainer",
+      "name": "19 모스 부호 연습기",
+      "nameEn": "19 Morse Trainer",
+      "version": "0.2.0",
+      "chip": "esp32c3",
+      "board": "deskstream_c3",
+      "layout": "ds4m-v1",
+      "url": "https://worynim.github.io/DeskStream/firmware/Morse_Trainer/Morse_Trainer.ino.bin",
+      "size": 456960,
+      "sha256": "c1fc77b379fc5a711c5244176f47c293d37f0b37bc9184c57f424923a8ff73d5",
+      "desc": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
+      "descEn": "Press one screen like a telegraph key to send Morse code: a sidetone sounds and your keying is decoded into letters. Speed adapts to you (AUTO), and practice mode quizzes letters in Koch order and raises the level automatically when you do well"
+    },
+    {
       "id": "OLED_Wide_test",
-      "name": "18 초광폭 OLED 테스트",
-      "nameEn": "18 Ultra-wide OLED Test",
+      "name": "20 초광폭 OLED 테스트",
+      "nameEn": "20 Ultra-wide OLED Test",
       "version": "1.3.1",
       "chip": "esp32c3",
       "board": "deskstream_c3",
