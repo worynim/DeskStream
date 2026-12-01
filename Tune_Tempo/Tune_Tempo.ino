@@ -1,22 +1,21 @@
 // worynim@gmail.com
 /**
  * @file Tune_Tempo.ino
- * @brief Tune & Tempo 0.1.0 — 악기 튜너 + 메트로놈
+ * @brief Tune & Tempo 0.1.1 — 악기 튜너 + 메트로놈
  * @details GPIO 0 마이크(ADC 32kHz → FIR → 16kHz → YIN)로 음높이를 재고,
  *          악기 프리셋(기타·베이스·우쿨렐레·바이올린·크로매틱)에 맞춰 목표 음·옥타브·줄 번호를 보여 준다.
  *          메트로놈은 esp_timer 원샷으로 절대 시각에 맞춰 울리고, 무음 모드에서는 화면·LED로 박을 보여 준다.
  *
- * 튜너 버튼
- *   BTN1 짧게: 악기 바꾸기          BTN2 짧게: 기준음 (누를 때마다 다음 줄)
- *                                   BTN2 길게: 잡음 측정 3초 (조용히)
- *   BTN3 짧게: 메트로놈 화면        BTN4 짧게: 설정   BTN4 길게: 런처로
- * 메트로놈 버튼
- *   BTN1 / BTN2: BPM -1 / +1 (누르고 있으면 빠르게)
- *   BTN3 짧게: 시작/정지            BTN3 길게: 박자 (2/4 3/4 4/4 6/8 없음)
- *   BTN4 짧게: 탭 템포 (박자에 맞춰 여러 번)   BTN4 길게: 튜너 화면
- * 설정 (튜너에서 BTN4)
- *   BTN1: 항목   BTN2 / BTN3: - / +   BTN4: 나가기 (저장)
- *   항목: A4 기준 (430~450Hz), 클릭 소리 (켜기/무음), LED 깜빡임
+ * 버튼 규칙 (화면을 누르면 그 아래 버튼이 눌린다 → 화면마다 아래 띠에 자기 버튼 역할을 적는다)
+ *   BTN1 = 이 모드의 "고르기/주 동작"   BTN2 = − / 아래   BTN3 = + / 위   BTN4 = 다음 모드
+ *   BTN4 길게 = 런처로 (모든 모드 공통)
+ *
+ *            BTN1                    BTN2           BTN3           BTN4
+ *   튜너     악기 바꾸기              기준음 낮은 줄  기준음 높은 줄  → 메트로놈
+ *   메트로놈 시작/정지 (길게: 탭 템포) BPM −          BPM +          → 설정
+ *   설정     다음 항목                값 −           값 +           → 튜너
+ *   설정 항목: A4 (430~450Hz), 박자, 클릭 소리, LED, 잡음 측정
+ *   BTN2/BTN3 누르고 있으면 BPM이 빠르게 바뀐다.
  */
 #include <Arduino.h>
 #include <DeskStreamCore.h>
@@ -63,7 +62,8 @@ static inline tt::Preset preset() { return (tt::Preset)cfg.preset; }
 enum class Mode : uint8_t { Tuner, Metro, Settings };
 static Mode mode = Mode::Tuner;
 static int settingItem = 0;
-static const int kSettingItems = 3;
+static const int kSettingItems = 5;
+static bool tapMode = false;   ///< 메트로놈 탭 템포 중 (BTN1 누를 때마다 탭)
 
 // ── 음높이 ───────────────────────────────────────────────────
 static tt::Yin* yin = nullptr;
@@ -192,17 +192,23 @@ static void nextInstrument() {
     Serial.printf("# instrument %s\n", tt::instrument(preset()).name);
 }
 
-static void playRefTone() {
+/** @param dir -1 = 낮은 쪽, +1 = 높은 쪽 (처음 누르면 방금 친 줄, 없으면 가장 낮은 줄) */
+static void playRefTone(int dir) {
     const tt::Instrument& ins = tt::instrument(preset());
     const uint32_t now = millis();
-    const bool again = refPressMs && now - refPressMs < 4000;
+    const bool again = refPressMs && now - refPressMs < 5000;
+    const bool recent = tv.everActive && now - tv.lastActiveMs < 10000;
     refPressMs = now;
     if (ins.stringCount == 0) {
-        refMidi = (tv.everActive && now - tv.lastActiveMs < 10000) ? tv.match.midi : 69;
+        if (again && refMidi > 0) refMidi += dir;
+        else refMidi = recent ? tv.match.midi : 69;
+        if (refMidi < 28) refMidi = 28;
+        if (refMidi > 88) refMidi = 88;
     } else {
-        if (again && refIdx >= 0) refIdx = (refIdx + ins.stringCount - 1) % ins.stringCount;   // 다음(높은) 줄
-        else if (tv.everActive && tv.match.index >= 0 && now - tv.lastActiveMs < 10000) refIdx = tv.match.index;
-        else refIdx = ins.stringCount - 1;   // 가장 낮은 줄부터
+        const int n = ins.stringCount;
+        if (again && refIdx >= 0) refIdx = (refIdx + (dir > 0 ? n - 1 : 1)) % n;   // 높은 줄 = 작은 번호
+        else if (recent && tv.match.index >= 0) refIdx = tv.match.index;
+        else refIdx = n - 1;
         refMidi = ins.midi[refIdx];
     }
     float f = tt::freqFromMidi(refMidi, a4Hz());
@@ -292,6 +298,8 @@ static void analyzeHop() {
 }
 
 // ── 그리기 도우미 ────────────────────────────────────────────
+static const int kBodyH = 53;   ///< 버튼 이름표 띠(54~63) 위가 본문
+
 static void drawCentered(U8G2& s, int y, const char* str) {
     int w = s.getStrWidth(str);
     s.drawStr((128 - w) / 2, y, str);
@@ -299,66 +307,115 @@ static void drawCentered(U8G2& s, int y, const char* str) {
 
 static void drawRight(U8G2& s, int xRight, int y, const char* str) { s.drawStr(xRight - s.getStrWidth(str), y, str); }
 
-/** OLED2+3을 한 장(256px)처럼 써서 ±50센트 바늘을 그린다 */
-static void drawNeedle(bool live, float cents) {
-    char buf[24];
-    const bool inTune = live && fabsf(cents) <= TT_IN_TUNE_CENTS;
-    for (int k = 0; k < 2; k++) {
-        U8G2& s = display.screen(1 + k);
-        const int ox = k * 128;   // 이 화면의 가상 x 시작
-        // 눈금: 10센트마다, 0·±50은 길게
-        for (int c = -50; c <= 50; c += 10) {
-            int x = 128 + c * 12 / 5 - ox;   // 2.4px/센트
-            if (x < 0 || x > 127) continue;
-            int h = (c == 0) ? 14 : (c % 50 == 0 ? 10 : 6);
-            s.drawVLine(x, 64 - h, h);
-        }
-        s.drawHLine(0, 63, 128);
-        // 맞음 구간 (±3센트)
-        int g0 = 128 - 7 - ox, g1 = 128 + 7 - ox;
-        if (g1 >= 0 && g0 <= 127) s.drawFrame(g0 < 0 ? 0 : g0, 24, (g1 > 127 ? 127 : g1) - (g0 < 0 ? 0 : g0) + 1, 26);
-
-        if (live) {
-            float c = cents;
-            bool over = false;
-            if (c > 50) { c = 50; over = true; }
-            if (c < -50) { c = -50; over = true; }
-            int x = 128 + (int)lroundf(c * 2.4f) - ox;
-            if (x >= -2 && x <= 129) {
-                if (over) {
-                    // 범위 밖: 끝에 화살표
-                    if (cents > 0) s.drawTriangle(x - 8, 26, x - 8, 46, x + 1, 36);
-                    else s.drawTriangle(x + 8, 26, x + 8, 46, x - 1, 36);
-                } else {
-                    s.drawBox(x - 2, 22, 5, 30);
-                }
-            }
-        }
-    }
-    U8G2& left = display.screen(1);
-    U8G2& right = display.screen(2);
-    left.setFont(u8g2_font_logisoso16_tr);
-    right.setFont(u8g2_font_7x13B_tr);
-    if (live) {
-        snprintf(buf, sizeof(buf), "%+.1f", cents);
-        left.drawStr(2, 18, buf);
-        if (inTune) drawRight(right, 126, 15, "IN TUNE");
-        else if (cents < 0) drawRight(right, 126, 15, "FLAT  UP>");
-        else drawRight(right, 126, 15, "<DOWN  SHARP");
+/**
+ * 화면 아래 띠에 그 화면(=버튼)의 역할을 적는다. 모든 모드에서 같은 모양·같은 자리.
+ * 누르고 있는 동안은 띠를 비워(테두리만) 눌렸다는 걸 보여 준다.
+ */
+static void drawKey(int idx, const char* label, const char* hold = nullptr) {
+    U8G2& s = display.screen(idx);
+    const bool pressed = buttons.isPressed(idx);
+    s.setFont(u8g2_font_5x8_tr);
+    if (pressed) s.drawRFrame(0, 54, 128, 10, 3);
+    else s.drawRBox(0, 54, 128, 10, 3);
+    s.setDrawColor(pressed ? 1 : 0);
+    if (hold) {
+        s.drawStr(4, 62, label);
+        drawRight(s, 124, 62, hold);
     } else {
-        left.setFont(u8g2_font_6x10_tf);
-        left.drawStr(2, 12, "cents");
-        right.setFont(u8g2_font_6x10_tf);
-        drawRight(right, 126, 12, "play a string");
+        drawCentered(s, 62, label);
     }
-    if (inTune) {
-        // 맞으면 두 화면 위쪽 띠를 반전
-        for (int k = 0; k < 2; k++) {
-            U8G2& s = display.screen(1 + k);
+    s.setDrawColor(1);
+}
+
+static const char* modeName(Mode m) {
+    return m == Mode::Tuner ? "TUNER" : (m == Mode::Metro ? "METRONOME" : "SETUP");
+}
+static Mode nextMode(Mode m) {
+    return m == Mode::Tuner ? Mode::Metro : (m == Mode::Metro ? Mode::Settings : Mode::Tuner);
+}
+
+/** BTN4 이름표: 다음 모드 이름 + 길게 = 런처 */
+static void drawModeKey() {
+    char buf[20];
+    snprintf(buf, sizeof(buf), "> %s", nextMode(mode) == Mode::Metro ? "METRO" : modeName(nextMode(mode)));
+    drawKey(3, buf, "hold:EXIT");
+}
+
+/** 메트로놈·설정의 OLED4 본문: 세 모드 중 지금 위치 */
+static void drawModeList() {
+    U8G2& s = display.screen(3);
+    s.setFont(u8g2_font_7x13B_tr);
+    const Mode ms[3] = {Mode::Tuner, Mode::Metro, Mode::Settings};
+    for (int i = 0; i < 3; i++) {
+        int y = 2 + i * 17;
+        bool cur = ms[i] == mode;
+        if (cur) s.drawRBox(8, y, 112, 15, 3);
+        s.setDrawColor(cur ? 0 : 1);
+        drawCentered(s, y + 12, modeName(ms[i]));
+        s.setDrawColor(1);
+    }
+}
+
+/** OLED2: ±50센트 바늘 (1.2px/센트, 가운데 64) */
+static void drawNeedle(bool live, float cents) {
+    U8G2& s = display.screen(1);
+    for (int c = -50; c <= 50; c += 10) {
+        int x = 64 + c * 6 / 5;
+        int h = (c == 0) ? 12 : (c % 50 == 0 ? 8 : 4);
+        s.drawVLine(x, 52 - h, h);
+    }
+    s.drawHLine(4, 51, 121);
+    s.drawFrame(64 - 5, 15, 11, 26);   // 맞음 구간 (±3센트 ≈ ±4px)
+    s.setFont(u8g2_font_5x8_tr);
+    s.drawStr(0, 8, "-50");
+    drawRight(s, 127, 8, "+50");
+    if (live) {
+        float c = cents;
+        if (c > 50) c = 50;
+        if (c < -50) c = -50;
+        int x = 64 + (int)lroundf(c * 1.2f);
+        if (fabsf(cents) > 50.0f) {
+            if (cents > 0) s.drawTriangle(x - 8, 18, x - 8, 38, x + 1, 28);
+            else s.drawTriangle(x + 8, 18, x + 8, 38, x - 1, 28);
+        } else {
+            s.drawBox(x - 2, 12, 5, 34);
+        }
+        if (fabsf(cents) <= TT_IN_TUNE_CENTS) {
             s.setDrawColor(2);
-            s.drawBox(0, 0, 128, 20);
+            s.drawBox(0, 0, 128, kBodyH);
             s.setDrawColor(1);
         }
+    }
+}
+
+/** OLED3: 큰 센트 숫자 + 어느 쪽으로 돌릴지 + Hz */
+static void drawCentsPanel(bool live, bool hold, float cents) {
+    char buf[24];
+    U8G2& s = display.screen(2);
+    if (!live && !hold) {
+        s.setFont(u8g2_font_7x13B_tr);
+        drawCentered(s, 24, "play a string");
+        s.setFont(u8g2_font_6x10_tf);
+        drawCentered(s, 42, "or BTN2/3 = ref");
+        return;
+    }
+    const bool inTune = fabsf(cents) <= TT_IN_TUNE_CENTS;
+    s.setFont(u8g2_font_logisoso24_tr);
+    snprintf(buf, sizeof(buf), "%+.0f", cents);
+    int w = s.getStrWidth(buf);
+    s.drawStr(4, 28, buf);
+    s.setFont(u8g2_font_6x10_tf);
+    s.drawStr(8 + w, 28, "cents");
+    s.setFont(u8g2_font_7x13B_tr);
+    const char* dir = inTune ? "IN TUNE" : (cents < 0 ? "LOW: tighten" : "HIGH: loosen");
+    s.drawStr(4, 46, dir);
+    s.setFont(u8g2_font_5x8_tr);
+    snprintf(buf, sizeof(buf), "%.1fHz", tv.freqHz);
+    drawRight(s, 127, 8, buf);
+    if (inTune && live) {
+        s.setDrawColor(2);
+        s.drawBox(0, 33, 128, 16);
+        s.setDrawColor(1);
     }
 }
 
@@ -371,8 +428,14 @@ static void drawTuner() {
     const bool hold = !live && tv.everActive && now - tv.lastActiveMs < TT_HOLD_MS && !refPlaying;
     for (int i = 0; i < 4; i++) display.screen(i).clearBuffer();
 
-    // ── OLED1: 목표 음 + 옥타브 + 줄 번호 ──
+    // ── OLED1: 악기 이름 + 목표 음·옥타브 + 줄 번호 ──  [BTN1 = 악기]
     U8G2& s0 = display.screen(0);
+    s0.setFont(u8g2_font_7x13B_tr);
+    s0.drawStr(0, 11, ins.name);
+    if (refPlaying) {
+        s0.setFont(u8g2_font_6x10_tf);
+        drawRight(s0, 127, 10, "REF");
+    }
     int showMidi = -1, showString = 0;
     if (refPlaying) {
         showMidi = refMidi;
@@ -383,102 +446,96 @@ static void drawTuner() {
     }
     if (showMidi >= 0) {
         const char* nm = tt::noteName(showMidi);
-        s0.setFont(u8g2_font_logisoso42_tr);
+        s0.setFont(u8g2_font_logisoso32_tr);
         int w = s0.getStrWidth(nm);
-        s0.drawStr(2, 52, nm);
-        s0.setFont(u8g2_font_logisoso20_tr);
+        s0.drawStr(2, 50, nm);
+        s0.setFont(u8g2_font_logisoso16_tr);
         snprintf(buf, sizeof(buf), "%d", tt::noteOctave(showMidi));
-        s0.drawStr(4 + w, 62, buf);
+        s0.drawStr(5 + w, 50, buf);
         if (showString > 0) {
-            // 줄 번호 배지
-            s0.drawRBox(92, 14, 34, 42, 4);
+            s0.drawRBox(94, 15, 33, 36, 4);
             s0.setDrawColor(0);
-            s0.setFont(u8g2_font_6x10_tf);
-            s0.drawStr(100, 25, "STR");
-            s0.setFont(u8g2_font_logisoso24_tr);
+            s0.setFont(u8g2_font_5x8_tr);
+            s0.drawStr(103, 24, "STR");
+            s0.setFont(u8g2_font_logisoso20_tr);
             snprintf(buf, sizeof(buf), "%d", showString);
-            s0.drawStr(109 - s0.getStrWidth(buf) / 2, 52, buf);
+            s0.drawStr(110 - s0.getStrWidth(buf) / 2, 47, buf);
             s0.setDrawColor(1);
         }
         if (hold) {
-            // 소리가 멈춘 뒤: 점무늬로 흐리게
             s0.setDrawColor(0);
-            for (int y = 0; y < 64; y += 2)
+            for (int y = 14; y < kBodyH; y += 2)
                 for (int x = (y / 2) & 1; x < 128; x += 2) s0.drawPixel(x, y);
             s0.setDrawColor(1);
         }
     } else {
-        s0.setFont(u8g2_font_logisoso32_tr);
-        drawCentered(s0, 48, "--");
+        s0.setFont(u8g2_font_logisoso24_tr);
+        drawCentered(s0, 44, "--");
     }
-    if (refPlaying) {
-        s0.setFont(u8g2_font_6x10_tf);
-        s0.drawStr(2, 9, "REF");
-    }
+    drawKey(0, "INSTRUMENT");
 
-    // ── OLED2+3: 센트 바늘 ──
+    // ── OLED2+3: 센트 바늘 ──  [BTN2/BTN3 = 기준음 낮은/높은 쪽]
     if (refPlaying) {
         U8G2& s1 = display.screen(1);
-        s1.setFont(u8g2_font_7x13B_tr);
-        snprintf(buf, sizeof(buf), "REF %s%d", tt::noteName(refMidi), tt::noteOctave(refMidi));
-        drawCentered(s1, 30, buf);
+        s1.setFont(u8g2_font_logisoso20_tr);
+        snprintf(buf, sizeof(buf), "%s%d", tt::noteName(refMidi), tt::noteOctave(refMidi));
+        drawCentered(s1, 36, buf);
         s1.setFont(u8g2_font_6x10_tf);
-        if (refOct) {
-            snprintf(buf, sizeof(buf), "buzzer +%d oct", refOct);
-            drawCentered(s1, 48, buf);
-        }
+        drawCentered(s1, 10, "reference tone");
         U8G2& s2 = display.screen(2);
-        s2.setFont(u8g2_font_6x10_tf);
-        drawCentered(s2, 30, "BTN2 = next string");
+        s2.setFont(u8g2_font_7x13B_tr);
+        if (showString > 0) {
+            snprintf(buf, sizeof(buf), "string %d", showString);
+            drawCentered(s2, 24, buf);
+        }
+        if (refOct) {
+            s2.setFont(u8g2_font_6x10_tf);
+            snprintf(buf, sizeof(buf), "buzzer +%d oct", refOct);
+            drawCentered(s2, 42, buf);
+        }
     } else {
         drawNeedle(live, tv.cents);
+        drawCentsPanel(live, hold, tv.cents);
     }
+    drawKey(1, ins.stringCount ? "< LOWER REF" : "< REF -1");
+    drawKey(2, ins.stringCount ? "HIGHER REF >" : "REF +1 >");
 
-    // ── OLED4: 악기 · A4 · 줄 목록 · Hz ──
+    // ── OLED4: 줄 목록 · A4 · Hz ──  [BTN4 = 다음 모드]
     U8G2& s3 = display.screen(3);
-    s3.setFont(u8g2_font_7x13B_tr);
-    s3.drawStr(0, 11, ins.name);
     s3.setFont(u8g2_font_6x10_tf);
-    snprintf(buf, sizeof(buf), "A%d", (int)a4Hz());
-    drawRight(s3, 127, 10, buf);
     if (ins.stringCount) {
-        // 낮은 줄(큰 번호)부터 왼쪽에
         const int n = ins.stringCount;
         const int cw = 128 / n;
         for (int j = 0; j < n; j++) {
-            int idx = n - 1 - j;
+            int idx = n - 1 - j;   // 낮은 줄(큰 번호)부터 왼쪽에
             int x0 = j * cw;
             bool sel = (showMidi >= 0) && (showString == idx + 1);
             const char* nm = tt::noteName(ins.midi[idx]);
             snprintf(buf, sizeof(buf), "%d", idx + 1);
-            if (sel) s3.drawBox(x0 + 1, 15, cw - 2, 26);
+            if (sel) s3.drawRBox(x0 + 1, 0, cw - 2, 26, 2);
             s3.setDrawColor(sel ? 0 : 1);
-            int w = s3.getStrWidth(nm);
-            s3.drawStr(x0 + (cw - w) / 2, 26, nm);
-            w = s3.getStrWidth(buf);
-            s3.drawStr(x0 + (cw - w) / 2, 38, buf);
+            s3.drawStr(x0 + (cw - s3.getStrWidth(nm)) / 2, 11, nm);
+            s3.drawStr(x0 + (cw - s3.getStrWidth(buf)) / 2, 23, buf);
             s3.setDrawColor(1);
         }
     } else {
-        drawCentered(s3, 30, "any note");
+        drawCentered(s3, 16, "any note");
     }
-    // 아랫줄: 상태
     if (calActive) {
         snprintf(buf, sizeof(buf), "quiet... %lus", (unsigned long)((TT_NOISE_CAL_MS - (now - calStartMs)) / 1000 + 1));
-    } else if (calDoneMs && now - calDoneMs < 2500) {
-        snprintf(buf, sizeof(buf), "noise %.0f gate %.0f", calMaxRms, tv.gate);
     } else if (live && ins.stringCount && fabsf(tv.cents) > 50.0f) {
-        snprintf(buf, sizeof(buf), "heard %s%d %.1fHz", tv.heard.name, tv.heard.octave, tv.freqHz);
-    } else if (live || hold) {
-        snprintf(buf, sizeof(buf), "%.2f Hz", tv.freqHz);
+        snprintf(buf, sizeof(buf), "heard %s%d", tv.heard.name, tv.heard.octave);
     } else {
         buf[0] = 0;
     }
-    s3.drawStr(0, 62, buf);
+    s3.drawStr(0, 41, buf);
+    snprintf(buf, sizeof(buf), "A4=%d", (int)a4Hz());
+    drawRight(s3, 127, 41, buf);
     if (metro.running()) {
-        snprintf(buf, sizeof(buf), "%c%d", (beatSeq & 1) ? '*' : ' ', metro.bpm());
-        if (!(live || hold)) drawRight(s3, 127, 62, buf);
+        snprintf(buf, sizeof(buf), "%s metro %d", (beatSeq & 1) ? "*" : " ", metro.bpm());
+        drawRight(s3, 127, 51, buf);
     }
+    drawModeKey();
 }
 
 static void drawMetro() {
@@ -488,62 +545,63 @@ static void drawMetro() {
     const bool run = metro.running();
     const tt::Meter m = metro.meter();
 
-    // OLED1: BPM
+    // OLED1: 시작/정지 상태 + 박 점  [BTN1 = 시작/정지, 길게 = 탭]
     U8G2& s0 = display.screen(0);
-    s0.setFont(u8g2_font_logisoso42_tr);
-    snprintf(buf, sizeof(buf), "%d", metro.bpm());
-    drawCentered(s0, 50, buf);
-    s0.setFont(u8g2_font_6x10_tf);
-    drawCentered(s0, 63, "BPM");
-    if (lastTapMs && now - lastTapMs < 2000) {
-        snprintf(buf, sizeof(buf), "TAP %d", tapper.taps());
-        s0.drawStr(0, 9, buf);
+    if (tapMode) {
+        s0.setFont(u8g2_font_logisoso24_tr);
+        drawCentered(s0, 30, "TAP");
+        s0.setFont(u8g2_font_6x10_tf);
+        snprintf(buf, sizeof(buf), "%d taps", tapper.taps());
+        drawCentered(s0, 46, buf);
+        drawKey(0, "TAP HERE");
+    } else {
+        s0.setFont(u8g2_font_7x13B_tr);
+        s0.drawStr(0, 11, run ? "PLAYING" : "STOPPED");
+        s0.setFont(u8g2_font_6x10_tf);
+        drawRight(s0, 127, 10, cfg.sound ? "sound" : "silent");
+        int n = tt::beatsPerBar(m);
+        int bi = run ? beatIndex : -1;
+        int gap = 128 / n;
+        for (int i = 0; i < n; i++) {
+            int cx = gap / 2 + i * gap;
+            int r = (i == 0 && m != tt::Meter::None) ? 10 : ((m == tt::Meter::M6_8 && i == 3) ? 8 : 6);
+            if (i == bi) s0.drawDisc(cx, 33, r);
+            else s0.drawCircle(cx, 33, r);
+        }
+        drawKey(0, run ? "STOP" : "START", "hold:TAP");
     }
 
-    // OLED2: 빠르기말 + 박자
+    // OLED2: BPM 숫자  [BTN2 = BPM −]
     U8G2& s1 = display.screen(1);
-    s1.setFont(u8g2_font_logisoso20_tr);
-    drawCentered(s1, 28, tt::tempoName(metro.bpm()));
-    s1.setFont(u8g2_font_7x13B_tr);
-    snprintf(buf, sizeof(buf), "%s  %s", tt::meterName(m), run ? "PLAY" : "STOP");
-    drawCentered(s1, 52, buf);
+    s1.setFont(u8g2_font_logisoso32_tr);
+    snprintf(buf, sizeof(buf), "%d", metro.bpm());
+    drawCentered(s1, 40, buf);
     s1.setFont(u8g2_font_6x10_tf);
-    drawCentered(s1, 63, cfg.sound ? "sound" : "silent");
+    drawCentered(s1, 51, "BPM");
+    drawKey(1, "- BPM");
 
-    // OLED3: 진자 (박마다 좌우로 오간다)
+    // OLED3: 빠르기말·박자 + 진자  [BTN3 = BPM +]
     U8G2& s2 = display.screen(2);
-    s2.drawHLine(4, 60, 120);
-    s2.drawVLine(64, 56, 8);
+    s2.setFont(u8g2_font_7x13B_tr);
+    snprintf(buf, sizeof(buf), "%s %s", tt::tempoName(metro.bpm()), tt::meterName(m));
+    drawCentered(s2, 11, buf);
+    s2.drawHLine(14, 51, 100);
+    float pos = 0.5f;
     if (run) {
         float p = metro.phase(esp_timer_get_time());
-        // 가속감: 끝에서 느리게 (코사인)
         float e = 0.5f - 0.5f * cosf(p * (float)M_PI);
-        bool even = (beatSeq & 1) == 0;
-        float pos = even ? e : 1.0f - e;
-        int x = 8 + (int)lroundf(pos * 112.0f);
-        s2.drawLine(64, 0, x, 48);
-        s2.drawDisc(x, 48, 6);
-    } else {
-        s2.drawLine(64, 0, 64, 48);
-        s2.drawDisc(64, 48, 6);
+        pos = ((beatSeq & 1) == 0) ? e : 1.0f - e;
     }
+    int x = 16 + (int)lroundf(pos * 96.0f);
+    s2.drawLine(64, 14, x, 44);
+    s2.drawDisc(x, 45, 4);
+    drawKey(2, "BPM +");
 
-    // OLED4: 박 점
-    U8G2& s3 = display.screen(3);
-    int n = tt::beatsPerBar(m);
-    int bi = run ? beatIndex : -1;
-    int gap = 128 / n;
-    for (int i = 0; i < n; i++) {
-        int cx = gap / 2 + i * gap;
-        int r = (i == 0 && m != tt::Meter::None) ? 11 : ((m == tt::Meter::M6_8 && i == 3) ? 9 : 7);
-        if (i == bi) s3.drawDisc(cx, 30, r);
-        else s3.drawCircle(cx, 30, r);
-    }
-    s3.setFont(u8g2_font_6x10_tf);
-    s3.drawStr(0, 63, run ? "BTN3 stop" : "BTN3 start");
-    drawRight(s3, 127, 63, "BTN4 tap");
+    // OLED4: 모드 위치  [BTN4 = 다음 모드]
+    drawModeList();
+    drawModeKey();
 
-    // 무음 모드: 강박마다 반전, 그 외 박마다 위쪽 띠
+    // 무음 모드: 강박 외 박마다 위쪽 띠 깜빡임 (강박은 loop에서 화면 전체 반전)
     if (run && !cfg.sound && (int32_t)(flashUntilMs - now) > 0 && beatAccent != (uint8_t)tt::Accent::Strong) {
         for (int i = 0; i < 4; i++) {
             display.screen(i).setDrawColor(2);
@@ -553,39 +611,89 @@ static void drawMetro() {
     }
 }
 
+static const char* const kItemNames[kSettingItems] = {"A4 PITCH", "BEAT", "CLICK", "BEAT LED", "NOISE CAL"};
+
 static void drawSettings() {
-    char buf[24];
+    char buf[32];
+    const uint32_t now = millis();
     for (int i = 0; i < 4; i++) display.screen(i).clearBuffer();
-    const char* titles[kSettingItems] = {"A4 PITCH", "CLICK", "BEAT LED"};
-    for (int i = 0; i < kSettingItems; i++) {
-        U8G2& s = display.screen(i);
-        s.setFont(u8g2_font_7x13B_tr);
-        drawCentered(s, 14, titles[i]);
-        s.setFont(u8g2_font_logisoso20_tr);
-        if (i == 0) snprintf(buf, sizeof(buf), "%dHz", (int)a4Hz());
-        else if (i == 1) snprintf(buf, sizeof(buf), "%s", cfg.sound ? "SOUND" : "SILENT");
-        else snprintf(buf, sizeof(buf), "%s", cfg.led ? "ON" : "OFF");
-        drawCentered(s, 48, buf);
-        if (i == settingItem) s.drawRFrame(0, 0, 128, 64, 5), s.drawRFrame(1, 1, 126, 62, 5);
+
+    // OLED1: 항목 이름  [BTN1 = 다음 항목]
+    U8G2& s0 = display.screen(0);
+    s0.setFont(u8g2_font_6x10_tf);
+    snprintf(buf, sizeof(buf), "item %d/%d", settingItem + 1, kSettingItems);
+    s0.drawStr(0, 10, buf);
+    s0.setFont(u8g2_font_logisoso16_tr);
+    drawCentered(s0, 40, kItemNames[settingItem]);
+    drawKey(0, "NEXT ITEM");
+
+    // OLED2: 값  [BTN2 = −]   OLED3: 설명  [BTN3 = +]
+    U8G2& s1 = display.screen(1);
+    U8G2& s2 = display.screen(2);
+    s1.setFont(u8g2_font_logisoso24_tr);
+    s2.setFont(u8g2_font_6x10_tf);
+    const char* hint1 = "";
+    const char* hint2 = "";
+    switch (settingItem) {
+        case 0:
+            snprintf(buf, sizeof(buf), "%d", (int)a4Hz());
+            hint1 = "A4 reference (Hz)";
+            hint2 = "430 - 450";
+            break;
+        case 1:
+            snprintf(buf, sizeof(buf), "%s", tt::meterName(metro.meter()));
+            hint1 = "metronome beat";
+            hint2 = "-- = no accent";
+            break;
+        case 2:
+            snprintf(buf, sizeof(buf), "%s", cfg.sound ? "SOUND" : "SILENT");
+            hint1 = "metronome click";
+            hint2 = "silent = screen flash";
+            break;
+        case 3:
+            snprintf(buf, sizeof(buf), "%s", cfg.led ? "ON" : "OFF");
+            hint1 = "board LED on beat";
+            break;
+        default:
+            if (calActive)
+                snprintf(buf, sizeof(buf), "%lus", (unsigned long)((TT_NOISE_CAL_MS - (now - calStartMs)) / 1000 + 1));
+            else if (calDoneMs)
+                snprintf(buf, sizeof(buf), "%.0f", tv.gate);
+            else
+                snprintf(buf, sizeof(buf), "--");
+            hint1 = calActive ? "keep quiet..." : "press - or + to start";
+            hint2 = calDoneMs && !calActive ? "gate (rms)" : "3 s, keep quiet";
+            break;
     }
-    U8G2& s3 = display.screen(3);
-    s3.setFont(u8g2_font_6x10_tf);
-    s3.drawStr(0, 10, "BTN1 item");
-    s3.drawStr(0, 22, "BTN2 -  BTN3 +");
-    s3.drawStr(0, 34, "BTN4 done");
-    snprintf(buf, sizeof(buf), "Tune&Tempo %s", TT_VERSION);
-    s3.drawStr(0, 62, buf);
-    // 4번 화면이 설정 항목이 아니므로 위 4줄은 설명
+    drawCentered(s1, 38, buf);
+    drawCentered(s2, 24, hint1);
+    drawCentered(s2, 40, hint2);
+    drawKey(1, "-");
+    drawKey(2, "+");
+
+    drawModeList();
+    drawModeKey();
 }
 
-static void enterTuner() {
-    mode = Mode::Tuner;
-    tracker.reset();
-    tv.active = false;
-    samplesSinceHop = 0;
+static void drawAll() {
+    if (mode == Mode::Tuner) drawTuner();
+    else if (mode == Mode::Metro) drawMetro();
+    else drawSettings();
 }
 
-// ── 버튼 처리 (모드마다 다르게) ──────────────────────────────
+static void enterMode(Mode m) {
+    if (mode == Mode::Settings) store.saveNow();
+    tapMode = false;
+    mode = m;
+    if (m == Mode::Tuner) {
+        tracker.reset();
+        tv.active = false;
+        samplesSinceHop = 0;
+    }
+    if (m == Mode::Settings) settingItem = 0;
+}
+
+// ── 버튼 처리 ────────────────────────────────────────────────
 static uint32_t heldSinceMs[ds::kNumButtons] = {0, 0, 0, 0};
 static uint32_t lastRepeatMs[ds::kNumButtons] = {0, 0, 0, 0};
 
@@ -595,27 +703,50 @@ static void handleButtons() {
     for (int i = 0; i < ds::kNumButtons; i++) ev[i] = buttons.events(i);
     const uint32_t now = millis();
 
+    // BTN4: 모든 모드 공통 — 짧게 = 다음 모드, 길게 = 런처
+    if (ev[3] & ds::BUTTON_LONG) {
+        store.saveNow();
+        metroStop();
+        if (!ds::returnToLauncher()) Serial.println("# launcher not installed");
+        return;
+    }
+    if (ev[3] & ds::BUTTON_SHORT) {
+        enterMode(nextMode(mode));
+        return;
+    }
+
     switch (mode) {
         case Mode::Tuner:
             if (ev[0] & ds::BUTTON_SHORT) nextInstrument();
-            if (ev[1] & ds::BUTTON_SHORT) playRefTone();
-            if (ev[1] & ds::BUTTON_LONG) startNoiseCal();
-            if (ev[2] & ds::BUTTON_SHORT) mode = Mode::Metro;
-            if (ev[3] & ds::BUTTON_SHORT) {
-                mode = Mode::Settings;
-                settingItem = 0;
-            }
-            if (ev[3] & ds::BUTTON_LONG) {
-                store.saveNow();
-                metroStop();
-                if (!ds::returnToLauncher()) Serial.println("# launcher not installed");
-            }
+            if (ev[1] & ds::BUTTON_SHORT) playRefTone(-1);
+            if (ev[2] & ds::BUTTON_SHORT) playRefTone(+1);
             break;
 
         case Mode::Metro:
-            // BTN1/BTN2: 누른 순간 1, 누르고 있으면 반복 (ButtonTiming 반복은 모든 버튼에 걸리므로 직접 한다)
-            for (int b = 0; b < 2; b++) {
-                int dir = b == 0 ? -1 : 1;
+            if (tapMode) {
+                if (ev[0] & ds::BUTTON_PRESS) {
+                    lastTapMs = now;
+                    int bpm = tapper.tap(esp_timer_get_time());
+                    if (bpm > 0) setBpm(bpm);
+                }
+                if (now - lastTapMs > 2500) {
+                    tapMode = false;
+                    if (tapper.taps() >= 2 && !metro.running()) metroStart();
+                }
+            } else {
+                if (ev[0] & ds::BUTTON_SHORT) {
+                    if (metro.running()) metroStop();
+                    else metroStart();
+                }
+                if (ev[0] & ds::BUTTON_LONG) {
+                    tapMode = true;
+                    tapper.reset();
+                    lastTapMs = now;
+                }
+            }
+            // BTN2/BTN3: 누른 순간 ±1, 누르고 있으면 반복 (2.5초 넘으면 5씩)
+            for (int b = 1; b <= 2; b++) {
+                int dir = b == 1 ? -1 : 1;
                 if (ev[b] & ds::BUTTON_PRESS) {
                     heldSinceMs[b] = now;
                     lastRepeatMs[b] = now;
@@ -630,21 +761,6 @@ static void handleButtons() {
                 }
                 if (!buttons.isPressed(b)) heldSinceMs[b] = 0;
             }
-            if (ev[2] & ds::BUTTON_SHORT) {
-                if (metro.running()) metroStop();
-                else metroStart();
-            }
-            if (ev[2] & ds::BUTTON_LONG) setMeter(tt::nextMeter(metro.meter()));
-            if (ev[3] & ds::BUTTON_PRESS) {
-                // 탭 템포: 누른 순간의 시각을 쓴다 (놓는 시각은 손마다 다르다)
-                lastTapMs = now;
-                int bpm = tapper.tap(esp_timer_get_time());
-                if (bpm > 0) setBpm(bpm);
-            }
-            if (ev[3] & ds::BUTTON_LONG) {
-                tapper.reset();
-                enterTuner();
-            }
             break;
 
         case Mode::Settings:
@@ -652,21 +768,26 @@ static void handleButtons() {
             for (int b = 1; b <= 2; b++) {
                 if (!(ev[b] & ds::BUTTON_SHORT)) continue;
                 int dir = b == 1 ? -1 : 1;
-                if (settingItem == 0) {
-                    int v = (int)a4Hz() + dir;
-                    if (v < TT_A4_MIN) v = TT_A4_MIN;
-                    if (v > TT_A4_MAX) v = TT_A4_MAX;
-                    cfg.a4Ofs = (uint8_t)(v - 400);
-                } else if (settingItem == 1) {
-                    cfg.sound = !cfg.sound;
-                } else {
-                    cfg.led = !cfg.led;
+                switch (settingItem) {
+                    case 0: {
+                        int v = (int)a4Hz() + dir;
+                        if (v < TT_A4_MIN) v = TT_A4_MIN;
+                        if (v > TT_A4_MAX) v = TT_A4_MAX;
+                        cfg.a4Ofs = (uint8_t)(v - 400);
+                        break;
+                    }
+                    case 1: {
+                        int n = (int)tt::Meter::Count;
+                        setMeter((tt::Meter)(((int)metro.meter() + dir + n) % n));
+                        break;
+                    }
+                    case 2: cfg.sound = !cfg.sound; break;
+                    case 3: cfg.led = !cfg.led; break;
+                    default:
+                        if (!calActive) startNoiseCal();
+                        break;
                 }
                 store.setDirty();
-            }
-            if (ev[3] & ds::BUTTON_SHORT) {
-                store.saveNow();
-                enterTuner();
             }
             break;
     }
@@ -758,9 +879,7 @@ void loop() {
     const uint32_t period = mode == Mode::Metro ? TT_METRO_DISPLAY_MS : TT_DISPLAY_MS;
     if (now - lastDraw >= period) {
         lastDraw = now;
-        if (mode == Mode::Tuner) drawTuner();
-        else if (mode == Mode::Metro) drawMetro();
-        else drawSettings();
+        drawAll();
         display.push();
     }
     if (n == 0) delay(1);
