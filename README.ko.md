@@ -44,6 +44,7 @@ DeskStream 보드용 16가지 프로그램입니다. 번호는 웹 플래셔·�
 | 14 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/README.ko.md) (v3.6.0) | 마이크 입력 128밴드 오디오 비주얼라이저 |
 | 15 | [Game_Of_Life](./Game_Of_Life/README.ko.md) (v1.1.1) | 512x64 생명 게임 |
 | 16 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.3.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
+| — | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.1.0) | 화면 4로 점프하는 원버튼 러너 게임 (웹 플래셔 등록 전) |
 
 ## 🚀 시작하기
 
