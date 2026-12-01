@@ -253,6 +253,132 @@ static void testRandomRunsSpawnValid() {
     CHECK(maxActive < Game::kMaxObstacles, "동시에 있는 장애물 %d개 < 칸 %d개", maxActive, Game::kMaxObstacles);
 }
 
+// ── 너트·별·보호막 ──
+
+/** 장애물 없이 진행하며 이벤트 비트를 모은다 */
+static uint8_t runTicks(Game& g, int ticks) {
+    uint8_t all = 0;
+    for (int t = 0; t < ticks && g.state() == State::Play; t++) all |= g.tick(false, false);
+    return all;
+}
+
+static void testPickupPoints() {
+    Game g;
+    g.setAutoSpawn(false);
+    g.start(21);
+    g.spawnPickupAt(PickupType::Nut, 100, kNutYGround);
+    const uint8_t ev = runTicks(g, 100);
+    CHECK((ev & EV_NUT) && g.nuts() == 1, "바닥 너트는 달리면 먹는다");
+    CHECK(g.score() == g.distancePx() / kPxPerPoint + kNutPoints, "너트 +10 (점수 %u)", g.score());
+
+    Game s;
+    s.setAutoSpawn(false);
+    s.start(22);
+    s.spawnPickupAt(PickupType::Star, 100, kGroundY - kRobotH);   // 로봇 몸 높이에 둔다
+    const uint8_t ev2 = runTicks(s, 100);
+    CHECK((ev2 & EV_STAR) && s.hasShield() && s.nuts() == 0, "별을 먹으면 보호막");
+    CHECK(s.score() == s.distancePx() / kPxPerPoint + kStarPoints, "별 +50 (점수 %u)", s.score());
+}
+
+/** 너트 하나를 (기다릴 틱, 누를 틱) 조합으로 먹을 수 있는가. maxHold 0이면 뛰지 않는다 */
+static bool canCollect(int yPx, int maxHold) {
+    static const int kHolds[] = {1, 3, 5, 8, 12};
+    for (int w = -1; w < 120; w++) {   // -1 = 뛰지 않기
+        for (int h : kHolds) {
+            if (w >= 0 && h > maxHold) continue;
+            Game g;
+            g.setAutoSpawn(false);
+            g.start(23);
+            g.spawnPickupAt(PickupType::Nut, 200, yPx);
+            for (int t = 0; t < 200; t++) {
+                const bool press = (t == w);
+                const bool held = w >= 0 && t >= w && t < w + h;
+                if (g.tick(press, held) & EV_NUT) return true;
+            }
+            if (w < 0) break;
+        }
+    }
+    return false;
+}
+
+static bool collectWithoutJump(int yPx) {
+    Game g;
+    g.setAutoSpawn(false);
+    g.start(23);
+    g.spawnPickupAt(PickupType::Nut, 200, yPx);
+    return runTicks(g, 200) & EV_NUT;
+}
+
+static void testNutHeights() {
+    CHECK(collectWithoutJump(kNutYGround), "바닥 너트: 달리기로 먹는다");
+    CHECK(!collectWithoutJump(kNutYMid) && canCollect(kNutYMid, 1), "중간 너트: 짧은 점프로 먹는다 (뛰지 않으면 못 먹음)");
+    CHECK(!canCollect(kNutYHigh, 1) && canCollect(kNutYHigh, 12), "높은 너트: 긴 점프로만 먹는다");
+    CHECK(canCollect(kStarY + 2, 1), "별 높이: 짧은 점프로 닿는다");
+}
+
+static void testShieldBlocksObstacle() {
+    Game g;
+    g.setAutoSpawn(false);
+    g.start(24);
+    g.spawnPickupAt(PickupType::Star, 60, kGroundY - kRobotH);
+    g.spawnAt(ObstacleType::Cup, 150);
+    uint8_t ev = 0;
+    for (int t = 0; t < 200 && g.state() == State::Play; t++) ev |= g.tick(false, false);
+    CHECK(g.state() == State::Play && (ev & EV_SHIELD_USED), "보호막이 컵 충돌을 막는다");
+    CHECK(!g.hasShield(), "보호막은 한 번 쓰면 사라진다");
+    bool cupLeft = false;
+    for (int i = 0; i < Game::kMaxObstacles; i++) cupLeft |= g.obstacle(i).active;
+    CHECK(!cupLeft, "부딪힌 컵은 사라진다");
+    CHECK(g.invincibleTicks() == 0, "무적은 1초 뒤 끝난다");
+    g.spawnAt(ObstacleType::Cup, 150);
+    runTicks(g, 200);
+    CHECK(g.state() == State::Over, "보호막을 쓴 뒤 다음 컵에는 부딪힌다");
+}
+
+static void testShieldSavesFromGap() {
+    Game g;
+    g.setAutoSpawn(false);
+    g.start(25);
+    g.spawnPickupAt(PickupType::Star, 60, kGroundY - kRobotH);
+    g.spawnAt(ObstacleType::Gap, 150, 40);
+    uint8_t ev = runTicks(g, 300);
+    CHECK(g.state() == State::Play && (ev & EV_SHIELD_USED) && g.onGround(), "보호막이 책상 틈에서 튀어 올라 살린다");
+    g.spawnAt(ObstacleType::Gap, 150, 40);
+    runTicks(g, 300);
+    CHECK(g.state() == State::Over, "보호막을 쓴 뒤 다음 틈에는 빠진다");
+}
+
+static void testPickupsNeverOverlapObstacles() {
+    // 무적으로 오래 달리며(점수가 올라 별·비행기도 나온다) 줍는 것이 장애물 그림과 겹치는 순간이 없는지
+    Game g;
+    g.start(4242);
+    g.setInvincibleTicks(1 << 30);
+    int nuts = 0, stars = 0, overlaps = 0, maxActive = 0;
+    bool seen[Game::kMaxPickups] = {};
+    for (int t = 0; t < 50 * 900; t++) {
+        g.tick(false, false);
+        int n = 0;
+        for (int i = 0; i < Game::kMaxPickups; i++) {
+            const Pickup& p = g.pickup(i);
+            if (!p.active) { seen[i] = false; continue; }
+            n++;
+            if (!seen[i]) { seen[i] = true; p.type == PickupType::Star ? stars++ : nuts++; }
+            const int px = (int)(p.x / kQ);
+            for (int k = 0; k < Game::kMaxObstacles; k++) {
+                const Obstacle& o = g.obstacle(k);
+                if (!o.active || o.type == ObstacleType::Gap) continue;
+                if (rectsOverlap(px, p.y, pickupW(p.type), pickupH(p.type), (int)(o.x / kQ), o.y, o.w, o.h)) overlaps++;
+            }
+        }
+        if (n > maxActive) maxActive = n;
+    }
+    printf("  info  무작위 15분: 너트 %d개, 별 %d개, 점수 %u, 동시 최대 %d개\n", nuts, stars, g.score(), maxActive);
+    CHECK(g.state() == State::Play, "무적이면 계속 달린다");
+    CHECK(nuts > 100 && stars > 3, "너트 %d개, 별 %d개가 나와야 한다", nuts, stars);
+    CHECK(overlaps == 0, "줍는 것과 장애물이 겹친 틱 %d번 (0 기대)", overlaps);
+    CHECK(maxActive < Game::kMaxPickups, "동시에 있는 줍는 것 %d개 < 칸 %d개", maxActive, Game::kMaxPickups);
+}
+
 int main() {
     printf("test_game\n");
     testPhysics();
@@ -265,6 +391,11 @@ int main() {
     testNeedsLongPress();
     testPairsAtMinGap();
     testRandomRunsSpawnValid();
+    testPickupPoints();
+    testNutHeights();
+    testShieldBlocksObstacle();
+    testShieldSavesFromGap();
+    testPickupsNeverOverlapObstacles();
     printf("  %d passed, %d failed\n", g_pass, g_fail);
     return g_fail ? 1 : 0;
 }

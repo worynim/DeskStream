@@ -2,18 +2,20 @@
 /**
  * @file Desk_Runner.ino
  * @brief 원버튼 러너 게임 — 책상 위 로봇 "볼트"가 문구류를 뛰어넘는다
- * @details 화면 3개(384x64)가 플레이 영역, 남은 화면 1개가 점프 버튼이다.
+ * @details 화면 3개(세계 432x64, 화면 사이 틈 포함)가 플레이 영역, 남은 화면 1개가 점프 버튼이다.
  *          DeskStream은 화면을 눌러 버튼을 누르므로, 누르는 화면에는 가려져도 되는 정보(점수)만 둔다.
  *
  *          - 오른손 모드(기본): 화면 1~3 플레이, 화면 4 = 점프. 로봇은 왼쪽에서 오른쪽을 보고 달린다.
  *          - 왼손 모드: 화면 2~4 플레이(좌우 반전), 화면 1 = 점프.
- *          - 대기 화면: 점프 화면 짧게 = 시작, 점프 화면 길게 = 소리 켜기/끄기,
+ *          - 대기 화면: 점프 화면 짧게 = 시작, 점프 화면 길게 = 소리 3단계(ALL 효과음+음악 / SFX 효과음만 / OFF),
  *                       반대쪽 끝 화면 길게 = 왼손/오른손 전환.
  *          - 플레이: 누르는 순간 점프, 누르고 있으면 더 높이 (최대 약 1.5배).
  *          - 게임 오버: 0.8초 뒤 점프 화면 짧게 = 다시 시작, 길게 = 대기 화면.
  *
  *          게임 로직은 game.cpp(순수 C++, 호스트 테스트 test/)에 있고, 이 파일은 입력·그리기·소리·저장만 한다.
- *          화면·버튼·부저·설정 저장은 DeskStreamCore를 쓴다.
+ *          화면·버튼·설정 저장은 DeskStreamCore를 쓴다. 소리는 이 프로젝트 전용 칩튠 신디사이저(synth.cpp)로 낸다:
+ *          부저(GPIO 7)를 LEDC 78.125kHz 8비트 PWM으로 몰고, 타이머 인터럽트(약 15.9kHz)가 5채널을 합성한다.
+ *          같은 핀을 쓰는 ds::Buzzer는 쓰지 않는다.
  */
 #include <Arduino.h>
 #include <DeskStreamCore.h>
@@ -25,19 +27,23 @@
 #include "config.h"
 #include "game.h"
 #include "sprites.h"
+#include "background.h"
+#include "bgm.h"
+#include "synth.h"
+#include "hal/ledc_ll.h"
 
 using namespace dr;
 
 // ---------------------------------------------------------------- 하드웨어
 static ds::DisplayCore display;
 static ds::Buttons buttons;
-static ds::Buzzer buzzer;
 static ds::ConfigStore store;
 
 // ---------------------------------------------------------------- 설정 (NVS "deskrunner")
 struct Settings {
-    bool sound = true;
+    bool sound = true;      ///< 효과음 (끄면 음악도 꺼진다)
     bool leftHand = false;
+    bool music = true;      ///< 플레이 중 배경음악
 };
 static Settings settings;
 static uint32_t savedHiScore = 0;   // NVS "hiscore" (ConfigStore 필드 타입에 32비트 정수가 없어 훅으로 다룬다)
@@ -45,22 +51,63 @@ static uint32_t savedHiScore = 0;   // NVS "hiscore" (ConfigStore 필드 타입�
 static const ds::ConfigField kFields[] = {
     DS_CFG_BOOL(Settings, sound, "sound", "sound", nullptr),
     DS_CFG_BOOL(Settings, leftHand, "lefthand", "lefthand", nullptr),
+    DS_CFG_BOOL(Settings, music, "music", "music", nullptr),
 };
 
 static void loadHiScore(Preferences& prefs) { savedHiScore = prefs.getUInt("hiscore", 0); }
 static void saveHiScore(Preferences& prefs) { prefs.putUInt("hiscore", savedHiScore); }
 
 // ---------------------------------------------------------------- 소리
-static const ds::Note kStartup[] = {{2093, 80, 20}, {2637, 80, 20}, {3136, 80, 20}, {4186, 120, 0}};
-static const ds::Note kMilestone[] = {{2637, 50, 10}, {3520, 70, 0}};
-static const ds::Note kCrash[] = {{988, 80, 10}, {740, 80, 10}, {494, 220, 0}};
-static const ds::Note kRecord[] = {{2093, 90, 20}, {2637, 90, 20}, {3136, 90, 20}, {4186, 250, 0}};
-static const ds::Note kToggleOn[] = {{1568, 60, 20}, {2093, 90, 0}};
+static const SfxNote kStartup[] = {{2093, 80, 20}, {2637, 80, 20}, {3136, 80, 20}, {4186, 120, 0}};
+static const SfxNote kMilestone[] = {{2637, 50, 10}, {3520, 70, 0}};
+static const SfxNote kCrash[] = {{988, 80, 10}, {740, 80, 10}, {494, 220, 0}};
+static const SfxNote kRecord[] = {{2093, 90, 20}, {2637, 90, 20}, {3136, 90, 20}, {4186, 250, 0}};
+static const SfxNote kToggleOn[] = {{1568, 60, 20}, {2093, 90, 0}};
+static const SfxNote kStarGet[] = {{2637, 60, 10}, {3136, 60, 10}, {4186, 100, 0}};
+static const SfxNote kShieldUsed[] = {{784, 70, 10}, {523, 120, 0}};
+static const SfxNote kJump[] = {{1800, 25, 0}};
+static const SfxNote kNutGet[] = {{3500, 15, 0}};
 
 #define MELODY(m) (m), (uint8_t)(sizeof(m) / sizeof((m)[0]))
 
-static void play(const ds::Note* notes, uint8_t count) {
-    if (settings.sound) buzzer.playMelody(notes, count);
+static Synth synth;
+static Bgm bgm;
+static hw_timer_t* sampleTimer = nullptr;
+constexpr uint8_t kPwmChannel = 0;      // LEDC 채널 (인터럽트에서 레지스터를 직접 갱신)
+constexpr uint32_t kPwmFreq = 78125;    // 80MHz / 256 / 4 — 들리지 않는 캐리어
+
+/** 샘플 인터럽트: 한 샘플을 합성해 PWM duty로 낸다 (IRAM, 정수 연산만) */
+static void IRAM_ATTR onSample() {
+    const uint8_t duty = synth.render();
+    ledc_ll_set_duty_int_part(&LEDC, LEDC_LOW_SPEED_MODE, (ledc_channel_t)kPwmChannel, duty);
+    ledc_ll_set_duty_start(&LEDC, LEDC_LOW_SPEED_MODE, (ledc_channel_t)kPwmChannel);
+    ledc_ll_ls_channel_update(&LEDC, LEDC_LOW_SPEED_MODE, (ledc_channel_t)kPwmChannel);
+}
+
+static void beginAudio() {
+    if (!ledcAttachChannel(ds::kBuzzerPin, kPwmFreq, 8, kPwmChannel)) Serial.println("[AUDIO] LEDC attach failed");
+    ledcWrite(ds::kBuzzerPin, 0);
+    sampleTimer = timerBegin(1000000);
+    timerAttachInterrupt(sampleTimer, &onSample);
+    timerAlarm(sampleTimer, kSamplePeriodUs, true, 0);
+}
+
+/** 효과음 (효과음 채널 — 배경음악은 끊기지 않는다) */
+static void play(const SfxNote* notes, uint8_t count) {
+    if (settings.sound) synth.playSfx(notes, count);
+}
+
+/** 대기·버튼 화면에 보여 줄 소리 설정 */
+static const char* soundLabel() {
+    if (!settings.sound) return "SOUND OFF";
+    return settings.music ? "SOUND ALL" : "SOUND SFX";
+}
+
+/** 소리 3단계 순환: ALL(효과음+음악) → SFX(효과음만) → OFF → ALL */
+static void cycleSound() {
+    if (settings.sound && settings.music) settings.music = false;
+    else if (settings.sound) settings.sound = false;
+    else settings.sound = settings.music = true;
 }
 
 // ---------------------------------------------------------------- 버튼 (5ms 스캔 태스크 → 플래그)
@@ -105,11 +152,13 @@ static uint8_t segScreen(int seg) { return settings.leftHand ? (uint8_t)(3 - seg
 
 static U8G2& scr(uint8_t idx) { return display.screen(idx); }
 
-/** 게임 세계 좌표에 점 하나. 왼손 모드면 좌우를 뒤집어 화면 2~4에 찍는다 */
+/** 게임 세계 좌표에 점 하나. 화면 사이 틈(kBezelGapPx)에 떨어지면 찍지 않는다.
+ *  왼손 모드면 좌우를 뒤집어 화면 2~4에 찍는다 */
 static void plot(int wx, int wy) {
     if (wx < 0 || wx >= kWorldW || wy < 0 || wy >= kWorldH) return;
-    const int seg = wx / 128;
-    const int lx = wx % 128;
+    const int seg = wx / kScreenPitch;
+    const int lx = wx % kScreenPitch;
+    if (lx >= kScreenW) return;
     scr(segScreen(seg)).drawPixel(settings.leftHand ? 127 - lx : lx, wy);
 }
 
@@ -130,11 +179,31 @@ static Game game;
 static void drawWorld() {
     const uint32_t dist = game.distancePx();
 
-    // 배경: 모니터가 게임 속도의 1/4로 지나간다 (점선으로 그려 장애물과 구분)
-    const int far = (int)((dist / 4) % 200);
-    for (int k = 0; k < 3; k++) drawSprite(kMonitor, k * 200 + 60 - far, kGroundY - kMonitor.h - 4, true);
+    // 밤하늘: 별(1/8 속도, 몇 개는 깜빡임) · 달(1/32) · 가끔 별똥별
+    static SkyStar stars[kMaxSkyStars];
+    const uint32_t twinklePhase = millis() / 400;
+    const int ns = skyStarsInView(dist, kWorldW, stars, kMaxSkyStars);
+    for (int i = 0; i < ns; i++) {
+        if (stars[i].twinkles && ((twinklePhase + stars[i].phase) % 4) == 0) continue;
+        plot(stars[i].x, stars[i].y);
+    }
+    drawSprite(kMoon, moonX(dist, kWorldW), kMoonY, false);
+    ShootingStar shoot;
+    if (shootingStarAt(dist, kWorldW, &shoot)) {
+        for (int t = 0; t < 5; t++) plot(shoot.x + t * 2, shoot.y - t);   // 머리에서 오른쪽 위로 꼬리
+    }
 
-    // 바닥 선과 무늬 (책상 틈은 비운다)
+    // 책상 소품: 1/4 속도, 점선으로 그려 장애물과 구분
+    static const Sprite* const kPropSprites[(int)Prop::Count] = {&kMonitor, &kLamp, &kBooks, &kPlant,
+                                                                 &kDeskClock, &kPencilCupBg, &kSpeaker};
+    PropPlace props[kMaxProps];
+    const int np = propsInView(dist, kWorldW, props, kMaxProps);
+    for (int i = 0; i < np; i++) {
+        const Sprite& s = *kPropSprites[(int)props[i].type];
+        drawSprite(s, props[i].x, kGroundY - s.h - 4, true);
+    }
+
+    // 바닥 선과 무늬 (책상 틈은 비운다. 무늬는 구역마다 다르다)
     bool gapAt[kWorldW];
     for (int x = 0; x < kWorldW; x++) gapAt[x] = false;
     for (int i = 0; i < Game::kMaxObstacles; i++) {
@@ -148,8 +217,9 @@ static void drawWorld() {
         if (gapAt[x]) continue;
         plot(x, kGroundY);
         const uint32_t p = (uint32_t)x + dist;
-        if (p % 13 == 0) plot(x, kGroundY + 2);
-        if (p % 29 == 7) plot(x, kGroundY + 4);
+        for (int dy = 2; dy <= 5; dy++) {
+            if (groundMark(p, dy)) plot(x, kGroundY + dy);
+        }
     }
 
     // 장애물
@@ -167,12 +237,30 @@ static void drawWorld() {
         }
     }
 
-    // 로봇
+    // 너트·별 (별은 150ms마다 두 그림을 번갈아)
+    const bool twinkle = (millis() / 150) & 1;
+    for (int i = 0; i < Game::kMaxPickups; i++) {
+        const Pickup& p = game.pickup(i);
+        if (!p.active) continue;
+        const Sprite& s = (p.type == PickupType::Nut) ? kNut : (twinkle ? kStar1 : kStar0);
+        drawSprite(s, (int)(p.x / kQ), p.y, false);
+    }
+
+    // 로봇 (무적 중에는 깜빡인다)
     const Sprite* robot = &kRobotRun0;
     if (game.state() == State::Over) robot = &kRobotCrash;
     else if (!game.onGround()) robot = &kRobotJump;
     else if (game.runFrame()) robot = &kRobotRun1;
-    drawSprite(*robot, kRobotX, game.robotY(), false);
+    const bool blinkOff = game.state() == State::Play && (game.invincibleTicks() / 3) & 1;
+    if (!blinkOff) drawSprite(*robot, kRobotX, game.robotY(), false);
+
+    // 보호막: 로봇 둘레에 점선 테두리
+    if (game.hasShield() && game.state() == State::Play) {
+        const int x0 = kRobotX - 2, x1 = kRobotX + kRobotW + 1;
+        const int y0 = game.robotY() - 2, y1 = game.robotY() + kRobotH + 1;
+        for (int x = x0; x <= x1; x += 2) { plot(x, y0); plot(x, y1); }
+        for (int y = y0; y <= y1; y += 2) { plot(x0, y); plot(x1, y); }
+    }
 }
 
 static void drawCentered(U8G2& u, const char* s, int y) {
@@ -195,8 +283,12 @@ static void drawButtonScreen(bool pressed) {
         u.setFont(u8g2_font_6x10_tr);
         snprintf(buf, sizeof(buf), "HI %lu", (unsigned long)game.hiScore());
         drawCentered(u, buf, 50);
-        drawCentered(u, settings.sound ? "SOUND ON" : "SOUND OFF", 62);
+        drawCentered(u, soundLabel(), 62);
     } else {
+        u.setFont(u8g2_font_5x7_tr);
+        snprintf(buf, sizeof(buf), "NUT %lu", (unsigned long)game.nuts());
+        u.drawStr(2, 7, buf);
+        if (game.hasShield()) u.drawStr(128 - 2 - u.getStrWidth("SHIELD"), 7, "SHIELD");
         u.setFont(u8g2_font_logisoso28_tn);
         snprintf(buf, sizeof(buf), "%lu", (unsigned long)game.score());
         drawCentered(u, buf, 38);
@@ -246,12 +338,58 @@ static void applyHand() {
     clearFlags();
 }
 
+static void startGame() {
+    game.start(esp_random());
+    bgm.start(millis());
+}
+
+/**
+ * 플레이 중에만 배경음악 (채널 0 멜로디 펄스 25%, 1 베이스 삼각파, 2 화음 아르페지오 펄스 12.5%, 3 드럼 노이즈).
+ * 매 loop()마다 불러 박자와 아르페지오를 1ms 단위로 맞춘다.
+ */
+static void updateMusic(uint32_t now) {
+    static const uint16_t* chord = nullptr;
+    static uint32_t stepAt = 0;
+    if (game.state() != State::Play || !settings.sound || !settings.music) {
+        if (bgm.playing()) {
+            bgm.stop();
+            for (int ch = 0; ch < kSfxVoice; ch++) synth.silence(ch);
+        }
+        chord = nullptr;
+        return;
+    }
+    if (!bgm.playing()) bgm.start(now);   // 플레이 중 다시 시작한 경우
+    const int eighthMs = bgmEighthMs(game.speed());
+    MusicStep st;
+    if (bgm.update(now, eighthMs, st)) {
+        if (st.melodyEighths) {
+            if (st.melodyHz) {
+                const uint16_t gate = (uint16_t)(st.melodyEighths * eighthMs * 85 / 100);
+                synth.noteOn(0, st.melodyHz, Wave::Pulse, 0x40, gate, 200, gate * 2, 0, 20);
+            } else {
+                synth.silence(0);
+            }
+        }
+        synth.noteOn(1, st.bassHz, Wave::Triangle, 0, (uint16_t)(eighthMs * 70 / 100), 160, 0, 0, 15);
+        synth.noteOn(2, st.chord[0], Wave::Pulse, 0x20, (uint16_t)(eighthMs * 90 / 100), 90, (uint16_t)eighthMs, 0, 10);
+        switch (st.drum) {
+            case Drum::Kick: synth.noteOn(3, 300, Wave::Pulse, 0x80, 50, 200, 50, 55, 5); break;
+            case Drum::Snare: synth.noteOn(3, 6000, Wave::Noise, 0, 70, 150, 70, 0, 5); break;
+            case Drum::Hat: synth.noteOn(3, 14000, Wave::Noise, 0, 25, 70, 25, 0, 5); break;
+            default: break;
+        }
+        chord = st.chord;
+        stepAt = now;
+    }
+    if (chord) synth.setPitch(2, arpPitch(chord, now - stepAt));
+}
+
 static void handleIdleInput() {
     const uint8_t j = jumpIdx();
     if (takeFlag(longFlag, j)) {
-        settings.sound = !settings.sound;
+        cycleSound();
         store.setDirty();
-        if (settings.sound) buzzer.playMelody(MELODY(kToggleOn));
+        play(MELODY(kToggleOn));
         shortFlag[j] = false;
         return;
     }
@@ -264,7 +402,7 @@ static void handleIdleInput() {
     }
     if (takeFlag(shortFlag, j)) {
         clearFlags();
-        game.start(esp_random());
+        startGame();
     }
 }
 
@@ -280,6 +418,7 @@ void setup() {
                 loadHiScore, saveHiScore);
 
     display.begin();
+    display.setBrightness(kBrightness);
     ds::ButtonTiming timing;
     timing.stableMs = 8;               // 놓을 때 튀는 신호가 새 점프로 잡히지 않게 (누름 반응 지연 약 8ms)
     timing.longPressMs = 1500;         // 대기 화면 설정 전환
@@ -294,7 +433,7 @@ void setup() {
     buttons.setCallbacks(3, onShort3, onLong3);
     xTaskCreate(buttonTask, "ButtonTask", 2048, nullptr, 5, nullptr);
 
-    buzzer.begin();
+    beginAudio();
     play(MELODY(kStartup));
 
     game.reset(esp_random());
@@ -305,6 +444,8 @@ void loop() {
     static uint32_t lastTick = millis();
     static uint32_t fpsFrames = 0, fpsStart = millis(), drawUsSum = 0;
     const uint32_t now = millis();
+    synth.control(now);
+    updateMusic(now);
     if ((uint32_t)(now - lastTick) < kTickMs) {
         delay(1);
         return;
@@ -325,8 +466,11 @@ void loop() {
             case State::Play: {
                 const bool pressed = takeFlag(pressFlag, j);
                 const uint8_t ev = game.tick(pressed, held);
-                if (ev & EV_JUMP) { if (settings.sound) buzzer.beep(25, 1800); }
+                if (ev & EV_JUMP) play(MELODY(kJump));
                 if (ev & EV_MILESTONE) play(MELODY(kMilestone));
+                if (ev & EV_NUT) play(MELODY(kNutGet));
+                if (ev & EV_STAR) play(MELODY(kStarGet));
+                if (ev & EV_SHIELD_USED) play(MELODY(kShieldUsed));
                 if (ev & EV_CRASH) {
                     if (ev & EV_NEW_RECORD) {
                         savedHiScore = game.hiScore();
@@ -348,7 +492,7 @@ void loop() {
                     game.reset(esp_random());
                 } else if (takeFlag(shortFlag, j)) {
                     clearFlags();
-                    game.start(esp_random());
+                    startGame();
                 }
                 break;
             }

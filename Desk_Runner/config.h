@@ -11,12 +11,20 @@
 
 #include <stdint.h>
 
-#define DESK_RUNNER_VERSION "0.1.0"
+#define DESK_RUNNER_VERSION "0.4.0"
 
 namespace dr {
 
-// ── 게임 세계 (화면 3개 = 384x64) ─────────────────────────────
-constexpr int kWorldW = 384;
+constexpr uint8_t kBrightness = 10;     ///< OLED 대비(0~255). 번인을 줄이려고 낮게 둔다
+
+// ── 게임 세계 (화면 3개 + 화면 사이 틈 2개 = 432x64) ──────────
+// 화면 사이에는 베젤과 OLED 테두리 때문에 약 4mm 틈이 있다. 0.96" SSD1306의 픽셀 간격은 약 0.17mm라
+// 4mm ≈ 24px. 세계에 이 폭의 "보이지 않는 칸"을 넣어, 장애물이 틈을 지나는 동안 실제 거리만큼 사라졌다가
+// 다음 화면에 나타나게 한다 (틈이 없으면 화면 끝에서 다음 화면으로 순간 이동하는 것처럼 보인다).
+constexpr int kScreenW = 128;
+constexpr int kBezelGapPx = 24;         ///< 화면 사이 틈 (보이지 않는 칸) 폭
+constexpr int kScreenPitch = kScreenW + kBezelGapPx;  ///< 한 화면 + 틈
+constexpr int kWorldW = kScreenPitch * 2 + kScreenW;  ///< 432
 constexpr int kWorldH = 64;
 constexpr int kGroundY = 58;            ///< 바닥 선의 y. 로봇 발은 이 줄 바로 위(57)에 닿는다
 constexpr int kRobotX = 24;             ///< 로봇 왼쪽 x (고정, 세상이 왼쪽으로 흐른다)
@@ -50,6 +58,30 @@ constexpr uint32_t kMilestonePoints = 100; ///< 이 점수마다 효과음
 constexpr int kSpawnMarginPx = 40;      ///< 장애물 사이 최소 여유
 constexpr int kSpawnRandomPx = 140;     ///< 최소 간격 위에 더하는 무작위 간격 최대값
 constexpr int kRunFramePx = 6;          ///< 이만큼 달릴 때마다 달리기 그림을 바꾼다
+
+// ── 줍는 것: 너트(모으기)·별(보호막) ─────────────────────────
+// 로봇 충돌 상자는 서 있을 때 y 44~55. 너트(높이 6, 위쪽 y=Y)에 닿으려면 점프 높이 h > 38 - Y 여야 한다.
+// 짧은 점프 최고 약 28px, 긴 점프 약 42px이라 아래 세 높이는 각각 "달리기 / 짧은 점프 / 긴 점프"로 먹는다.
+constexpr int kNutW = 6;
+constexpr int kNutH = 6;
+constexpr int kNutYGround = 46;         ///< 바닥 — 달리면 먹는다 (점프하면 지나친다)
+constexpr int kNutYMid = 26;            ///< 중간 — 짧은 점프 (h > 12)
+constexpr int kNutYHigh = 6;            ///< 높음 — 긴 점프만 (h > 32)
+constexpr int kNutSpacing = 12;         ///< 줄로 나올 때 너트 간격
+constexpr int kNutRowPct = 50;          ///< 장애물 뒤 빈 구간에 너트 줄이 나올 확률 (%)
+constexpr int kNutArchPct = 25;         ///< 지우개 위에 너트 아치(3개)가 나올 확률 (%)
+constexpr int kNutArchY = 26;           ///< 아치 가운데 너트 y (양옆은 kNutArchSideY)
+constexpr int kNutArchSideY = 32;
+constexpr uint32_t kNutPoints = 10;
+
+constexpr int kStarW = 8;
+constexpr int kStarH = 8;
+constexpr int kStarY = 24;              ///< 짧은 점프로 먹는 높이
+constexpr uint32_t kStarPoints = 50;
+constexpr uint32_t kStarUnlockScore = 300;  ///< 첫 별은 300~599점 사이
+constexpr uint32_t kStarEveryMin = 600;     ///< 그 뒤로 600~900점마다 하나
+constexpr uint32_t kStarEveryRand = 300;
+constexpr int kInvincibleTicks = 50;    ///< 보호막을 쓴 뒤 1초 동안 무적 (로봇이 깜빡인다)
 
 }  // namespace dr
 
