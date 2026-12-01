@@ -241,9 +241,23 @@
       "descEn": "One-button runner game: a little robot called Bolt runs across a desk at night and jumps over stationery. Screens 1–3 are the play area, press screen 4 to jump, collect nuts and stars, with a four-part chiptune soundtrack. It keeps speeding up for over 9 minutes, and the level rises every 1000 points with combo obstacles"
     },
     {
+      "id": "Tilt_Fluid",
+      "name": "18 기울기 유체",
+      "nameEn": "18 Tilt Fluid",
+      "version": "0.1.0",
+      "chip": "esp32c3",
+      "board": "deskstream_c3",
+      "layout": "ds4m-v1",
+      "url": "https://worynim.github.io/DeskStream/firmware/Tilt_Fluid/Tilt_Fluid.ino.bin",
+      "size": 446608,
+      "sha256": "6e92543ec68ae6c53a0ab2cc989d00f0e89c86916da9fd275934fca1c5e1a390",
+      "desc": "MPU-6050으로 기울기를 읽어 화면 4개를 긴 수조처럼 쓰는 알갱이 유체 시뮬레이션. 물(FLIP 압력 계산으로 출렁임)·모래·꿀 세 가지 모드",
+      "descEn": "Particle fluid simulation that reads tilt from an MPU-6050 and uses the four screens as one long tank. Three modes: water (sloshes with a FLIP pressure solve), sand and honey"
+    },
+    {
       "id": "OLED_Wide_test",
-      "name": "18 초광폭 OLED 테스트",
-      "nameEn": "18 Ultra-wide OLED Test",
+      "name": "19 초광폭 OLED 테스트",
+      "nameEn": "19 Ultra-wide OLED Test",
       "version": "1.3.1",
       "chip": "esp32c3",
       "board": "deskstream_c3",
