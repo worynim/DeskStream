@@ -45,7 +45,7 @@ DeskStream 보드용 17가지 프로그램입니다. 번호는 웹 플래셔·�
 | 15 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.1.3) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |
 | 16 | [Game_Of_Life](./Game_Of_Life/README.ko.md) (v1.1.1) | 512x64 생명 게임 |
 | 17 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.3.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
-| — | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.1.0) | 화면 4로 점프하는 원버튼 러너 게임 (웹 플래셔 등록 전) |
+| — | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.4.0) | 화면 4로 점프하는 원버튼 러너 게임 (웹 플래셔 등록 전) |
 
 ## 🚀 시작하기
 

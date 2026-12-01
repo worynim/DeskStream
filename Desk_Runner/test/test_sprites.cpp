@@ -6,8 +6,10 @@
  */
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 #include "../sprites.h"
 #include "../game.h"
+#include "../background.h"
 
 using namespace dr;
 
@@ -44,11 +46,32 @@ int main() {
     checkSprite("Cup", kCup);
     checkSprite("Plane", kPlane);
     checkSprite("Monitor", kMonitor);
+    checkSprite("Nut", kNut);
+    checkSprite("Lamp", kLamp);
+    checkSprite("Books", kBooks);
+    checkSprite("Plant", kPlant);
+    checkSprite("DeskClock", kDeskClock);
+    checkSprite("PencilCupBg", kPencilCupBg);
+    checkSprite("Speaker", kSpeaker);
+    checkSprite("Moon", kMoon);
+    checkSprite("Star0", kStar0);
+    checkSprite("Star1", kStar1);
     checkSize("Eraser", kEraser, ObstacleType::Eraser);
     checkSize("Pencil", kPencil, ObstacleType::Pencil);
     checkSize("Cup", kCup, ObstacleType::Cup);
     checkSize("PlaneLow", kPlane, ObstacleType::PlaneLow);
     checkSize("PlaneHigh", kPlane, ObstacleType::PlaneHigh);
+    if (kNut.w != pickupW(PickupType::Nut) || kNut.h != pickupH(PickupType::Nut)) { g_fail++; printf("  FAIL  너트 크기\n"); } else g_pass++;
+    for (const Sprite* s : {&kStar0, &kStar1}) {
+        if (s->w != pickupW(PickupType::Star) || s->h != pickupH(PickupType::Star)) { g_fail++; printf("  FAIL  별 크기\n"); } else g_pass++;
+    }
+    // 배경 소품 폭은 background.cpp의 배치 계산과 같아야 한다 (겹침 방지)
+    const Sprite* props[(int)Prop::Count] = {&kMonitor, &kLamp, &kBooks, &kPlant, &kDeskClock, &kPencilCupBg, &kSpeaker};
+    for (int i = 0; i < (int)Prop::Count; i++) {
+        if (props[i]->w == propWidth((Prop)i) && props[i]->w <= kPropMaxW) g_pass++;
+        else { g_fail++; printf("  FAIL  소품 %d 폭 %d, 배치 %d\n", i, props[i]->w, propWidth((Prop)i)); }
+    }
+    if (kMoon.w == kMoonW) g_pass++; else { g_fail++; printf("  FAIL  달 폭\n"); }
     if (kRobotRun0.w != kRobotW || kRobotRun0.h != kRobotH) { g_fail++; printf("  FAIL  로봇 크기\n"); } else g_pass++;
     printf("  %d passed, %d failed\n", g_pass, g_fail);
     return g_fail ? 1 : 0;

@@ -5,7 +5,8 @@
  * @details Arduino에 의존하지 않는 순수 C++이다. 펌웨어는 50Hz마다 tick()을 부르고,
  *          상태를 읽어 그린다. 호스트 테스트: bash test/run_all.sh
  *
- *          좌표는 384x64 "게임 세계" 기준이다 (화면 3개). 오른손 모드에서 세계 x가 곧 화면 1~3의 x이고,
+ *          좌표는 432x64 "게임 세계" 기준이다 (화면 3개와 그 사이 틈 2개, config.h 참고).
+ *          오른손 모드에서 세계 x는 왼쪽부터 화면 1·틈·화면 2·틈·화면 3 순서이고,
  *          왼손 모드는 그리는 쪽(.ino)이 좌우를 뒤집는다 — 로직은 방향을 모른다.
  */
 #ifndef DESK_RUNNER_GAME_H
@@ -28,6 +29,11 @@ enum class ObstacleType : uint8_t {
     Count
 };
 
+enum class PickupType : uint8_t {
+    Nut,        ///< 너트 6x6 — +10점
+    Star,       ///< 별 8x8 — +50점, 보호막 1회
+};
+
 /** tick()이 돌려주는 이벤트 비트 */
 enum : uint8_t {
     EV_NONE = 0,
@@ -36,6 +42,9 @@ enum : uint8_t {
     EV_MILESTONE = 0x04,   ///< kMilestonePoints 점마다
     EV_CRASH = 0x08,
     EV_NEW_RECORD = 0x10,  ///< EV_CRASH와 함께, 최고 점수를 넘었을 때
+    EV_NUT = 0x20,         ///< 너트를 먹었다
+    EV_STAR = 0x40,        ///< 별을 먹었다 (보호막 생김)
+    EV_SHIELD_USED = 0x80, ///< 보호막이 장애물 충돌이나 책상 틈 추락을 한 번 막았다
 };
 
 struct Obstacle {
@@ -45,6 +54,16 @@ struct Obstacle {
     int16_t y = 0;      ///< 위쪽 y (px). Gap은 kGroundY
     uint8_t w = 0, h = 0;
 };
+
+/** 줍는 것 (장애물과 같은 속도로 흐른다) */
+struct Pickup {
+    bool active = false;
+    PickupType type = PickupType::Nut;
+    int32_t x = 0;      ///< 왼쪽 x (Q8)
+    int16_t y = 0;      ///< 위쪽 y (px)
+};
+int pickupW(PickupType t);
+int pickupH(PickupType t);
 
 /** 장애물 종류별 크기·높이·등장 점수 */
 struct ObstacleSpec {
@@ -60,6 +79,7 @@ bool rectsOverlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh
 class Game {
 public:
     static constexpr int kMaxObstacles = 6;
+    static constexpr int kMaxPickups = 24;
 
     /** 대기 상태로 되돌린다 (최고 점수는 유지) */
     void reset(uint32_t seed);
@@ -81,7 +101,11 @@ public:
     bool onGround() const { return _onGround; }
     uint8_t runFrame() const { return _runFrame; }       ///< 0 또는 1
     const Obstacle& obstacle(int i) const { return _obs[i]; }
-    uint32_t score() const { return _score; }
+    const Pickup& pickup(int i) const { return _pickups[i]; }
+    uint32_t score() const { return _score; }            ///< 거리 점수 + 너트·별 보너스
+    uint32_t nuts() const { return _nuts; }              ///< 이번 판에 먹은 너트 수
+    bool hasShield() const { return _shield; }
+    int invincibleTicks() const { return _invincibleTicks; }
     uint32_t hiScore() const { return _hiScore; }
     void setHiScore(uint32_t v) { _hiScore = v; }
     bool newRecord() const { return _newRecord; }
@@ -96,12 +120,19 @@ public:
     /** 장애물을 세계 x(px)에 직접 놓는다. Gap의 폭은 w로 준다 (0이면 기본 32) */
     bool spawnAt(ObstacleType t, int xPx, uint8_t gapW = 0);
     void clearObstacles();
+    /** 줍는 것을 세계 x(px), y(px)에 직접 놓는다 */
+    bool spawnPickupAt(PickupType t, int xPx, int yPx);
+    void setInvincibleTicks(int ticks) { _invincibleTicks = ticks; }
     /** 최소 장애물 간격 (px) — 현재 속도에서 가장 긴 점프가 끝나고 여유를 두는 거리 */
     int minSpawnGapPx(ObstacleType next) const;
 
 private:
     uint32_t rand32();
+    ObstacleType randomType();
     void spawnRandom();
+    void spawnPickupsAfter(int gapL, int gapR, bool arch, int archX);
+    void useShield(uint8_t& ev);
+    void bounce();
     void crash(uint8_t& ev);
 
     State _state = State::Idle;
@@ -118,6 +149,14 @@ private:
     Obstacle _obs[kMaxObstacles];
     int32_t _sinceSpawn = 0;     ///< 마지막 생성 뒤 흐른 거리 (Q8)
     int32_t _nextSpawn = 0;      ///< 다음 생성까지 필요한 거리 (Q8)
+    ObstacleType _nextType = ObstacleType::Eraser;  ///< 다음에 나올 장애물 (줍는 것 배치를 정하려고 미리 고른다)
+    Pickup _pickups[kMaxPickups];
+    uint32_t _nextStarScore = 0;
+    bool _shield = false;
+    int _invincibleTicks = 0;
+    uint32_t _nuts = 0;
+    uint32_t _bonus = 0;         ///< 너트·별 점수 합
+    uint32_t _distScore = 0;     ///< 거리 점수 (100점 효과음 기준)
     bool _autoSpawn = true;
 
     int32_t _speed = kSpeedStart;

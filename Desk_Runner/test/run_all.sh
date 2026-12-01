@@ -11,7 +11,10 @@ mkdir -p "$BUILD"
 # 테스트 이름 | 링크할 순수 모듈 .cpp (ROOT 기준)
 TESTS=(
   "test_game|game.cpp"
-  "test_sprites|game.cpp"
+  "test_sprites|game.cpp background.cpp"
+  "test_background|background.cpp"
+  "test_bgm|bgm.cpp"
+  "test_synth|synth.cpp"
 )
 
 fail=0

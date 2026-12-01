@@ -1,8 +1,8 @@
 **English** | [한국어](README.ko.md)
 
-# DeskStream Desk Runner 🤖 - v0.1.0
+# DeskStream Desk Runner 🤖 - v0.4.0
 
-A one-button runner game. A little robot called **Bolt** runs across a desk at night and jumps over erasers, pencils, cups, gaps in the desk and paper planes. No WiFi or PC needed — just power.
+A one-button runner game. A little robot called **Bolt** runs across a desk at night and jumps over erasers, pencils, cups, gaps in the desk and paper planes, collecting nuts and stars on the way. No WiFi or PC needed — just power.
 
 DeskStream buttons are pressed by pushing the screens, so a finger covers the screen it presses. Desk Runner uses three screens (384x64) as the play area and the fourth screen as the jump button, which only shows the score.
 
@@ -16,15 +16,21 @@ DeskStream buttons are pressed by pushing the screens, so a finger covers the sc
 | When | Action | Result |
 | :--- | :--- | :--- |
 | Title | Tap the jump screen | Start |
-| Title | Hold the jump screen 1.5 s | Sound on / off |
+| Title | Hold the jump screen 1.5 s | Sound: ALL (effects + music) → SFX (effects only) → OFF |
 | Title | Hold the screen at the other end 1.5 s | Switch left / right hand |
 | Playing | Press the jump screen | Jump at once. Keep holding to jump higher (up to about 1.5×) |
 | Game over (after 0.8 s) | Tap / hold the jump screen | Play again / back to the title |
 
 - Pressing up to 100 ms before landing jumps again right after landing.
 - The pencil is too tall for a short jump: hold the button.
+- **Nuts** (+10 each) come in rows at three heights: on the ground (just run), in the middle (short jump) and high up (long jump only). Some sit in an arch over an eraser. The jump screen shows `NUT n`.
+- A **star** (+50) appears rarely from 300 points on. It gives a shield (dotted outline, `SHIELD` on the jump screen) that blocks one crash: the obstacle disappears, or Bolt bounces out of a desk gap, then blinks for 1 second.
 - Speed rises every 5 seconds, from 100 px/s up to 250 px/s. New obstacles appear at 100, 200, 300 and 500 points.
-- The best score, sound and hand setting are saved on the device.
+- While playing, an original upbeat 16-bar chiptune loops (about 150 BPM, a little faster as the game speeds up) in four parts: melody (25% pulse), bass (triangle), chord arpeggio (12.5% pulse) and drums (noise hi-hat and snare, pitch-drop kick). Sound effects play on their own fifth voice, so the music never stops for them, and the music bus is set to about 45% of the effects volume.
+- Sound comes from a small chiptune synthesizer made for this game (`synth.cpp`): the buzzer is driven by 78.125 kHz 8-bit PWM as a simple DAC and a timer interrupt (about 15.9 kHz) mixes five voices. It uses the buzzer pin directly, so this project does not use `ds::Buzzer`. If other projects want it, it can move into DeskStreamCore as `ds::Synth`.
+- The background is a night desk: twinkling stars, the moon and the odd shooting star far away, and seven kinds of desk things (monitor, lamp, books, plant, clock, pencil cup, speaker) drifting by. Every 1000 points of distance the set of things, the number of stars and the desk pattern change.
+- The screens run at low brightness (contrast 10 of 255) to reduce OLED burn-in. Change `kBrightness` in `config.h`.
+- The best score, sound settings and hand setting are saved on the device.
 
 ## 🚀 Setup
 
@@ -39,7 +45,7 @@ The serial monitor (115200) prints `[PERF] fps, draw+push us/frame` every 5 seco
 
 ## 🧪 Tests
 
-The game logic (`game.cpp`) has no Arduino dependency and is tested on the PC. The tests check jump heights, scoring and speed, and simulate every pair of obstacles at the closest spacing the spawner allows to make sure each one can be cleared.
+The game logic (`game.cpp`) has no Arduino dependency and is tested on the PC. The tests check jump heights, scoring and speed, and simulate every pair of obstacles at the closest spacing the spawner allows to make sure each one can be cleared. The background layout (`background.cpp`), the music sequencer (`bgm.cpp`) and the synthesizer (`synth.cpp`: pitch, volume buses, envelopes) are tested the same way.
 
 ```bash
 bash Desk_Runner/test/run_all.sh
@@ -50,7 +56,10 @@ bash Desk_Runner/test/run_all.sh
 | File | Contents |
 | :--- | :--- |
 | `Desk_Runner.ino` | Input, drawing, sound, saving |
-| `game.h` / `game.cpp` | Jump physics, obstacles, collisions, score (pure C++) |
-| `sprites.h` | Robot and obstacle pictures (`#` = pixel on) |
+| `game.h` / `game.cpp` | Jump physics, obstacles, nuts and stars, collisions, score (pure C++) |
+| `sprites.h` | Robot, obstacle, nut, star and background pictures (`#` = pixel on) |
+| `background.h` / `.cpp` | Background layout from distance: stars, moon, desk things, desk pattern (pure C++) |
+| `bgm.h` / `.cpp` | Background music: song, chords, drum pattern and beat sequencer (pure C++) |
+| `synth.h` / `.cpp` | 5-voice chiptune synthesizer: waveforms, envelopes, music/effects volume (pure C++) |
 | `config.h` | Physics, speed and layout constants |
 | `test/` | Host (g++) tests |
