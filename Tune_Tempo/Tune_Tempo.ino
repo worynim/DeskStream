@@ -1,7 +1,7 @@
 // worynim@gmail.com
 /**
  * @file Tune_Tempo.ino
- * @brief Tune & Tempo 0.1.1 — 악기 튜너 + 메트로놈
+ * @brief Tune & Tempo 0.1.2 — 악기 튜너 + 메트로놈
  * @details GPIO 0 마이크(ADC 32kHz → FIR → 16kHz → YIN)로 음높이를 재고,
  *          악기 프리셋(기타·베이스·우쿨렐레·바이올린·크로매틱)에 맞춰 목표 음·옥타브·줄 번호를 보여 준다.
  *          메트로놈은 esp_timer 원샷으로 절대 시각에 맞춰 울리고, 무음 모드에서는 화면·LED로 박을 보여 준다.
@@ -12,7 +12,7 @@
  *
  *            BTN1                    BTN2           BTN3           BTN4
  *   튜너     악기 바꾸기              기준음 낮은 줄  기준음 높은 줄  → 메트로놈
- *   메트로놈 시작/정지 (길게: 탭 템포) BPM −          BPM +          → 설정
+ *   메트로놈 시작/정지 (길게: 박자)   BPM −          BPM +          → 설정
  *   설정     다음 항목                값 −           값 +           → 튜너
  *   설정 항목: A4 (430~450Hz), 박자, 클릭 소리, LED, 잡음 측정
  *   BTN2/BTN3 누르고 있으면 BPM이 빠르게 바뀐다.
@@ -550,12 +550,19 @@ static void drawMetro() {
     // OLED1: 시작/정지 상태 + 박 점  [BTN1 = 시작/정지, 길게 = 탭]
     U8G2& s0 = display.screen(0);
     if (tapMode) {
-        s0.setFont(u8g2_font_logisoso24_tr);
-        drawCentered(s0, 30, "TAP");
+        // 탭 템포: 이 화면을 박자에 맞춰 두드리면 그 간격으로 BPM을 정한다
+        s0.setFont(u8g2_font_7x13B_tr);
+        drawCentered(s0, 11, "TAP TEMPO");
         s0.setFont(u8g2_font_6x10_tf);
-        snprintf(buf, sizeof(buf), "%d taps", tapper.taps());
-        drawCentered(s0, 46, buf);
-        drawKey(0, "TAP HERE");
+        if (tapper.taps() < 2) {
+            drawCentered(s0, 28, "tap here 4 times");
+            drawCentered(s0, 40, "on the beat");
+        } else {
+            snprintf(buf, sizeof(buf), "%d taps = %d BPM", tapper.taps(), metro.bpm());
+            drawCentered(s0, 28, buf);
+            drawCentered(s0, 40, "stop tapping to set");
+        }
+        drawKey(0, "TAP ON THE BEAT");
     } else {
         s0.setFont(u8g2_font_7x13B_tr);
         s0.drawStr(0, 11, run ? "PLAYING" : "STOPPED");
@@ -570,7 +577,7 @@ static void drawMetro() {
             if (i == bi) s0.drawDisc(cx, 33, r);
             else s0.drawCircle(cx, 33, r);
         }
-        drawKey(0, run ? "STOP" : "START", "hold:TAP");
+        drawKey(0, run ? "STOP" : "START", "hold:BEAT");
     }
 
     // OLED2: BPM 숫자  [BTN2 = BPM −]
@@ -725,27 +732,11 @@ static void handleButtons() {
             break;
 
         case Mode::Metro:
-            if (tapMode) {
-                if (ev[0] & ds::BUTTON_PRESS) {
-                    lastTapMs = now;
-                    int bpm = tapper.tap(esp_timer_get_time());
-                    if (bpm > 0) setBpm(bpm);
-                }
-                if (now - lastTapMs > 2500) {
-                    tapMode = false;
-                    if (tapper.taps() >= 2 && !metro.running()) metroStart();
-                }
-            } else {
-                if (ev[0] & ds::BUTTON_SHORT) {
-                    if (metro.running()) metroStop();
-                    else metroStart();
-                }
-                if (ev[0] & ds::BUTTON_LONG) {
-                    tapMode = true;
-                    tapper.reset();
-                    lastTapMs = now;
-                }
+            if (ev[0] & ds::BUTTON_SHORT) {
+                if (metro.running()) metroStop();
+                else metroStart();
             }
+            if (ev[0] & ds::BUTTON_LONG) setMeter(tt::nextMeter(metro.meter()));   // 길게 = 박자 바꾸기
             // BTN2/BTN3: 누른 순간 ±1, 누르고 있으면 반복 (2.5초 넘으면 5씩)
             for (int b = 1; b <= 2; b++) {
                 int dir = b == 1 ? -1 : 1;

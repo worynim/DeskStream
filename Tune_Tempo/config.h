@@ -5,7 +5,7 @@
  */
 #pragma once
 
-#define TT_VERSION "0.1.1"
+#define TT_VERSION "0.1.2"
 
 // ── 오디오 입력 ─────────────────────────────────────────────
 // ADC를 32kHz로 받아 FIR 저역 통과(2kHz) 후 16kHz로 솎아낸다.
@@ -35,7 +35,7 @@
 
 // ── 튜너 ─────────────────────────────────────────────────────
 #define TT_REF_MS           2000    // 기준음 길이
-#define TT_REF_MIN_HZ       250.0f  // 부저가 낮은 음을 못 내므로 이 위로 옥타브를 올려 낸다
+#define TT_REF_MIN_HZ       30.0f   // 기준음은 실제 음높이 그대로 (0.1.1까지 250Hz 아래만 줄마다 올려 순서가 뒤집혔다)
 #define TT_IN_TUNE_CENTS    3.0f    // 이 안이면 "맞음"
 #define TT_CENTS_EMA        0.35f   // 센트 표시 평활 (새 값 비중)
 #define TT_HOLD_MS          1200    // 소리가 멈춘 뒤 마지막 음을 흐리게 보여 주는 시간
