@@ -18,7 +18,7 @@ https://www.youtube.com/playlist?list=PL2He47zwR3XjQv_0kjdzW76SOO_vlLyVU
 - 상세 정보: [hardware.md](./hardware.md) 참조
 
 ## 📁 주요 프로젝트 (Sub-Projects)
-DeskStream 보드용 18가지 프로그램입니다. 번호는 웹 플래셔·런처 목록 번호와 같습니다(0번은 런처).
+DeskStream 보드용 19가지 프로그램입니다. 번호는 웹 플래셔·런처 목록 번호와 같습니다(0번은 런처).
 이름을 누르면 프로젝트 README로 이동합니다.
 
 | # | 프로젝트 | 설명 |
@@ -45,7 +45,8 @@ DeskStream 보드용 18가지 프로그램입니다. 번호는 웹 플래셔·�
 | 15 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.1.4) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |
 | 16 | [Game_Of_Life](./Game_Of_Life/README.ko.md) (v1.1.1) | 512x64 생명 게임 |
 | 17 | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.5.0) | 화면 4로 점프하며 너트·별을 모으는 원버튼 러너 게임, 칩튠 음악, 레벨이 오를수록 어려워짐 |
-| 18 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.3.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
+| 19 | [Morse_Trainer](./Morse_Trainer/README.ko.md) (v0.2.0) | 화면을 전신 키로 누르는 모스 부호 연습기, 속도 자동 맞춤, Koch 순서 연습·레벨 자동 올리기 |
+| 20 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.3.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
 
 ## 🚀 시작하기
 
