@@ -55,11 +55,13 @@ static const ds::ConfigField kFields[] = {
     DS_CFG_BOOL(Settings, led, "led", "led", nullptr),
 };
 
+// ── 화면 모드 ────────────────────────────────────────────────
+// 첫 함수 정의보다 앞에 둔다: Arduino가 자동 프로토타입을 첫 함수 앞에 넣는다.
+enum class Mode : uint8_t { Tuner, Metro, Settings };
+
 static inline float a4Hz() { return 400.0f + cfg.a4Ofs; }
 static inline tt::Preset preset() { return (tt::Preset)cfg.preset; }
 
-// ── 화면 모드 ────────────────────────────────────────────────
-enum class Mode : uint8_t { Tuner, Metro, Settings };
 static Mode mode = Mode::Tuner;
 static int settingItem = 0;
 static const int kSettingItems = 5;
