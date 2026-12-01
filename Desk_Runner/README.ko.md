@@ -34,7 +34,7 @@ DeskStream은 화면을 눌러 버튼을 누르기 때문에 누르는 화면이
 
 ## 🚀 설치
 
-지금은 직접 빌드합니다(U8g2, DeskStreamCore 필요). 기기에서 첫 시험을 마치면 [웹 플래셔](https://worynim.github.io/DeskStream/)에 올립니다.
+[웹 플래셔](https://worynim.github.io/DeskStream/)(17번)에서 바로 굽거나, 기기의 런처 목록에서 설치합니다. 직접 빌드하려면(U8g2, DeskStreamCore 필요):
 
 ```bash
 bash scripts/link-arduino-lib.sh   # PC마다 1회
