@@ -18,7 +18,7 @@ https://www.youtube.com/playlist?list=PL2He47zwR3XjQv_0kjdzW76SOO_vlLyVU
 - 상세 정보: [hardware.md](./hardware.md) 참조
 
 ## 📁 주요 프로젝트 (Sub-Projects)
-DeskStream 보드용 17가지 프로그램입니다. 번호는 웹 플래셔·런처 목록 번호와 같습니다(0번은 런처).
+DeskStream 보드용 18가지 프로그램입니다. 번호는 웹 플래셔·런처 목록 번호와 같습니다(0번은 런처).
 이름을 누르면 프로젝트 README로 이동합니다.
 
 | # | 프로젝트 | 설명 |
@@ -44,8 +44,8 @@ DeskStream 보드용 17가지 프로그램입니다. 번호는 웹 플래셔·�
 | 14 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/README.ko.md) (v3.6.0) | 마이크 입력 128밴드 오디오 비주얼라이저 |
 | 15 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.1.4) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |
 | 16 | [Game_Of_Life](./Game_Of_Life/README.ko.md) (v1.1.1) | 512x64 생명 게임 |
-| 17 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.3.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
-| — | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.4.0) | 화면 4로 점프하는 원버튼 러너 게임 (웹 플래셔 등록 전) |
+| 17 | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.4.0) | 화면 4로 점프하며 너트·별을 모으는 원버튼 러너 게임, 칩튠 음악 |
+| 18 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.3.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
 
 ## 🚀 시작하기
 
