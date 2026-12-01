@@ -67,6 +67,7 @@ static const SfxNote kStarGet[] = {{2637, 60, 10}, {3136, 60, 10}, {4186, 100, 0
 static const SfxNote kShieldUsed[] = {{784, 70, 10}, {523, 120, 0}};
 static const SfxNote kJump[] = {{1800, 25, 0}};
 static const SfxNote kNutGet[] = {{3500, 15, 0}};
+static const SfxNote kLevelUp[] = {{1568, 40, 5}, {2093, 40, 5}, {2637, 40, 5}, {3136, 40, 5}, {4186, 90, 0}};
 
 #define MELODY(m) (m), (uint8_t)(sizeof(m) / sizeof((m)[0]))
 
@@ -267,11 +268,17 @@ static void drawCentered(U8G2& u, const char* s, int y) {
     u.drawStr((128 - u.getStrWidth(s)) / 2, y, s);
 }
 
-/** 점프 버튼 화면: 점수·최고 점수. 누르는 동안은 반전 */
+constexpr uint32_t kLevelFlashMs = 600;    // 레벨이 오르면 점프 화면을 이만큼 깜빡인다 (100ms마다 반전)
+static uint32_t levelFlashUntil = 0;
+
+/** 점프 버튼 화면: 점수·최고 점수·레벨. 누르는 동안은 반전 (레벨업 깜빡임 중에는 한 번 더 뒤집는다) */
 static void drawButtonScreen(bool pressed) {
     U8G2& u = scr(jumpIdx());
     u.clearBuffer();
-    if (pressed) {
+    const uint32_t now = millis();
+    const bool flash = game.state() == State::Play && (int32_t)(levelFlashUntil - now) > 0 &&
+                       ((levelFlashUntil - now) / 100) & 1;
+    if (pressed != flash) {
         u.setDrawColor(1);
         u.drawBox(0, 0, 128, 64);
         u.setDrawColor(0);
@@ -289,6 +296,8 @@ static void drawButtonScreen(bool pressed) {
         snprintf(buf, sizeof(buf), "NUT %lu", (unsigned long)game.nuts());
         u.drawStr(2, 7, buf);
         if (game.hasShield()) u.drawStr(128 - 2 - u.getStrWidth("SHIELD"), 7, "SHIELD");
+        snprintf(buf, sizeof(buf), "LV %d", game.level());
+        drawCentered(u, buf, 7);
         u.setFont(u8g2_font_logisoso28_tn);
         snprintf(buf, sizeof(buf), "%lu", (unsigned long)game.score());
         drawCentered(u, buf, 38);
@@ -465,9 +474,14 @@ void loop() {
                 break;
             case State::Play: {
                 const bool pressed = takeFlag(pressFlag, j);
-                const uint8_t ev = game.tick(pressed, held);
+                const uint16_t ev = game.tick(pressed, held);
                 if (ev & EV_JUMP) play(MELODY(kJump));
-                if (ev & EV_MILESTONE) play(MELODY(kMilestone));
+                if (ev & EV_LEVEL_UP) {
+                    play(MELODY(kLevelUp));   // 같은 틱의 100점 효과음 대신
+                    levelFlashUntil = millis() + kLevelFlashMs;
+                } else if (ev & EV_MILESTONE) {
+                    play(MELODY(kMilestone));
+                }
                 if (ev & EV_NUT) play(MELODY(kNutGet));
                 if (ev & EV_STAR) play(MELODY(kStarGet));
                 if (ev & EV_SHIELD_USED) play(MELODY(kShieldUsed));

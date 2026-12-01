@@ -23,9 +23,18 @@ enum class ObstacleType : uint8_t {
     Eraser,     ///< 지우개 12x8 — 짧은 점프
     Pencil,     ///< 세워 둔 연필 6x32 — 길게 눌러 높이
     Cup,        ///< 컵 28x14 — 넓어서 점프 타이밍이 중요
-    Gap,        ///< 책상 틈 (폭 24~40) — 틈 앞에서 점프
+    Gap,        ///< 책상 틈 (폭 24~40, LV3부터 24~48) — 틈 앞에서 점프
     PlaneLow,   ///< 낮게 나는 종이비행기 — 뛰어넘는다
     PlaneHigh,  ///< 높게 나는 종이비행기 — 뛰지 않고 지나간다
+    Count
+};
+
+/** 조합 장애물 (LV2부터) — 장애물 여러 개를 붙여 놓고 "장애물 하나"처럼 다음 간격을 잡는다 */
+enum class Combo : uint8_t {
+    None,
+    EraserPair,     ///< 지우개 2개 — 한 번의 긴 점프
+    EraserPencil,   ///< 지우개 바로 뒤 연필
+    PlanePair,      ///< 낮은 비행기 2대 연속
     Count
 };
 
@@ -35,7 +44,7 @@ enum class PickupType : uint8_t {
 };
 
 /** tick()이 돌려주는 이벤트 비트 */
-enum : uint8_t {
+enum : uint16_t {
     EV_NONE = 0,
     EV_JUMP = 0x01,
     EV_LAND = 0x02,
@@ -45,6 +54,7 @@ enum : uint8_t {
     EV_NUT = 0x20,         ///< 너트를 먹었다
     EV_STAR = 0x40,        ///< 별을 먹었다 (보호막 생김)
     EV_SHIELD_USED = 0x80, ///< 보호막이 장애물 충돌이나 책상 틈 추락을 한 번 막았다
+    EV_LEVEL_UP = 0x100,   ///< 레벨이 올랐다 (EV_MILESTONE과 함께 온다)
 };
 
 struct Obstacle {
@@ -76,9 +86,16 @@ const ObstacleSpec& specOf(ObstacleType t);
 /** 사각형 겹침 (반열린 구간 [x, x+w)) */
 bool rectsOverlap(int ax, int ay, int aw, int ah, int bx, int by, int bw, int bh);
 
+/** 레벨에서 최소 간격 위에 더하는 무작위 여유 최대값 (px) */
+int spawnRandomPx(int level);
+/** 레벨에서 책상 틈 최대 폭 (px) */
+int gapMaxW(int level);
+/** 조합 장애물 전체 폭 (px, 첫 장애물 왼쪽 ~ 마지막 장애물 오른쪽) */
+int comboSpanPx(Combo c);
+
 class Game {
 public:
-    static constexpr int kMaxObstacles = 6;
+    static constexpr int kMaxObstacles = 8;
     static constexpr int kMaxPickups = 24;
 
     /** 대기 상태로 되돌린다 (최고 점수는 유지) */
@@ -91,7 +108,7 @@ public:
      * @param held    지금 누르고 있는가
      * @return EV_* 비트
      */
-    uint8_t tick(bool pressed, bool held);
+    uint16_t tick(bool pressed, bool held);
 
     State state() const { return _state; }
     bool canRestart() const { return _state == State::Over && _overTicks >= kRestartDelayTicks; }
@@ -110,6 +127,7 @@ public:
     void setHiScore(uint32_t v) { _hiScore = v; }
     bool newRecord() const { return _newRecord; }
     int32_t speed() const { return _speed; }             ///< Q8 px/틱
+    int level() const { return (int)(_distScore / kLevelPoints) + 1; }  ///< LV1부터
     uint32_t distancePx() const { return (uint32_t)(_distance / kQ); }
     /** 로봇 발이 책상 틈 위에 있는가 */
     bool overGap() const;
@@ -119,6 +137,8 @@ public:
     void setSpeed(int32_t q8) { _speed = q8; }
     /** 장애물을 세계 x(px)에 직접 놓는다. Gap의 폭은 w로 준다 (0이면 기본 32) */
     bool spawnAt(ObstacleType t, int xPx, uint8_t gapW = 0);
+    /** 조합 장애물을 세계 x(px)에 직접 놓는다 */
+    bool spawnComboAt(Combo c, int xPx);
     void clearObstacles();
     /** 줍는 것을 세계 x(px), y(px)에 직접 놓는다 */
     bool spawnPickupAt(PickupType t, int xPx, int yPx);
@@ -129,11 +149,13 @@ public:
 private:
     uint32_t rand32();
     ObstacleType randomType();
+    void pickNext();
+    bool nextHasPlane() const;
     void spawnRandom();
     void spawnPickupsAfter(int gapL, int gapR, bool arch, int archX);
-    void useShield(uint8_t& ev);
+    void useShield(uint16_t& ev);
     void bounce();
-    void crash(uint8_t& ev);
+    void crash(uint16_t& ev);
 
     State _state = State::Idle;
     uint32_t _rng = 1;
@@ -150,6 +172,7 @@ private:
     int32_t _sinceSpawn = 0;     ///< 마지막 생성 뒤 흐른 거리 (Q8)
     int32_t _nextSpawn = 0;      ///< 다음 생성까지 필요한 거리 (Q8)
     ObstacleType _nextType = ObstacleType::Eraser;  ///< 다음에 나올 장애물 (줍는 것 배치를 정하려고 미리 고른다)
+    Combo _nextCombo = Combo::None;                 ///< None이 아니면 _nextType 대신 이 조합이 나온다
     Pickup _pickups[kMaxPickups];
     uint32_t _nextStarScore = 0;
     bool _shield = false;

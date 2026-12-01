@@ -230,15 +230,15 @@
       "id": "Desk_Runner",
       "name": "17 데스크 러너",
       "nameEn": "17 Desk Runner",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "chip": "esp32c3",
       "board": "deskstream_c3",
       "layout": "ds4m-v1",
       "url": "https://worynim.github.io/DeskStream/firmware/Desk_Runner/Desk_Runner.ino.bin",
-      "size": 454496,
-      "sha256": "42843df7acb201a3313ef8833fa900ca7e176a964b8a7fef18351ac9dbbfd2e0",
-      "desc": "작은 로봇 볼트가 밤의 책상 위를 달리며 문구류를 뛰어넘는 원버튼 러너 게임. 화면 1~3이 플레이 영역, 화면 4를 눌러 점프하고 너트·별을 모으며, 4성부 칩튠 배경음악이 나옵니다",
-      "descEn": "One-button runner game: a little robot called Bolt runs across a desk at night and jumps over stationery. Screens 1–3 are the play area, press screen 4 to jump, collect nuts and stars, with a four-part chiptune soundtrack"
+      "size": 455520,
+      "sha256": "0df4b3c2ceb4d9964313128be9dfb7c6227b9a58222dead22741d6f6ed3cd565",
+      "desc": "작은 로봇 볼트가 밤의 책상 위를 달리며 문구류를 뛰어넘는 원버튼 러너 게임. 화면 1~3이 플레이 영역, 화면 4를 눌러 점프하고 너트·별을 모으며, 4성부 칩튠 배경음악이 나옵니다. 9분 넘게 계속 빨라지고 1000점마다 레벨이 올라 조합 장애물이 나옵니다",
+      "descEn": "One-button runner game: a little robot called Bolt runs across a desk at night and jumps over stationery. Screens 1–3 are the play area, press screen 4 to jump, collect nuts and stars, with a four-part chiptune soundtrack. It keeps speeding up for over 9 minutes, and the level rises every 1000 points with combo obstacles"
     },
     {
       "id": "OLED_Wide_test",

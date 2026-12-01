@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 
-#define DESK_RUNNER_VERSION "0.4.0"
+#define DESK_RUNNER_VERSION "0.5.0"
 
 namespace dr {
 
@@ -48,16 +48,36 @@ constexpr int kMaxAirTicks = 32;        ///< 가장 긴 점프의 체공 틱 수
 constexpr int kFallCrashPx = 6;         ///< 책상 틈에 이만큼 빠지면 게임 오버
 
 // ── 속도·점수 ─────────────────────────────────────────────────
+// 속도는 2단계로 오른다: 5초마다 +0.1px/틱으로 5.0까지, 그 뒤 10초마다 +0.05px/틱으로 7.0까지.
 constexpr int32_t kSpeedStart = 512;    ///< 2.0px/틱 (100px/s)
-constexpr int32_t kSpeedMax = 1280;     ///< 5.0px/틱 (250px/s)
-constexpr int32_t kSpeedStep = 26;      ///< 약 0.1px/틱
-constexpr int kSpeedStepTicks = 250;    ///< 5초마다 kSpeedStep씩 빨라진다
+constexpr int32_t kSpeedCruise = 1280;  ///< 5.0px/틱 (250px/s) — 1단계 끝
+constexpr int32_t kSpeedStep = 26;      ///< 1단계: 약 0.1px/틱
+constexpr int kSpeedStepTicks = 250;    ///< 1단계: 5초마다
+constexpr int32_t kSpeedMax = 1792;     ///< 7.0px/틱 (350px/s) — 상한
+constexpr int32_t kSpeedStep2 = 13;     ///< 2단계: 약 0.05px/틱
+constexpr int kSpeedStep2Ticks = 500;   ///< 2단계: 10초마다
 constexpr int32_t kPlaneExtraSpeed = 256; ///< 종이비행기는 바닥보다 1px/틱 빠르다
 constexpr int kPxPerPoint = 10;         ///< 10px 달릴 때마다 1점
 constexpr uint32_t kMilestonePoints = 100; ///< 이 점수마다 효과음
 constexpr int kSpawnMarginPx = 40;      ///< 장애물 사이 최소 여유
-constexpr int kSpawnRandomPx = 140;     ///< 최소 간격 위에 더하는 무작위 간격 최대값
+constexpr int kSpawnRandomPx = 140;     ///< 최소 간격 위에 더하는 무작위 간격 최대값 (LV1)
 constexpr int kRunFramePx = 6;          ///< 이만큼 달릴 때마다 달리기 그림을 바꾼다
+
+// ── 레벨 (거리 점수 1000점마다 +1, 배경 구역 전환과 같은 시점) ──────────
+// 장애물 사이 최소 간격(현재 속도 × 최대 체공 + kSpawnMarginPx)은 레벨과 상관없이 항상 지킨다.
+// 레벨은 그 위에 더하는 무작위 여유와 장애물 구성만 바꾼다.
+constexpr uint32_t kLevelPoints = 1000;
+constexpr int kSpawnRandomStepPx = 20;  ///< 레벨당 무작위 여유 감소 (140 → 40, LV6에서 바닥)
+constexpr int kSpawnRandomMinPx = 40;
+constexpr int kComboLevel = 2;          ///< 조합 장애물이 나오기 시작하는 레벨
+constexpr int kComboPctPerLevel = 10;   ///< 조합 확률: LV2 10%, LV3 20% …
+constexpr int kComboPctMax = 40;
+constexpr int kComboEraserGapPx = 6;    ///< 지우개 2개 사이 (한 번의 긴 점프로 넘는다)
+constexpr int kComboEraserPencilGapPx = 20;  ///< 지우개와 연필 사이
+constexpr int kComboPlaneGapPx = 40;    ///< 낮은 비행기 2대 사이
+constexpr int kWideGapLevel = 3;        ///< 이 레벨부터 책상 틈 최대 폭이 넓어진다
+constexpr int kGapMaxWideW = 48;        ///< 넓어진 책상 틈 최대 폭 (기본 40)
+constexpr int kPlaneExtraWeightMax = 2; ///< 비행기 뽑기 가중치: 다른 장애물 2, 비행기 2 + min(레벨-1, 이 값)
 
 // ── 줍는 것: 너트(모으기)·별(보호막) ─────────────────────────
 // 로봇 충돌 상자는 서 있을 때 y 44~55. 너트(높이 6, 위쪽 y=Y)에 닿으려면 점프 높이 h > 38 - Y 여야 한다.

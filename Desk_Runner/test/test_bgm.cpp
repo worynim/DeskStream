@@ -46,7 +46,7 @@ int main() {
     CHECK(bgmEighthMs(kSpeedStart) == kBgmEighthMsSlow && bgmEighthMs(kSpeedMax) == kBgmEighthMsFast, "템포 범위");
     CHECK(bgmEighthMs((kSpeedStart + kSpeedMax) / 2) < kBgmEighthMsSlow, "속도가 오르면 템포도 빨라진다");
     const int bpmSlow = 60000 / (kBgmEighthMsSlow * 2), bpmFast = 60000 / (kBgmEighthMsFast * 2);
-    CHECK(bpmSlow >= 150 && bpmFast <= 172, "BPM %d~%d (150~170)", bpmSlow, bpmFast);
+    CHECK(bpmSlow >= 150 && bpmFast >= 183 && bpmFast <= 187, "BPM %d~%d (150~185)", bpmSlow, bpmFast);
 
     // 한 바퀴: 8분음표마다 정확히 한 박, 멜로디는 곡 데이터대로, 성부 배치 확인
     {
