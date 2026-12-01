@@ -212,7 +212,7 @@
     {
       "id": "Tune_Tempo",
       "name": "튜너 & 메트로놈",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "icon": "🎸",
       "order": 15,
       "sourcePath": "Tune_Tempo",

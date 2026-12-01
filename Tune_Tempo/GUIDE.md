@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Tune & Tempo Detailed Guide - v0.1.3
+# Tune & Tempo Detailed Guide - v0.1.4
 
 Detailed notes for the [README](README.md).
 
@@ -58,7 +58,7 @@ The tuner picks the string closest to the heard note and shows cents relative to
 - **BPM vs. beat**: BPM is the number of beats per minute; the beat setting does not subdivide the beat — it groups beats into a bar (where the accent falls). So at the same BPM the click interval is the same whatever the beat. There is no subdivision (2/3/4 clicks per beat) feature.
 - Accents: first beat of the bar strong (2,000 Hz), 6/8 medium on beat 4 (1,500 Hz), others 1,000 Hz. `--` means no accent. In 6/8 the BPM counts eighth notes.
 - **Silent mode** (`CLICK` = `SILENT`): instead of sound, the whole screen inverts on the strong beat and the top strip flashes on the others. With `BEAT LED` on, the board LED lights on each beat.
-- If you switch to the tuner with the metronome running it keeps playing and the tuner's OLED4 shows `metro BPM` (analysis pauses 150 ms after each click).
+- Switching to the tuner stops the metronome (its click would be picked up by the microphone).
 
 ## ⚙ Settings (NVS `tunetempo`)
 
