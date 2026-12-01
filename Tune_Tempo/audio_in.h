@@ -59,6 +59,12 @@ private:
     uint64_t _raw64Sum = 0;
 
     volatile uint32_t _ovf = 0;
+    uint32_t _ovfSeen = 0;        ///< 지난 poll까지 본 넘침 횟수
     int64_t _fsStartUs = 0;
     uint64_t _fsSamples = 0;
+    float _fsGood = 0.0f;         ///< 넘침 없이 잰 마지막 실측값
+    int64_t _lastDataUs = 0;      ///< 마지막으로 샘플을 받은 시각
+    uint32_t _restarts = 0;
+public:
+    uint32_t restarts() const { return _restarts; }
 };

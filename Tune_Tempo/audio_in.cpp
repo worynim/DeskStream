@@ -44,6 +44,7 @@ bool AudioIn::begin() {
 
     if (adc_continuous_start(h) != ESP_OK) return false;
     resetFsMeasure();
+    _lastDataUs = esp_timer_get_time();
     return true;
 }
 
@@ -54,7 +55,7 @@ void AudioIn::resetFsMeasure() {
 
 float AudioIn::measuredAdcFs() const {
     int64_t el = esp_timer_get_time() - _fsStartUs;
-    if (el < (int64_t)TT_FS_WARMUP_MS * 1000 || _fsSamples == 0) return 0.0f;
+    if (el < (int64_t)TT_FS_WARMUP_MS * 1000 || _fsSamples == 0) return _fsGood;
     return (float)((double)_fsSamples * 1e6 / (double)el);
 }
 
@@ -65,6 +66,13 @@ float AudioIn::analysisFs() const {
 
 int AudioIn::poll() {
     if (!_handle) return 0;
+    // DMA 풀이 넘쳐 샘플을 잃으면 "받은 샘플 수 / 시간"으로 잰 fs가 낮게 잡혀 음높이가 틀어진다
+    // → 넘친 구간은 버리고 마지막으로 제대로 잰 값을 쓰며 다시 잰다
+    const uint32_t ovf = _ovf;
+    if (ovf != _ovfSeen) {
+        _ovfSeen = ovf;
+        resetFsMeasure();   // _fsGood은 넘치기 전 값 그대로
+    }
     int produced = 0;
     for (;;) {
         uint32_t got = 0;
@@ -91,6 +99,22 @@ int AudioIn::poll() {
         }
         _totalOut += m;
         produced += m;
+    }
+    const int64_t now = esp_timer_get_time();
+    if (produced > 0) {
+        _lastDataUs = now;
+        // 넘침 없이 웜업을 지난 구간의 실측값을 기억해 둔다
+        int64_t el = now - _fsStartUs;
+        if (el >= (int64_t)TT_FS_WARMUP_MS * 1000 && _fsSamples > 0) _fsGood = (float)((double)_fsSamples * 1e6 / (double)el);
+    } else if (now - _lastDataUs > 200000) {
+        // 200ms 넘게 샘플이 없으면 ADC가 멈춘 것 → 다시 시작한다
+        adc_continuous_handle_t h = (adc_continuous_handle_t)_handle;
+        adc_continuous_stop(h);
+        adc_continuous_flush_pool(h);
+        adc_continuous_start(h);
+        _restarts++;
+        _lastDataUs = now;
+        resetFsMeasure();
     }
     return produced;
 }

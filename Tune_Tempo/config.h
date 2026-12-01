@@ -5,7 +5,7 @@
  */
 #pragma once
 
-#define TT_VERSION "0.1.2"
+#define TT_VERSION "0.1.3"
 
 // ── 오디오 입력 ─────────────────────────────────────────────
 // ADC를 32kHz로 받아 FIR 저역 통과(2kHz) 후 16kHz로 솎아낸다.
@@ -31,7 +31,7 @@
 #define TT_CLIP_HIGH        4087
 #define TT_LOG_EVERY_HOPS   4       // 시리얼 로그 간격 (4 = 약 8줄/초, 0 = 끔)
 #define TT_DISPLAY_MS       80      // 튜너 화면 갱신 간격
-#define TT_METRO_DISPLAY_MS 33      // 메트로놈 화면 갱신 간격 (진자 움직임)
+#define TT_METRO_DISPLAY_MS 50      // 메트로놈 화면 갱신 간격 (33ms는 화면 전송이 길어 ADC 버퍼가 넘쳤다)
 
 // ── 튜너 ─────────────────────────────────────────────────────
 #define TT_REF_MS           2000    // 기준음 길이

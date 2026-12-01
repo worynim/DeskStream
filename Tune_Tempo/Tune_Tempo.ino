@@ -1,7 +1,7 @@
 // worynim@gmail.com
 /**
  * @file Tune_Tempo.ino
- * @brief Tune & Tempo 0.1.2 — 악기 튜너 + 메트로놈
+ * @brief Tune & Tempo 0.1.3 — 악기 튜너 + 메트로놈
  * @details GPIO 0 마이크(ADC 32kHz → FIR → 16kHz → YIN)로 음높이를 재고,
  *          악기 프리셋(기타·베이스·우쿨렐레·바이올린·크로매틱)에 맞춰 목표 음·옥타브·줄 번호를 보여 준다.
  *          메트로놈은 esp_timer 원샷으로 절대 시각에 맞춰 울리고, 무음 모드에서는 화면·LED로 박을 보여 준다.
@@ -289,10 +289,11 @@ static void analyzeHop() {
 
 #if TT_LOG_EVERY_HOPS > 0
     if (hopCount % TT_LOG_EVERY_HOPS == 0) {
-        // T,ms,active,freq,str,target,cents,rms,gate,yin_us
-        Serial.printf("T,%lu,%d,%.2f,%d,%s%d,%.1f,%.1f,%.1f,%lu\n", (unsigned long)millis(), t.active ? 1 : 0,
-                      t.freqHz, tv.match.stringNo, tt::noteName(tv.match.midi), tt::noteOctave(tv.match.midi),
-                      tv.cents, rms, t.gate, (unsigned long)yinUs);
+        // T,ms,active,freq,str,target,cents,rms,gate,yin_us,fs,ovf,restart
+        Serial.printf("T,%lu,%d,%.2f,%d,%s%d,%.1f,%.1f,%.1f,%lu,%.0f,%lu,%lu\n", (unsigned long)millis(),
+                      t.active ? 1 : 0, t.freqHz, tv.match.stringNo, tt::noteName(tv.match.midi),
+                      tt::noteOctave(tv.match.midi), tv.cents, rms, t.gate, (unsigned long)yinUs, fs,
+                      (unsigned long)audio.overflows(), (unsigned long)audio.restarts());
     }
 #else
     (void)yinUs;
@@ -829,7 +830,7 @@ void setup() {
     }
     Serial.printf("# Tune&Tempo %s  %s A4=%d  %d BPM %s %s\n", TT_VERSION, tt::instrument(preset()).name,
                   (int)a4Hz(), cfg.bpm, tt::meterName((tt::Meter)cfg.meter), cfg.sound ? "sound" : "silent");
-    Serial.println("# T,ms,active,freq,string,target,cents,rms,gate,yin_us");
+    Serial.println("# T,ms,active,freq,string,target,cents,rms,gate,yin_us,fs,ovf,restart");
 }
 
 void loop() {
@@ -873,6 +874,7 @@ void loop() {
     if (now - lastDraw >= period) {
         lastDraw = now;
         drawAll();
+        samplesSinceHop += audio.poll();   // 화면 전송 전에 ADC 버퍼를 비운다
         display.push();
     }
     if (n == 0) delay(1);
