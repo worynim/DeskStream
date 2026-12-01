@@ -1,3 +1,12 @@
+## [v4.60.1] - 2026-12-02
+### 📝 AI_GUIDE 보강 · 영문판
+- `AI_GUIDE.md`를 영문판으로 바꾸고 한국어판을 `AI_GUIDE.ko.md`로 옮겼습니다 (README·GUIDE와 같은 이름 규칙). 한국어 README·GUIDE 링크는 한국어판을 가리킵니다.
+- 하드웨어 설계 메모(§3.1) 추가: 화면을 누르면 그 아래 버튼(버튼 i = 화면 i), 원버튼 게임은 화면 3개 + 버튼 화면 1개, 화면 사이 약 4mm(≈24px) 틈을 넣은 월드 좌표, 밝기 약 10, 여분 핀(GPIO 0 ADC·GPIO 20/21 UART·HW I2C) 활용과 MPU-6050을 화면 HW I2C 버스에 함께 붙이는 방법.
+- 앱 크기 상한을 바로잡았습니다: 런처가 있는 보드에서는 앱이 `ota_0` 1.5MB에 들어가므로 Huge APP이어도 1.5MB 이하.
+- 빠진 API 추가: `waitIdle()`, `isPressed()`, `connected()`, `saveNow()`, 런처 복귀 `ds::returnToLauncher()`(§5.8).
+- 새 프로젝트 체크리스트 보강: 루트 GUIDE·라이브러리 README 목록·저장소 버전 갱신, projects.json 필드, 수집 스크립트 전체 실행이 Export 없는 프로젝트 배포본을 지우는 점과 `--project`가 manifest를 덮어쓰는 점.
+- 루트 README 두 벌의 프로젝트 수를 19 → 20으로, DeskStreamCore README 두 벌의 "사용 중인 스케치"에 Tune_Tempo·Desk_Runner·Tilt_Fluid·Morse_Trainer를 더해 20개로 고쳤습니다.
+
 ## [v4.60.0] - 2026-12-02
 ### ✨ 모스 부호 연습기 0.2.0 — 새 프로젝트, 웹 플래셔·런처 등록
 - 화면 하나(오른손 기본 화면 4)를 전신 키처럼 눌러 모스 부호를 치는 `Morse_Trainer`를 추가했습니다. 누르는 동안 사이드톤이 울리고 친 점·선을 글자로 풀어 보여 줍니다. 속도 AUTO는 최근 누름 길이로 점·선 길이를 스스로 맞추고, 고정 5~40 WPM도 고를 수 있습니다. 점 8개 이상은 정정 부호(한 글자 지우기)입니다.

@@ -18,7 +18,7 @@ https://www.youtube.com/playlist?list=PL2He47zwR3XjQv_0kjdzW76SOO_vlLyVU
 - Details: see [hardware.md](./hardware.md)
 
 ## 📁 Sub-Projects
-19 programs for the DeskStream board. The numbers match the web flasher and launcher list (0 is the launcher).
+20 programs for the DeskStream board. The numbers match the web flasher and launcher list (0 is the launcher).
 Click a name to open that project's README.
 
 | # | Project | Description |

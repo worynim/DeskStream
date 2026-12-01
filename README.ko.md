@@ -18,7 +18,7 @@ https://www.youtube.com/playlist?list=PL2He47zwR3XjQv_0kjdzW76SOO_vlLyVU
 - 상세 정보: [hardware.md](./hardware.md) 참조
 
 ## 📁 주요 프로젝트 (Sub-Projects)
-DeskStream 보드용 19가지 프로그램입니다. 번호는 웹 플래셔·런처 목록 번호와 같습니다(0번은 런처).
+DeskStream 보드용 20가지 프로그램입니다. 번호는 웹 플래셔·런처 목록 번호와 같습니다(0번은 런처).
 이름을 누르면 프로젝트 README로 이동합니다.
 
 | # | 프로젝트 | 설명 |
@@ -59,7 +59,7 @@ DeskStream 보드용 19가지 프로그램입니다. 번호는 웹 플래셔·�
   ```
 
 Windows 설정, 런처, 펌웨어 배포 절차 등 자세한 내용은 [GUIDE.ko.md](GUIDE.ko.md)를 보세요.
-AI로 새 프로젝트를 만들 때는 [`AI_GUIDE.md`](./AI_GUIDE.md)를 먼저 읽게 하세요.
+AI로 새 프로젝트를 만들 때는 [`AI_GUIDE.ko.md`](./AI_GUIDE.ko.md)(영문 [`AI_GUIDE.md`](./AI_GUIDE.md))를 먼저 읽게 하세요.
 
 ---
 

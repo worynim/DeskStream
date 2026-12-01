@@ -69,7 +69,7 @@ WiFi 설정 포털은 DeskStreamCore에 들어 있어 WiFiManager는 필요 없�
 - 링크는 PC의 실제 경로를 가리키므로 **PC마다** 한 번씩 만듭니다 (저장소가 Google Drive 등으로 동기화돼도 링크는 따라가지 않습니다).
 - 시계 3종을 빌드·Export할 때는 `Partition Scheme = Huge APP`도 골라야 합니다 (각 프로젝트 README 참조).
 - 라이브러리 호스트 테스트: `bash libraries/DeskStreamCore/test/run_all.sh`
-- **AI로 새 프로젝트를 만들 때**: [`AI_GUIDE.md`](./AI_GUIDE.md)를 먼저 읽게 하세요 — 라이브러리 사용 규칙·모듈별 API·템플릿·체크리스트.
+- **AI로 새 프로젝트를 만들 때**: [`AI_GUIDE.ko.md`](./AI_GUIDE.ko.md)(영문 [`AI_GUIDE.md`](./AI_GUIDE.md))를 먼저 읽게 하세요 — 라이브러리 사용 규칙·모듈별 API·템플릿·체크리스트.
 
 ## 🌐 웹 플래셔 (Web Flasher)
 
