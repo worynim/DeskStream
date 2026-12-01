@@ -32,7 +32,7 @@ struct MusicStep {
 };
 
 constexpr int kBgmEighthMsSlow = 200;   ///< 150 BPM (시작 속도)
-constexpr int kBgmEighthMsFast = 176;   ///< 약 170 BPM (최고 속도)
+constexpr int kBgmEighthMsFast = 162;   ///< 약 185 BPM (최고 속도 7.0px/틱)
 constexpr int kArpMs = 40;              ///< 아르페지오가 화음 음을 바꾸는 간격
 
 const BgmNote* bgmSong();               ///< 멜로디

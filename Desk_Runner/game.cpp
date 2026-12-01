@@ -23,7 +23,31 @@ const ObstacleSpec kSpecs[(int)ObstacleType::Count] = {
 };
 
 bool isPlane(ObstacleType t) { return t == ObstacleType::PlaneLow || t == ObstacleType::PlaneHigh; }
+
+struct ComboPart {
+    ObstacleType type;
+    int16_t dx;         ///< 조합 왼쪽 끝에서의 x (px)
+};
+constexpr int kComboParts = 2;
+const ComboPart kCombos[(int)Combo::Count][kComboParts] = {
+    /* None         */ {{ObstacleType::Eraser, 0}, {ObstacleType::Eraser, 0}},   // 쓰지 않음
+    /* EraserPair   */ {{ObstacleType::Eraser, 0}, {ObstacleType::Eraser, 12 + kComboEraserGapPx}},
+    /* EraserPencil */ {{ObstacleType::Eraser, 0}, {ObstacleType::Pencil, 12 + kComboEraserPencilGapPx}},
+    /* PlanePair    */ {{ObstacleType::PlaneLow, 0}, {ObstacleType::PlaneLow, 14 + kComboPlaneGapPx}},
+};
 }  // namespace
+
+int spawnRandomPx(int level) {
+    const int r = kSpawnRandomPx - (level - 1) * kSpawnRandomStepPx;
+    return r < kSpawnRandomMinPx ? kSpawnRandomMinPx : r;
+}
+
+int gapMaxW(int level) { return level >= kWideGapLevel ? kGapMaxWideW : kGapMaxW; }
+
+int comboSpanPx(Combo c) {
+    const ComboPart& last = kCombos[(int)c][kComboParts - 1];
+    return last.dx + kSpecs[(int)last.type].w;
+}
 
 const ObstacleSpec& specOf(ObstacleType t) { return kSpecs[(int)t]; }
 
@@ -75,7 +99,7 @@ void Game::reset(uint32_t seed) {
     _distScore = 0;
     // 첫 장애물은 화면 오른쪽 끝에서 바로 나오지 않게 조금 늦춘다
     _nextSpawn = (int32_t)kWorldW / 2 * kQ;
-    _nextType = randomType();
+    pickNext();
     _nextStarScore = kStarUnlockScore + rand32() % kStarUnlockScore;
 }
 
@@ -119,35 +143,91 @@ bool Game::spawnPickupAt(PickupType t, int xPx, int yPx) {
     return false;
 }
 
+bool Game::spawnComboAt(Combo c, int xPx) {
+    if (c == Combo::None) return false;
+    int free = 0;
+    for (const auto& o : _obs) free += !o.active;
+    if (free < kComboParts) return false;   // 반쪽만 나오지 않게
+    for (const auto& p : kCombos[(int)c]) spawnAt(p.type, xPx + p.dx);
+    return true;
+}
+
 ObstacleType Game::randomType() {
-    // 지금 점수에서 열린 종류 중 하나를 고른다
-    ObstacleType pool[(int)ObstacleType::Count];
-    int n = 0;
+    // 지금 점수에서 열린 종류 중 하나를 가중치로 고른다. 레벨이 오를수록 비행기 가중치가 커진다
+    int extra = level() - 1;
+    if (extra > kPlaneExtraWeightMax) extra = kPlaneExtraWeightMax;
+    int weights[(int)ObstacleType::Count];
+    int total = 0;
     for (int i = 0; i < (int)ObstacleType::Count; i++) {
-        if (_score >= kSpecs[i].unlockScore) pool[n++] = (ObstacleType)i;
+        const bool open = _score >= kSpecs[i].unlockScore;
+        weights[i] = open ? 2 + (isPlane((ObstacleType)i) ? extra : 0) : 0;
+        total += weights[i];
     }
-    return pool[rand32() % (uint32_t)n];
+    int r = (int)(rand32() % (uint32_t)total);
+    for (int i = 0; i < (int)ObstacleType::Count; i++) {
+        if (r < weights[i]) return (ObstacleType)i;
+        r -= weights[i];
+    }
+    return ObstacleType::Eraser;
+}
+
+void Game::pickNext() {
+    _nextCombo = Combo::None;
+    const int lv = level();
+    if (lv >= kComboLevel) {
+        int pct = (lv - kComboLevel + 1) * kComboPctPerLevel;
+        if (pct > kComboPctMax) pct = kComboPctMax;
+        if ((int)(rand32() % 100) < pct) {
+            _nextCombo = (Combo)(1 + rand32() % ((int)Combo::Count - 1));
+            return;
+        }
+    }
+    _nextType = randomType();
+}
+
+bool Game::nextHasPlane() const {
+    if (_nextCombo == Combo::None) return isPlane(_nextType);
+    for (const auto& p : kCombos[(int)_nextCombo]) {
+        if (isPlane(p.type)) return true;
+    }
+    return false;
 }
 
 void Game::spawnRandom() {
     const ObstacleType t = _nextType;
-    _nextType = randomType();
+    const Combo combo = _nextCombo;
+    // 조합은 장애물 여러 개라 칸이 모자라면 다음 기회에 (다음 것을 고르기 전에 확인)
+    if (combo != Combo::None) {
+        int free = 0;
+        for (const auto& o : _obs) free += !o.active;
+        if (free < kComboParts) return;
+    }
+    pickNext();
     // 비행기는 바닥보다 빨라 앞에 놓인 너트를 따라잡아 겹칠 수 있다 → 다음이 비행기면 줍는 것을 놓지 않는다
-    const bool pickups = !isPlane(_nextType);
-    const bool arch = pickups && t == ObstacleType::Eraser && _score < _nextStarScore &&
+    const bool pickups = !nextHasPlane();
+    const bool arch = pickups && combo == Combo::None && t == ObstacleType::Eraser && _score < _nextStarScore &&
                       (int)(rand32() % 100) < kNutArchPct;
     // 아치 왼쪽 너트가 화면 안에서 갑자기 나타나지 않게, 아치가 있을 땐 지우개를 그만큼 오른쪽에 놓는다
     const int lead = arch ? kNutSpacing : 0;
 
-    uint8_t gapW = 0;
-    if (t == ObstacleType::Gap) gapW = (uint8_t)(kGapMinW + rand32() % (uint32_t)(kGapMaxW - kGapMinW + 1));
-    if (!spawnAt(t, kWorldW + lead, gapW)) return;   // 칸이 없으면 다음 기회에
+    int w = 0;
+    if (combo != Combo::None) {
+        spawnComboAt(combo, kWorldW);
+        w = comboSpanPx(combo);
+    } else {
+        uint8_t gapW = 0;
+        if (t == ObstacleType::Gap) {
+            const int maxW = gapMaxW(level());
+            gapW = (uint8_t)(kGapMinW + rand32() % (uint32_t)(maxW - kGapMinW + 1));
+        }
+        if (!spawnAt(t, kWorldW + lead, gapW)) return;   // 칸이 없으면 다음 기회에
+        w = (t == ObstacleType::Gap) ? gapW : specOf(t).w;
+    }
 
-    // 다음 장애물까지: 이번 장애물 폭 + 최소 간격 + 무작위
-    const uint8_t w = (t == ObstacleType::Gap) ? gapW : specOf(t).w;
+    // 다음 장애물까지: 이번 장애물(조합이면 전체) 폭 + 최소 간격 + 레벨별 무작위 여유
     _sinceSpawn = 0;
     // 간격은 비행기 기준(더 긴 쪽)으로 잡는다 — 다음 종류에 따라 난이도가 바뀌지 않게
-    const int gapPx = w + minSpawnGapPx(ObstacleType::PlaneLow) + (int)(rand32() % (uint32_t)(kSpawnRandomPx + 1));
+    const int gapPx = w + minSpawnGapPx(ObstacleType::PlaneLow) + (int)(rand32() % (uint32_t)(spawnRandomPx(level()) + 1));
     _nextSpawn = (int32_t)(lead + gapPx) * kQ;
 
     // 이번 장애물 오른쪽 끝 ~ 다음 장애물 왼쪽 끝 사이 빈 구간
@@ -189,7 +269,7 @@ bool Game::overGap() const {
     return false;
 }
 
-void Game::useShield(uint8_t& ev) {
+void Game::useShield(uint16_t& ev) {
     _shield = false;
     _invincibleTicks = kInvincibleTicks;
     ev |= EV_SHIELD_USED;
@@ -204,7 +284,7 @@ void Game::bounce() {
     _jumpBuffer = 0;
 }
 
-void Game::crash(uint8_t& ev) {
+void Game::crash(uint16_t& ev) {
     _state = State::Over;
     _overTicks = 0;
     ev |= EV_CRASH;
@@ -215,8 +295,8 @@ void Game::crash(uint8_t& ev) {
     }
 }
 
-uint8_t Game::tick(bool pressed, bool held) {
-    uint8_t ev = EV_NONE;
+uint16_t Game::tick(bool pressed, bool held) {
+    uint16_t ev = EV_NONE;
     if (_state == State::Over) {
         if (_overTicks < kRestartDelayTicks) _overTicks++;
         return ev;
@@ -317,17 +397,21 @@ uint8_t Game::tick(bool pressed, bool held) {
     }
     if (_invincibleTicks > 0 && !(ev & EV_SHIELD_USED)) _invincibleTicks--;
 
-    // ── 7. 거리·점수·속도·달리기 그림 (100점 효과음은 거리 점수 기준) ──
+    // ── 7. 거리·점수·레벨·속도·달리기 그림 (100점 효과음·레벨은 거리 점수 기준) ──
     _distance += _speed;
     const uint32_t newDist = (uint32_t)(_distance / ((int64_t)kPxPerPoint * kQ));
     if (newDist / kMilestonePoints > _distScore / kMilestonePoints) ev |= EV_MILESTONE;
+    if (newDist / kLevelPoints > _distScore / kLevelPoints) ev |= EV_LEVEL_UP;
     _distScore = newDist;
     _score = _distScore + _bonus;
 
-    if (++_speedTicks >= kSpeedStepTicks) {
+    // 속도 2단계: kSpeedCruise까지는 5초마다 kSpeedStep, 그 뒤 kSpeedMax까지는 10초마다 kSpeedStep2
+    const bool late = _speed >= kSpeedCruise;
+    if (++_speedTicks >= (late ? kSpeedStep2Ticks : kSpeedStepTicks)) {
         _speedTicks = 0;
-        _speed += kSpeedStep;
-        if (_speed > kSpeedMax) _speed = kSpeedMax;
+        const int32_t cap = late ? kSpeedMax : kSpeedCruise;
+        _speed += late ? kSpeedStep2 : kSpeedStep;
+        if (_speed > cap) _speed = cap;
     }
 
     if (_onGround) {

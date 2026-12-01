@@ -142,7 +142,60 @@ static void testScoreAndSpeed() {
     CHECK(g.score() == g.distancePx() / kPxPerPoint, "점수 = 거리/10");
     CHECK(milestones == (int)(g.score() / kMilestonePoints), "100점 이벤트 %d번 (점수 %u)", milestones, g.score());
     for (int t = 0; t < 50 * 300; t++) g.tick(false, false);
-    CHECK(g.speed() == kSpeedMax, "5분 뒤 최고 속도 %d", (int)g.speed());
+    CHECK(g.speed() > kSpeedCruise && g.speed() < kSpeedMax, "6분에도 아직 오르는 중 %d", (int)g.speed());
+}
+
+static void testSpeedCurve() {
+    // 1분마다 속도를 찍어 보고: 상한까지는 매분 빨라지고, 상한에 닿으면 머문다
+    Game g;
+    g.setAutoSpawn(false);
+    g.start(7);
+    int32_t prev = g.speed();
+    int risingMinutes = 0, reachedMaxMin = -1;
+    int cruiseAtTick = -1, maxAtTick = -1;
+    printf("  info  속도 곡선 (px/s):");
+    for (int m = 1; m <= 15; m++) {
+        for (int t = 0; t < 50 * 60; t++) {
+            g.tick(false, false);
+            const int tick = (m - 1) * 3000 + t + 1;
+            if (cruiseAtTick < 0 && g.speed() >= kSpeedCruise) cruiseAtTick = tick;
+            if (maxAtTick < 0 && g.speed() >= kSpeedMax) maxAtTick = tick;
+        }
+        printf(" %d분 %d", m, (int)(g.speed() * 50 / kQ));
+        if (g.speed() > prev) risingMinutes++;
+        if (reachedMaxMin < 0 && g.speed() == kSpeedMax) reachedMaxMin = m;
+        prev = g.speed();
+    }
+    printf("\n  info  5.0px/틱 도달 %.1f초, 7.0px/틱 도달 %.1f초 (LV %d)\n", cruiseAtTick / 50.0, maxAtTick / 50.0, g.level());
+    CHECK(cruiseAtTick > 0 && cruiseAtTick <= 50 * 155, "1단계 끝(5.0) 약 2분 30초 (%d틱)", cruiseAtTick);
+    CHECK(risingMinutes == 10, "처음 10분 동안 매분 빨라진다 (%d분)", risingMinutes);
+    CHECK(reachedMaxMin == 10 && maxAtTick > 50 * 540, "9분을 넘겨 상한에 닿는다 (%d분, %d틱)", reachedMaxMin, maxAtTick);
+    CHECK(g.speed() == kSpeedMax, "15분에도 상한 %d에 머문다", (int)g.speed());
+}
+
+static void testLevels() {
+    Game g;
+    g.setAutoSpawn(false);
+    g.start(8);
+    CHECK(g.level() == 1, "처음은 LV1");
+    int ups = 0;
+    uint32_t firstUpAt = 0;
+    for (int t = 0; t < 50 * 300; t++) {
+        const uint16_t ev = g.tick(false, false);
+        if (ev & EV_LEVEL_UP) {
+            ups++;
+            if (!firstUpAt) firstUpAt = g.distancePx() / kPxPerPoint;
+            CHECK(ev & EV_MILESTONE, "레벨업은 100점 이벤트와 같은 틱");
+        }
+    }
+    CHECK(firstUpAt == kLevelPoints && g.level() == ups + 1, "1000점에 LV2, 레벨 = 1000점마다 +1 (LV %d, 레벨업 %d번)",
+          g.level(), ups);
+    // 레벨별 무작위 여유: 140에서 20씩 줄어 40에서 멈춘다
+    bool mono = true;
+    for (int lv = 2; lv <= 30; lv++) mono &= spawnRandomPx(lv) <= spawnRandomPx(lv - 1);
+    CHECK(spawnRandomPx(1) == kSpawnRandomPx && spawnRandomPx(6) == kSpawnRandomMinPx &&
+          spawnRandomPx(30) == kSpawnRandomMinPx && mono, "무작위 여유 140 → 40 (LV6) 단조 감소");
+    CHECK(gapMaxW(2) == 40 && gapMaxW(kWideGapLevel) == kGapMaxWideW, "LV3부터 책상 틈 최대 48");
 }
 
 static void testCrashAndRecord() {
@@ -235,6 +288,175 @@ static void testPairsAtMinGap() {
         }
     }
     printf("  info  장애물 쌍 %d개 확인\n", checked);
+}
+
+static const char* kComboNames[] = {"None", "EraserPair", "EraserPencil", "PlanePair"};
+
+/** 조합 장애물이 처음 나올 수 있는 속도 (거리 점수 1000점 = LV2가 되는 순간) */
+static int32_t level2Speed() {
+    Game g;
+    g.setAutoSpawn(false);
+    g.start(7);
+    while (g.level() < kComboLevel) g.tick(false, false);
+    return g.speed();
+}
+
+static void testCombosClearable() {
+    const int32_t speeds[] = {level2Speed(), kSpeedCruise, (kSpeedCruise + kSpeedMax) / 2, kSpeedMax};
+    printf("  info  LV2 시작 속도 %d (Q8)\n", (int)speeds[0]);
+    for (int c = 1; c < (int)Combo::Count; c++) {
+        for (int32_t sp : speeds) {
+            Game g;
+            g.setAutoSpawn(false);
+            g.start(9);
+            g.setSpeed(sp);
+            g.spawnComboAt((Combo)c, kWorldW);
+            CHECK(solve(g, 0), "%s 조합을 속도 %d에서 피할 수 있어야 한다", kComboNames[c], (int)sp);
+        }
+    }
+    {   // 지우개 2개는 짧은 점프 한 번으로는 못 넘고, 긴 점프 한 번으로 넘는다 (LV2 속도)
+        Game g;
+        g.setAutoSpawn(false);
+        g.start(9);
+        g.setSpeed(speeds[0]);
+        g.spawnComboAt(Combo::EraserPair, 200);
+        const int idx = nextAhead(g);
+        bool oneLong = false;
+        for (int w = 0; w < 100 && !oneLong; w++) {
+            Game c = g;
+            if (!runPast(c, idx, w, 12, true)) continue;
+            // 첫 지우개를 넘고 착지했을 때 두 번째도 이미 지나갔는가
+            oneLong = nextAhead(c) < 0;
+        }
+        CHECK(oneLong, "지우개 2개를 긴 점프 한 번으로 넘을 수 있다");
+    }
+}
+
+static void testCombosAtMinGap() {
+    // 조합 → 장애물·조합, 장애물 → 조합을 가장 좁은 간격으로 이어도 피할 수 있어야 한다
+    const int32_t speeds[] = {level2Speed(), kSpeedMax};
+    int checked = 0;
+    for (int32_t sp : speeds) {
+        for (int c = 1; c < (int)Combo::Count; c++) {
+            const Combo cb = (Combo)c;
+            for (int b = 0; b < (int)ObstacleType::Count + (int)Combo::Count - 1; b++) {
+                const bool otherCombo = b >= (int)ObstacleType::Count;
+                const Combo oc = otherCombo ? (Combo)(b - (int)ObstacleType::Count + 1) : Combo::None;
+                const ObstacleType ot = otherCombo ? ObstacleType::Eraser : (ObstacleType)b;
+                const int ow = otherCombo ? comboSpanPx(oc) : (ot == ObstacleType::Gap ? kGapMaxWideW : specOf(ot).w);
+                const char* oname = otherCombo ? kComboNames[c] : kNames[b];
+                for (int order = 0; order < 2; order++) {
+                    Game g;
+                    g.setAutoSpawn(false);
+                    g.start(13);
+                    g.setSpeed(sp);
+                    const int gap = g.minSpawnGapPx(ObstacleType::PlaneLow);
+                    int x2;
+                    if (order == 0) {   // 조합이 먼저
+                        g.spawnComboAt(cb, 200);
+                        x2 = 200 + comboSpanPx(cb) + gap;
+                    } else {
+                        if (otherCombo) g.spawnComboAt(oc, 200);
+                        else g.spawnAt(ot, 200, kGapMaxWideW);
+                        x2 = 200 + ow + gap;
+                    }
+                    const bool placeCombo = (order == 1);
+                    if (placeCombo) g.spawnComboAt(cb, x2);
+                    else if (otherCombo) g.spawnComboAt(oc, x2);
+                    else g.spawnAt(ot, x2, kGapMaxWideW);
+                    CHECK(solve(g, 0), "%s %s %s (속도 %d) 를 피할 수 있어야 한다", kComboNames[c],
+                          order == 0 ? "→" : "←", oname, (int)sp);
+                    checked++;
+                }
+            }
+        }
+    }
+    printf("  info  조합 쌍 %d개 확인\n", checked);
+}
+
+static void testWideGap() {
+    const int32_t speeds[] = {kSpeedStart, level2Speed(), kSpeedCruise, kSpeedMax};
+    for (int32_t sp : speeds) {
+        Game g;
+        g.setAutoSpawn(false);
+        g.start(9);
+        g.setSpeed(sp);
+        g.spawnAt(ObstacleType::Gap, kWorldW, kGapMaxWideW);
+        CHECK(solve(g, 0), "책상 틈 48을 속도 %d에서 넘을 수 있어야 한다", (int)sp);
+    }
+}
+
+static void testSpawnSpacingByLevel() {
+    // 무적으로 12분 달리며, 새로 나온 장애물(조합은 한 묶음)과 바로 앞 묶음 사이 간격이
+    // 최소 규칙 아래로 내려가지 않는지, 레벨별 무작위 여유가 범위 안인지 본다
+    Game g;
+    g.start(777);
+    g.setInvincibleTicks(1 << 30);
+    bool wasActive[Game::kMaxObstacles] = {};
+    int32_t lastX[Game::kMaxObstacles] = {};
+    int prevGroup[Game::kMaxObstacles], prevN = 0;
+    bool prevPlane = false;
+    int32_t prevSpeed = 0;
+    int prevLevel = 1;
+    int below = 0, above = 0, groups = 0, combos = 0, planes = 0, singles = 0;
+    int extraMin[9], extraMax[9];
+    for (int i = 0; i < 9; i++) { extraMin[i] = 1 << 30; extraMax[i] = -1; }
+    for (int t = 0; t < 50 * 720; t++) {
+        const int32_t sp = g.speed();
+        const int lv = g.level();
+        g.tick(false, false);
+        int group[Game::kMaxObstacles], n = 0;
+        for (int i = 0; i < Game::kMaxObstacles; i++) {
+            const Obstacle& o = g.obstacle(i);
+            if (o.active && (!wasActive[i] || o.x > lastX[i])) group[n++] = i;
+            wasActive[i] = o.active;
+            lastX[i] = o.x;
+        }
+        if (n == 0) continue;
+        groups++;
+        bool plane = false;
+        int32_t left = 1 << 30;
+        for (int k = 0; k < n; k++) {
+            const Obstacle& o = g.obstacle(group[k]);
+            plane |= o.type == ObstacleType::PlaneLow || o.type == ObstacleType::PlaneHigh;
+            if (o.x < left) left = o.x;
+        }
+        if (n > 1) combos++;
+        else if (plane) planes++;
+        else singles++;
+        if (prevN > 0 && !prevPlane) {
+            int32_t right = 0;
+            for (int k = 0; k < prevN; k++) {
+                const Obstacle& o = g.obstacle(prevGroup[k]);
+                if (o.active && o.x + (int32_t)o.w * kQ > right) right = o.x + (int32_t)o.w * kQ;
+            }
+            Game ref;
+            ref.setSpeed(prevSpeed);
+            const int minGap = ref.minSpawnGapPx(ObstacleType::PlaneLow);
+            const int extra = (int)((left - right) / kQ) - minGap;
+            if (extra < 0) below++;
+            // 위쪽 한계: 무작위 여유 + 한 틱 넘침 + 아치 너트 앞자리
+            if (extra > spawnRandomPx(prevLevel) + (int)(prevSpeed / kQ) + 1 + kNutSpacing) above++;
+            const int li = prevLevel < 8 ? prevLevel : 8;
+            if (extra < extraMin[li]) extraMin[li] = extra;
+            if (extra > extraMax[li]) extraMax[li] = extra;
+        }
+        for (int k = 0; k < n; k++) prevGroup[k] = group[k];
+        prevN = n;
+        prevPlane = plane;
+        prevSpeed = sp;
+        prevLevel = lv;
+    }
+    printf("  info  12분: 장애물 묶음 %d개 (단일 %d, 비행기 %d, 조합 %d), 최종 LV %d\n", groups, singles, planes, combos,
+           g.level());
+    printf("  info  최소 간격 위 실제 여유(px):");
+    for (int i = 1; i <= 8; i++) {
+        if (extraMax[i] >= 0) printf(" LV%d%s %d~%d", i, i == 8 ? "+" : "", extraMin[i], extraMax[i]);
+    }
+    printf("\n");
+    CHECK(below == 0, "최소 간격 아래로 내려간 묶음 %d개 (0 기대)", below);
+    CHECK(above == 0, "레벨별 무작위 여유를 넘은 묶음 %d개 (0 기대)", above);
+    CHECK(combos > 20 && g.level() >= 8, "조합 %d개가 나와야 한다", combos);
 }
 
 static void testRandomRunsSpawnValid() {
@@ -384,12 +606,18 @@ int main() {
     testPhysics();
     testJumpBuffer();
     testScoreAndSpeed();
+    testSpeedCurve();
+    testLevels();
     testCrashAndRecord();
     testGapFall();
     testPlaneHigh();
     testEachClearable();
     testNeedsLongPress();
     testPairsAtMinGap();
+    testCombosClearable();
+    testCombosAtMinGap();
+    testWideGap();
+    testSpawnSpacingByLevel();
     testRandomRunsSpawnValid();
     testPickupPoints();
     testNutHeights();
