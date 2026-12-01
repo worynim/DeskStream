@@ -16,7 +16,8 @@ NoteTracker::NoteTracker(const TrackerConfig& cfg) : _cfg(cfg) {
 
 void NoteTracker::reset() {
     _active = false;
-    _anchor = _peak = _prevRms = _pending = 0.0f;
+    _waiting = false;
+    _anchor = _peak = _prevRms = _pending = _candidate = 0.0f;
     _histN = 0;
 }
 
@@ -70,21 +71,51 @@ TrackOut NoteTracker::update(const YinResult& r, float rms) {
         return out;
     }
 
-    if (!_active || onset) {
+    if (onset || (!_active && !_waiting)) {
+        // 새로 튕김: 첫 프레임은 직전 줄의 남은 소리나 1/k 값일 수 있어 후보로만 둔다 (실기 p0 2차)
+        _active = false;
+        _waiting = true;
+        _histN = 0;
+        _peak = rms;
+        _candidate = r.voiced ? r.freqHz : 0.0f;
+        _prevRms = rms;
+        return out;
+    }
+
+    if (_waiting) {
+        // 확인 프레임: 후보와 같은 음이면 그 음, 정수배 관계면 높은 쪽(낮은 쪽은 1/k 오판), 아니면 새 값을 후보로
         if (!r.voiced) {
-            if (onset) reset();
-            _prevRms = rms;
+            if (rms > _peak) _peak = rms;
             return out;
         }
-        // 새로 튕김: 이 음을 기준으로 삼는다
+        float f = r.freqHz;
+        bool ok = false;
+        if (_candidate > 0.0f) {
+            float hi = f > _candidate ? f : _candidate;
+            float lo = f > _candidate ? _candidate : f;
+            float ratio = hi / lo;
+            int k = (int)lroundf(ratio);
+            if (ratio <= _cfg.sameNoteRatio) {
+                ok = true;
+            } else if (k >= 2 && k <= 5 && fabsf(ratio - (float)k) / (float)k < _cfg.subTolerance) {
+                f = hi;
+                ok = true;
+            }
+        }
+        if (!ok) {
+            _candidate = f;
+            if (rms > _peak) _peak = rms;
+            return out;
+        }
+        _candidate = 0.0f;
+        _waiting = false;
         _active = true;
-        _anchor = r.freqHz;
-        _peak = rms;
+        _anchor = f;
         _pending = 0.0f;
-        _histN = 0;
-        push(r.freqHz);
+        push(f);
+        if (rms > _peak) _peak = rms;
         out.active = true;
-        out.freqHz = r.freqHz;
+        out.freqHz = f;
         return out;
     }
 

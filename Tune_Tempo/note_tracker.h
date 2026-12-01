@@ -7,6 +7,7 @@
  *            → 튕긴 순간 잡은 음의 정확히 1/k이면 k배로 되돌리고, 다른 음은 2홉 연속일 때만 바꾼다.
  *          - 조용할 때도 잡음이 음으로 잡힌다 → 잡음 바닥을 스스로 재서 문턱값 아래는 무시한다.
  *          - 소리가 튕긴 순간 크기의 releaseRatio 아래로 떨어지면 표시를 멈춘다.
+ *          - 튕긴 첫 프레임에 직전 줄 음·1/k 값이 섞인다 → 첫 프레임은 후보, 다음 프레임과 맞을 때 표시한다.
  */
 #pragma once
 #include <stdint.h>
@@ -55,10 +56,12 @@ private:
     float _noise;
 
     bool _active = false;
+    bool _waiting = false;   ///< 튕긴 뒤 확인 프레임을 기다리는 중
     float _anchor = 0.0f;    ///< 튕긴 순간 잡은 음 (1/k 판정 기준)
     float _peak = 0.0f;
     float _prevRms = 0.0f;
     float _pending = 0.0f;   ///< 다른 음 후보 (2홉 연속 확인용)
+    float _candidate = 0.0f; ///< 튕긴 첫 프레임 값 (다음 프레임으로 확인)
     float _hist[3] = {0, 0, 0};
     int _histN = 0;
 };

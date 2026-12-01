@@ -6,6 +6,8 @@
 #include <math.h>
 #include <stdio.h>
 
+#include <initializer_list>
+
 #include "note_tracker.h"
 
 static int fails = 0, checks = 0;
@@ -88,8 +90,33 @@ static void testNewPluck() {
     for (int i = 0; i < 40; i++) t.update(unv(), 14.0f);
     t.update(v(110.0f), 100.0f);
     t.update(v(110.0f), 90.0f);
-    tt::TrackOut o = t.update(v(146.8f), 200.0f);   // 크기가 커짐 = 새로 튕김
-    CHECK(o.active && near(o.freqHz, 146.8f));
+    tt::TrackOut o = t.update(v(146.8f), 200.0f);   // 크기가 커짐 = 새로 튕김 → 첫 프레임은 확인 대기
+    CHECK(!o.active);
+    o = t.update(v(146.9f), 190.0f);
+    CHECK(o.active && near(o.freqHz, 146.85f));
+}
+
+// 튕긴 첫 프레임에 직전 줄(E2)이나 1/2 값(B2)이 나와도 다음 프레임의 B3로 시작한다 (p0 2차 로그 7·8번)
+static void testOnsetLeftover() {
+    const float first[] = {82.61f, 123.49f, 247.4f};
+    for (float f0 : first) {
+        tt::NoteTracker t;
+        for (int i = 0; i < 40; i++) t.update(unv(), 14.0f);
+        tt::TrackOut o = t.update(v(f0), 190.0f);
+        CHECK(!o.active);
+        o = t.update(v(247.6f), 180.0f);
+        CHECK(o.active && near(o.freqHz, 247.6f, 10.0f));
+        o = t.update(v(247.5f), 170.0f);
+        CHECK(o.active && near(o.freqHz, 247.5f, 10.0f));
+    }
+    // 관계없는 두 값이면 세 번째 프레임에서 확인
+    tt::NoteTracker t;
+    for (int i = 0; i < 40; i++) t.update(unv(), 14.0f);
+    t.update(v(98.0f), 190.0f);
+    tt::TrackOut o = t.update(v(146.8f), 185.0f);
+    CHECK(!o.active);
+    o = t.update(v(146.9f), 180.0f);
+    CHECK(o.active && near(o.freqHz, 146.9f));
 }
 
 // 튕김 없이 한 홉만 튀는 값은 무시, 두 홉 연속이면 바꾼다 (줄을 감는 중)
@@ -111,10 +138,11 @@ static void testGlitchAndGlide() {
 static void testMedian() {
     tt::NoteTracker t;
     for (int i = 0; i < 40; i++) t.update(unv(), 14.0f);
-    t.update(v(110.0f), 100.0f);
+    t.update(v(110.0f), 100.0f);   // 확인 대기
+    t.update(v(110.0f), 99.5f);
     t.update(v(110.1f), 99.0f);
     tt::TrackOut o = t.update(v(112.5f), 98.0f);   // +39센트 튐 (같은 음 범위)
-    CHECK(near(o.freqHz, 110.1f, 2.0f));
+    CHECK(near(o.freqHz, 110.05f, 2.0f));
 }
 
 // 잡음 측정(BTN2) 값을 넣으면 문턱값이 바로 바뀐다
@@ -124,6 +152,7 @@ static void testNoiseFloorSet() {
     tt::TrackOut o = t.update(v(110.0f), 60.0f);   // 30 × 2.5 = 75보다 작음
     CHECK(!o.active && fabsf(o.gate - 75.0f) < 0.01f);
     o = t.update(v(110.0f), 160.0f);
+    o = t.update(v(110.0f), 158.0f);
     CHECK(o.active);
 }
 
@@ -132,6 +161,7 @@ int main() {
     testDecayOctaveDown();
     testSubharmonicK();
     testNewPluck();
+    testOnsetLeftover();
     testGlitchAndGlide();
     testMedian();
     testNoiseFloorSet();

@@ -8,5 +8,7 @@ OUT="$(mktemp -d)"
 CXX=(g++ -std=c++17 -O2 -Wall -Wextra "-I$SRC")
 "${CXX[@]}" "$HERE/test_pitch.cpp" "$SRC/pitch_yin.cpp" "$SRC/note_math.cpp" "$SRC/fir_decimator.cpp" -o "$OUT/test_pitch"
 "${CXX[@]}" "$HERE/test_tracker.cpp" "$SRC/note_tracker.cpp" "$SRC/pitch_yin.cpp" -o "$OUT/test_tracker"
+"${CXX[@]}" "$HERE/test_app_logic.cpp" "$SRC/instruments.cpp" "$SRC/metronome.cpp" "$SRC/note_math.cpp" -o "$OUT/test_app_logic"
 "$OUT/test_pitch"
 "$OUT/test_tracker"
+"$OUT/test_app_logic"
