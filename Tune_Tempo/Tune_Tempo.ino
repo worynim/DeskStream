@@ -1,7 +1,7 @@
 // worynim@gmail.com
 /**
  * @file Tune_Tempo.ino
- * @brief Tune & Tempo 0.1.3 — 악기 튜너 + 메트로놈
+ * @brief Tune & Tempo 0.1.4 — 악기 튜너 + 메트로놈
  * @details GPIO 0 마이크(ADC 32kHz → FIR → 16kHz → YIN)로 음높이를 재고,
  *          악기 프리셋(기타·베이스·우쿨렐레·바이올린·크로매틱)에 맞춰 목표 음·옥타브·줄 번호를 보여 준다.
  *          메트로놈은 esp_timer 원샷으로 절대 시각에 맞춰 울리고, 무음 모드에서는 화면·LED로 박을 보여 준다.
@@ -65,7 +65,6 @@ static inline tt::Preset preset() { return (tt::Preset)cfg.preset; }
 static Mode mode = Mode::Tuner;
 static int settingItem = 0;
 static const int kSettingItems = 5;
-static bool tapMode = false;   ///< 메트로놈 탭 템포 중 (BTN1 누를 때마다 탭)
 
 // ── 음높이 ───────────────────────────────────────────────────
 static tt::Yin* yin = nullptr;
@@ -100,7 +99,6 @@ static uint32_t calDoneMs = 0;
 
 // ── 메트로놈 (esp_timer 콜백과 공유) ─────────────────────────
 static tt::Metronome metro;
-static tt::TapTempo tapper;
 static portMUX_TYPE metroMux = portMUX_INITIALIZER_UNLOCKED;
 static esp_timer_handle_t metroTimer = nullptr;
 static volatile int64_t lastClickUs = -10000000;
@@ -111,7 +109,6 @@ static uint32_t seenBeatSeq = 0;
 static uint32_t flashUntilMs = 0;
 static uint32_t ledOffMs = 0;
 static bool inverted = false;
-static uint32_t lastTapMs = 0;
 
 static void scheduleNextBeat() {
     int64_t at;
@@ -534,10 +531,6 @@ static void drawTuner() {
     s3.drawStr(0, 41, buf);
     snprintf(buf, sizeof(buf), "A4=%d", (int)a4Hz());
     drawRight(s3, 127, 41, buf);
-    if (metro.running()) {
-        snprintf(buf, sizeof(buf), "%s metro %d", (beatSeq & 1) ? "*" : " ", metro.bpm());
-        drawRight(s3, 127, 51, buf);
-    }
     drawModeKey();
 }
 
@@ -548,38 +541,22 @@ static void drawMetro() {
     const bool run = metro.running();
     const tt::Meter m = metro.meter();
 
-    // OLED1: 시작/정지 상태 + 박 점  [BTN1 = 시작/정지, 길게 = 탭]
+    // OLED1: 시작/정지 상태 + 박 점  [BTN1 = 시작/정지, 길게 = 박자]
     U8G2& s0 = display.screen(0);
-    if (tapMode) {
-        // 탭 템포: 이 화면을 박자에 맞춰 두드리면 그 간격으로 BPM을 정한다
-        s0.setFont(u8g2_font_7x13B_tr);
-        drawCentered(s0, 11, "TAP TEMPO");
-        s0.setFont(u8g2_font_6x10_tf);
-        if (tapper.taps() < 2) {
-            drawCentered(s0, 28, "tap here 4 times");
-            drawCentered(s0, 40, "on the beat");
-        } else {
-            snprintf(buf, sizeof(buf), "%d taps = %d BPM", tapper.taps(), metro.bpm());
-            drawCentered(s0, 28, buf);
-            drawCentered(s0, 40, "stop tapping to set");
-        }
-        drawKey(0, "TAP ON THE BEAT");
-    } else {
-        s0.setFont(u8g2_font_7x13B_tr);
-        s0.drawStr(0, 11, run ? "PLAYING" : "STOPPED");
-        s0.setFont(u8g2_font_6x10_tf);
-        drawRight(s0, 127, 10, cfg.sound ? "sound" : "silent");
-        int n = tt::beatsPerBar(m);
-        int bi = run ? beatIndex : -1;
-        int gap = 128 / n;
-        for (int i = 0; i < n; i++) {
-            int cx = gap / 2 + i * gap;
-            int r = (i == 0 && m != tt::Meter::None) ? 10 : ((m == tt::Meter::M6_8 && i == 3) ? 8 : 6);
-            if (i == bi) s0.drawDisc(cx, 33, r);
-            else s0.drawCircle(cx, 33, r);
-        }
-        drawKey(0, run ? "STOP" : "START", "hold:BEAT");
+    s0.setFont(u8g2_font_7x13B_tr);
+    s0.drawStr(0, 11, run ? "PLAYING" : "STOPPED");
+    s0.setFont(u8g2_font_6x10_tf);
+    drawRight(s0, 127, 10, cfg.sound ? "sound" : "silent");
+    int n = tt::beatsPerBar(m);
+    int bi = run ? beatIndex : -1;
+    int gap = 128 / n;
+    for (int i = 0; i < n; i++) {
+        int cx = gap / 2 + i * gap;
+        int r = (i == 0 && m != tt::Meter::None) ? 10 : ((m == tt::Meter::M6_8 && i == 3) ? 8 : 6);
+        if (i == bi) s0.drawDisc(cx, 33, r);
+        else s0.drawCircle(cx, 33, r);
     }
+    drawKey(0, run ? "STOP" : "START", "hold:BEAT");
 
     // OLED2: BPM 숫자  [BTN2 = BPM −]
     U8G2& s1 = display.screen(1);
@@ -693,9 +670,10 @@ static void drawAll() {
 
 static void enterMode(Mode m) {
     if (mode == Mode::Settings) store.saveNow();
-    tapMode = false;
     mode = m;
     if (m == Mode::Tuner) {
+        // 튜너에서는 메트로놈을 끈다 (클릭 소리가 마이크에 들어가 음을 못 잰다)
+        if (metro.running()) metroStop();
         tracker.reset();
         tv.active = false;
         samplesSinceHop = 0;
