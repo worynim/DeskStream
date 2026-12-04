@@ -5,7 +5,7 @@
 @details pystray + Pillow (Stats_Monitor 클라이언트와 같은 방식). 데몬(훅 서버·장치 연결)은 백그라운드 스레드,
          아이콘은 메인 스레드(macOS 요구사항)에서 돈다.
          아이콘 색: 회색 = 장치 없음 · 초록 = USB · 파랑 = BLE · 주황 = 승인 대기 중 · 빨강 = 시작 실패(포트 사용 중)
-         메뉴: 상태(연결·세션 수·승인 대기) · 부저 소리(켜기/끄기 — 설정 파일 [device] mute) · 설정 파일 열기 · Claude Code 훅 설치/제거(결과는 메뉴 한 줄) · 종료
+         메뉴: 앱 버전 · 상태(연결·세션 수·승인 대기) · 부저 소리(켜기/끄기 — 설정 파일 [device] mute) · 설정 파일 열기 · Claude Code 훅 설치/제거(결과는 메뉴 한 줄) · 종료
 """
 import os
 import subprocess
@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw
 
 import commands
 import hooks_config
+from version import VERSION
 
 COLORS = {None: (140, 140, 140), "usb": (40, 170, 80), "ble": (40, 110, 220), "approve": (240, 140, 20),
           "error": (220, 50, 50)}
@@ -89,6 +90,7 @@ def toggle_buzzer(path) -> str:
 def show_error(message: str):
     """데몬을 시작하지 못했을 때 이유를 메뉴에 보여 주고 종료만 할 수 있는 아이콘 (조용히 꺼지지 않게)"""
     icon = pystray.Icon("agent_monitor", make_icon(COLORS["error"]), f"Agent Monitor — {message}", menu=pystray.Menu(
+        pystray.MenuItem(f"Agent Monitor v{VERSION}", None, enabled=False),
         pystray.MenuItem(message, None, enabled=False),
         pystray.MenuItem("종료", lambda: icon.stop()),
     ))
@@ -117,7 +119,8 @@ def main(args, start_daemon):
     def state_color():
         return COLORS["approve"] if bridge.approvals.items else COLORS[bridge.link.kind]
 
-    icon = pystray.Icon("agent_monitor", make_icon(state_color()), "Agent Monitor", menu=pystray.Menu(
+    icon = pystray.Icon("agent_monitor", make_icon(state_color()), f"Agent Monitor {VERSION}", menu=pystray.Menu(
+        pystray.MenuItem(f"Agent Monitor v{VERSION}", None, enabled=False),
         pystray.MenuItem(lambda _item: status_text(bridge), None, enabled=False),
         pystray.MenuItem("부저 소리", on_toggle_buzzer, checked=lambda _item: bool(buzzer_on(args.config)),
                          enabled=lambda _item: buzzer_on(args.config) is not None),
@@ -136,7 +139,7 @@ def main(args, start_daemon):
             if color != last:
                 icon.icon = make_icon(color)
                 last = color
-            icon.title = f"Agent Monitor — {status_text(bridge)}"
+            icon.title = f"Agent Monitor {VERSION} — {status_text(bridge)}"
             icon.update_menu()
             time.sleep(REFRESH_SEC)
 

@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Agent_Monitor Detailed Guide - v0.8.2
+# Agent_Monitor Detailed Guide - v0.8.4
 
 The detailed companion to the [README](README.md).
 
@@ -108,6 +108,7 @@ arduino-cli compile --fqbn "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,C
 
 **As an executable (no Python needed)** — Choose Agent Monitor in the [web flasher](https://worynim.github.io/DeskStream/) to download the macOS (Apple Silicon) or Windows (x64) app (GitHub Release `Agent_Monitor-client-v<version>`).
 - Double-click to run in tray mode (BLE). The tray menu's **Install / Remove Claude Code hooks** does the same as `install-hooks` · `uninstall-hooks` in step 3 (the result is shown on a menu line).
+- The first line of the tray menu shows the running daemon version (e.g. `Agent Monitor v0.8.4`). From a terminal: `python3 agent_bridge.py --version`.
 - The app is unsigned, so on first launch macOS needs **System Settings → Privacy & Security → "Open Anyway"**, and Windows needs SmartScreen's **More info → Run anyway**.
 - On macOS, grant the Bluetooth and Accessibility (`keys` command) permissions to the **AgentMonitor app**. Because it is unsigned, you may need to grant them again after replacing the app with a new version.
 - To register the signing key over USB the first time, run in USB mode (quit with "Quit" in the tray menu):

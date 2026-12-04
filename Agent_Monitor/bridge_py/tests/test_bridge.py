@@ -454,6 +454,52 @@ class TestCommands(unittest.TestCase):
         self.assertEqual(sorted(c.commands), [1, 2, 3, 4])
 
 
+class TestVersion(unittest.TestCase):
+    def test_release_notes_match(self):
+        """트레이 메뉴에 보이는 버전 = RELEASE_NOTES 맨 위 PC 데몬 버전"""
+        from version import VERSION
+        notes = (Path(__file__).resolve().parents[2] / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+        first = next(line for line in notes.splitlines() if line.startswith("## [v"))   # [펌웨어 …] 항목은 건너뜀
+        self.assertTrue(first.startswith(f"## [v{VERSION}]"), first)
+
+    def test_spec_matches(self):
+        """빌드 CI(build-clients.yml)는 spec 의 `VERSION = "…"` 줄을 읽는다 — version.py 와 같아야 한다"""
+        import re
+        from version import VERSION
+        spec = (Path(__file__).resolve().parents[1] / "agent_monitor.spec").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'^VERSION = "([^"]+)"', spec, re.M), [VERSION])
+
+
+class TestBridgeResync(unittest.TestCase):
+    """연결이 끊긴 사이 사라진 세션이 장치에 남지 않게 — 새 연결이면 빈 슬롯(on:0)까지 다시 보낸다."""
+
+    def slot_lines(self, link, i):
+        return [json.loads(x) for x in link.lines if x.startswith('{"t":"slot","i":%d,' % i)]
+
+    def wait_for(self, cond):
+        for _ in range(200):
+            if cond():
+                return
+            time.sleep(0.01)
+        self.fail("timeout")
+
+    def test_empty_slots_resent_on_connect(self):
+        link = FakeLink()
+        bridge = Bridge(lambda *_: link, config_path=NO_CONFIG, auth=test_auth())
+        threading.Thread(target=bridge._send_loop, daemon=True).start()
+        self.wait_for(lambda: len(self.slot_lines(link, 3)) == 1)                 # 시작하면 빈 슬롯도 보낸다
+        self.assertEqual(self.slot_lines(link, 3)[0], {"t": "slot", "i": 3, "on": 0})
+        bridge.on_hook("Stop", ev())
+        self.wait_for(lambda: self.slot_lines(link, 0)[-1].get("st") == "done")
+        lost = []
+        link.send = lost.append                                                  # 연결 끊김 — 보낸 줄이 장치에 닿지 않음
+        bridge.on_hook("SessionEnd", ev())
+        self.wait_for(lambda: any('"i":0,"on":0' in x for x in lost))
+        link.send = link.lines.append
+        bridge.on_connect()                                                      # 다시 연결
+        self.wait_for(lambda: self.slot_lines(link, 0)[-1] == {"t": "slot", "i": 0, "on": 0})
+
+
 class TestBridgeButtons(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

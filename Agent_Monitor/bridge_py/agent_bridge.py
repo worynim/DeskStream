@@ -45,12 +45,14 @@ import usage_poll
 from approvals import DECISIONS, ApprovalQueue
 from security import DeviceAuth
 from sessions import SessionTable, summarize_tool
+from version import VERSION
 
 DEFAULT_HTTP_PORT = 9230
 HEARTBEAT_SEC = 2
 HOLD_SEC = hooks_config.PERMISSION_TIMEOUT_SEC - 10   # 훅 timeout 전에 스스로 pass 로 끝낸다
 CLEAR_SESSION_EVENTS = ("UserPromptSubmit", "Stop", "StopFailure", "SessionEnd")
 CLEAR_TOOL_EVENTS = ("PostToolUse", "PostToolUseFailure")
+UNSENT = object()                  # 아직 안 보냄 — 빈 슬롯(None)과 구별해야 장치에 남은 옛 세션이 지워진다
 SIGNED_TYPES = ("decide", "btn")   # BLE 로 올 때 서명이 필요한 장치 메시지
 USAGE_WINDOWS = ("five_hour", "seven_day")   # 상태줄 rate_limits 의 구간 — 5시간 · 주간 (protocol.usage_msg 순서)
 USAGE_POLL_SEC = 300              # [usage] poll = true 일 때 사용량 직접 조회 간격
@@ -74,7 +76,7 @@ class Bridge:
         self.approvals = ApprovalQueue()
         self.lock = threading.Lock()
         self.dirty = threading.Event()
-        self.sent = [None] * len(self.table.slots)   # 슬롯별 마지막으로 보낸 내용 (같으면 생략)
+        self.sent = [UNSENT] * len(self.table.slots) # 슬롯별 마지막으로 보낸 내용 (같으면 생략)
         self.sent_perm = None                         # 마지막으로 보낸 승인 화면 줄
         self.sent_detail = None                       # 마지막으로 보낸 상세 화면 내용
         self.sent_cfg = None                          # 마지막으로 보낸 (cmds 줄, dev 줄)
@@ -207,7 +209,7 @@ class Bridge:
                 self.outbox.insert(0, self.auth.new_nonce())
             else:                             # 이미 켜져 있던 장치도 hello(키 id)를 보내게
                 self.outbox.insert(0, protocol.WHO)
-        self.sent = [None] * len(self.sent)   # 새 연결이면 전체 재전송
+        self.sent = [UNSENT] * len(self.sent) # 새 연결이면 빈 슬롯(on:0)까지 전체 재전송
         self.sent_perm = None
         self.sent_detail = None
         self.sent_cfg = None
@@ -271,7 +273,7 @@ class Bridge:
                 else:
                     log("[device] 장치 키가 없거나 다름 — BLE 버튼·승인은 거부됨. USB 가 꽂혀 있으면 자동으로 등록합니다")
                     self._register_key_via_usb(time.time())
-            self.sent = [None] * len(self.sent)
+            self.sent = [UNSENT] * len(self.sent)
             self.sent_perm = None
             self.sent_detail = None
             self.sent_cfg = None
@@ -418,7 +420,7 @@ def start_daemon(args) -> tuple:
     server.daemon_threads = True          # 붙잡힌 권한 요청이 종료를 막지 않게
     bridge.start()
     via = args.serial or {"auto": "USB 우선 · 없으면 BLE", "usb": "USB 만", "ble": "BLE 만"}[args.transport]
-    log(f"agent_bridge: 훅 수신 127.0.0.1:{args.http_port} · 연결 {via}")
+    log(f"agent_bridge {VERSION}: 훅 수신 127.0.0.1:{args.http_port} · 연결 {via}")
     return bridge, server
 
 
@@ -432,6 +434,7 @@ def cmd_run(args):
 
 def main():
     ap = argparse.ArgumentParser(description="Agent_Monitor PC 데몬")
+    ap.add_argument("--version", action="version", version=f"Agent Monitor {VERSION}")
     ap.add_argument("--http-port", type=int, default=DEFAULT_HTTP_PORT)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, help_text in (("run", "데몬 실행"), ("tray", "메뉴 막대 아이콘과 함께 데몬 실행")):

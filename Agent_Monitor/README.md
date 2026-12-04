@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# 🤖 Agent_Monitor — AI Development Agent Monitor (v0.8.2)
+# 🤖 Agent_Monitor — AI Development Agent Monitor (v0.8.4)
 
 A desk monitor that shows the work status of Claude Code sessions on the DeskStream 4-OLED in real time.
 Each OLED handles one session and shows **thinking / running / waiting for approval / waiting for input / done / error**, with a buzzer alert when the state changes.
