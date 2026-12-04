@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Agent_Monitor Detailed Guide - v0.8.4
+# Agent_Monitor Detailed Guide - v0.8.5
 
 The detailed companion to the [README](README.md).
 
@@ -32,7 +32,8 @@ Anyone nearby can connect over BLE, so a **fake device** with the same name coul
 
 - Even when the daemon runs BLE-only (the default), if the device key differs it **briefly opens the USB port just to register the key and closes it right away**. If USB is not plugged in, it retries every 30 seconds, so you can plug in the cable later.
 - The device stores **only one** key. If you switch PCs, the key of the last PC that registered remains — to use BLE from several PCs, make `~/.deskstream/device_key` the same file on each.
-- If a device with no (or a different) key is used over BLE, the approval screen shows `PAIR VIA USB` and button signals (detail screen, approval, PC commands) are rejected → connect once over USB.
+- If a device with no (or a different) key is used over BLE, the approval screen shows `PAIR VIA USB` and all button signals (detail screen, CLOSE, approval, PC commands) are rejected. The tray menu then shows `장치 키 없음` with the reason (PC daemon 0.8.5+) → connect the device to the PC once with a USB cable and the daemon registers the key automatically.
+- Reflashing the firmware or erasing NVS also erases the key. If the detail screen shows no last answer and CLOSE does nothing, check for this first.
 - The daemon → device direction (screen display) is not signed. A nearby device could connect and **show a fake screen**, but it cannot trigger anything on the PC.
 
 ## Screens
@@ -108,7 +109,7 @@ arduino-cli compile --fqbn "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,C
 
 **As an executable (no Python needed)** — Choose Agent Monitor in the [web flasher](https://worynim.github.io/DeskStream/) to download the macOS (Apple Silicon) or Windows (x64) app (GitHub Release `Agent_Monitor-client-v<version>`).
 - Double-click to run in tray mode (BLE). The tray menu's **Install / Remove Claude Code hooks** does the same as `install-hooks` · `uninstall-hooks` in step 3 (the result is shown on a menu line).
-- The first line of the tray menu shows the running daemon version (e.g. `Agent Monitor v0.8.4`). From a terminal: `python3 agent_bridge.py --version`.
+- The first line of the tray menu shows the running daemon version (e.g. `Agent Monitor v0.8.5`). From a terminal: `python3 agent_bridge.py --version`.
 - The app is unsigned, so on first launch macOS needs **System Settings → Privacy & Security → "Open Anyway"**, and Windows needs SmartScreen's **More info → Run anyway**.
 - On macOS, grant the Bluetooth and Accessibility (`keys` command) permissions to the **AgentMonitor app**. Because it is unsigned, you may need to grant them again after replacing the app with a new version.
 - To register the signing key over USB the first time, run in USB mode (quit with "Quit" in the tray menu):

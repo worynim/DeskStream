@@ -1,6 +1,6 @@
 [English](GUIDE.md) | **한국어**
 
-# Agent_Monitor 상세 가이드 - v0.8.4
+# Agent_Monitor 상세 가이드 - v0.8.5
 
 [README](README.ko.md)의 자세한 설명입니다.
 
@@ -32,7 +32,8 @@ BLE 는 근처 누구나 접속할 수 있어, 같은 이름의 **가짜 장치*
 
 - 데몬이 BLE 전용(기본)으로 실행 중이어도, 장치 키가 다르면 **USB 포트를 잠깐 열어 키만 등록하고 바로 닫습니다**. USB 가 꽂혀 있지 않으면 30초마다 다시 시도하므로 나중에 케이블을 꽂아도 됩니다.
 - 장치는 키를 **하나만** 저장합니다. PC 를 바꿔 쓰면 마지막으로 등록한 PC 의 키가 남습니다 — 여러 PC 에서 BLE 로 쓰려면 `~/.deskstream/device_key` 를 같은 파일로 맞추세요.
-- 키가 없는(또는 다른) 장치를 BLE 로 쓰면 승인 화면에 `PAIR VIA USB` 가 뜨고 버튼 신호(상세 화면·승인·PC 명령)는 거부됩니다 → USB 로 한 번 연결하세요.
+- 키가 없는(또는 다른) 장치를 BLE 로 쓰면 승인 화면에 `PAIR VIA USB` 가 뜨고 버튼 신호(상세 화면·CLOSE·승인·PC 명령)가 모두 거부됩니다. 이때 트레이 메뉴에 `장치 키 없음`과 이유가 뜹니다(PC 데몬 0.8.5~) → USB 케이블로 PC 에 한 번 연결하면 데몬이 자동으로 등록합니다.
+- 펌웨어를 다시 올리거나 NVS 를 지우면 키도 지워집니다. 상세 화면에 마지막 답변이 안 뜨고 CLOSE 가 안 먹으면 먼저 이 상태인지 보세요.
 - 데몬 → 장치 방향(화면 표시)은 서명하지 않습니다. 근처 기기가 장치에 접속해 **가짜 화면을 띄울 수는** 있지만 PC 쪽 동작을 일으킬 수는 없습니다.
 
 ## 화면
@@ -108,7 +109,7 @@ arduino-cli compile --fqbn "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,C
 
 **실행 파일로 (Python 불필요)** — [웹 플래셔](https://worynim.github.io/DeskStream/)에서 Agent Monitor 를 고르면 macOS(Apple Silicon)·Windows(x64) 앱을 받을 수 있습니다 (GitHub Release `Agent_Monitor-client-v<버전>`).
 - 더블클릭하면 트레이 모드(BLE)로 실행됩니다. 트레이 메뉴의 **Claude Code 훅 설치 / 제거** 로 3단계의 `install-hooks`·`uninstall-hooks` 와 같은 일을 합니다 (결과는 메뉴 한 줄에 표시).
-- 트레이 메뉴 맨 위 줄에 실행 중인 데몬 버전이 보입니다 (예: `Agent Monitor v0.8.4`). 터미널에서는 `python3 agent_bridge.py --version`.
+- 트레이 메뉴 맨 위 줄에 실행 중인 데몬 버전이 보입니다 (예: `Agent Monitor v0.8.5`). 터미널에서는 `python3 agent_bridge.py --version`.
 - 서명하지 않은 앱이라 처음 실행 때 macOS 는 **시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기"**, Windows 는 SmartScreen 의 **추가 정보 → 실행** 이 필요합니다.
 - macOS 에서 Bluetooth·손쉬운 사용(`keys` 명령) 권한은 **AgentMonitor 앱**에 허용합니다. 서명이 없어 앱을 새 버전으로 바꾸면 권한을 다시 허용해야 할 수 있습니다.
 - 처음 한 번 USB 로 서명 키를 등록하려면 USB 모드로 실행합니다 (트레이 메뉴 "종료"로 끝냄):

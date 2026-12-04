@@ -5,7 +5,7 @@
 @details pystray + Pillow (Stats_Monitor 클라이언트와 같은 방식). 데몬(훅 서버·장치 연결)은 백그라운드 스레드,
          아이콘은 메인 스레드(macOS 요구사항)에서 돈다.
          아이콘 색: 회색 = 장치 없음 · 초록 = USB · 파랑 = BLE · 주황 = 승인 대기 중 · 빨강 = 시작 실패(포트 사용 중)
-         메뉴: 앱 버전 · 상태(연결·세션 수·승인 대기) · 부저 소리(켜기/끄기 — 설정 파일 [device] mute) · 설정 파일 열기 · Claude Code 훅 설치/제거(결과는 메뉴 한 줄) · 종료
+         메뉴: 앱 버전 · 상태(연결·세션 수·승인 대기·장치 키 없음 안내) · 부저 소리(켜기/끄기 — 설정 파일 [device] mute) · 설정 파일 열기 · Claude Code 훅 설치/제거(결과는 메뉴 한 줄) · 종료
 """
 import os
 import subprocess
@@ -50,7 +50,21 @@ def status_text(bridge) -> str:
         n = sum(1 for s in bridge.table.slots if s)
         q = len(bridge.approvals.items)
     link = {"usb": "USB 연결", "ble": "BLE 연결", None: "장치 없음"}[kind]
-    return f"{link} · 세션 {n}" + (f" · 승인 대기 {q}" if q else "")
+    return (f"{link} · 세션 {n}" + (f" · 승인 대기 {q}" if q else "")
+            + (" · 장치 키 없음" if key_needed(bridge) else ""))
+
+
+def key_needed(bridge) -> bool:
+    """BLE 로 연결된 장치에 이 PC 의 서명 키가 없음 — 버튼·승인이 모두 거부되는 상태"""
+    return bool(bridge.key_mismatch) and bridge.link.kind == "ble"
+
+
+# 장치 키가 없을 때 메뉴에 보여 줄 안내 (이유 포함)
+KEY_HELP = (
+    "⚠ 장치 버튼·승인이 잠겨 있습니다 — USB 케이블로 PC 에 한 번 연결하세요 (키 자동 등록)",
+    "이유: 같은 이름의 가짜 BLE 장치가 승인 신호를 보내지 못하게, 장치 신호는 서명 키로 확인합니다",
+    "키는 무선으로 새지 않게 USB 로만 등록합니다 — 펌웨어를 다시 올려 키가 지워졌을 때도 필요",
+)
 
 
 def hooks_action(install: bool, port: int) -> str:
@@ -122,6 +136,7 @@ def main(args, start_daemon):
     icon = pystray.Icon("agent_monitor", make_icon(state_color()), f"Agent Monitor {VERSION}", menu=pystray.Menu(
         pystray.MenuItem(f"Agent Monitor v{VERSION}", None, enabled=False),
         pystray.MenuItem(lambda _item: status_text(bridge), None, enabled=False),
+        *[pystray.MenuItem(line, None, enabled=False, visible=lambda _item: key_needed(bridge)) for line in KEY_HELP],
         pystray.MenuItem("부저 소리", on_toggle_buzzer, checked=lambda _item: bool(buzzer_on(args.config)),
                          enabled=lambda _item: buzzer_on(args.config) is not None),
         pystray.MenuItem("설정 파일 열기", lambda: open_file(args.config)),
