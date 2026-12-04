@@ -14,7 +14,7 @@ Details that do not fit in the [README](README.md): shared library setup, the we
 
 Features shared by several projects (display engine, buttons, buzzer, WiFi, NTP, settings storage, web settings engine)
 are being gathered into the Arduino library [`libraries/DeskStreamCore`](./libraries/DeskStreamCore/).
-**All 20 projects** use this library (display transfer on HW 1.1MHz + fast SW I2C, sending only changed tiles in parallel — measured 45.7fps across 4 screens on the Korean clock).
+**All 21 projects** use this library (display transfer on HW 1.1MHz + fast SW I2C, sending only changed tiles in parallel — measured 45.7fps across 4 screens on the Korean clock).
 
 ### First-Time Setup (once per PC)
 
@@ -73,7 +73,7 @@ and click **Verify (✓)**. If you get `DeskStreamCore.h: No such file or direct
 
 ## 🌐 Web Flasher
 
-**https://worynim.github.io/DeskStream/** — Flash any of the 20 projects straight from the browser to an ESP32-C3 board connected over USB, using Chrome/Edge on desktop or Chrome on Android. No extra software to install.
+**https://worynim.github.io/DeskStream/** — Flash any of the 21 projects straight from the browser to an ESP32-C3 board connected over USB, using Chrome/Edge on desktop or Chrome on Android. No extra software to install.
 
 - Based on **Web Serial + [esptool-js](https://github.com/espressif/esptool-js)**. Supports Chrome/Edge desktop and **Android Chrome 148+ (USB OTG)**. iPhone/iPad (Safari), Firefox Android and in-app browsers are not supported
 - **Korean / English UI** — switch at the top right of the page (browser language auto-detected, choice remembered)
@@ -81,7 +81,7 @@ and click **Verify (✓)**. If you get `DeskStreamCore.h: No such file or direct
 - Flashing **preserves NVS (WiFi and display settings)** by default; an "Erase all" option is available when needed
 - **Launcher (esp-launcher)** entry: installs a launcher that lets you pick firmware on the board's screen and install it over Wi-Fi ([below](#-launcher-esp-launcher))
 - Firmware integrity is verified by **SHA-256** (download) and **MD5** (after writing), with automatic reboot after flashing
-- 20 projects (in web flasher order): Korean/English/Chinese clocks, World Clock, Universal Timer, Smart Info Station, GPS Dashboard, Wireless Analyzer, System Status Monitor, Screen Streamer, AI Agent Monitor, DS DECK, Page Turner, Sound Visualizer, Tune & Tempo, Game of Life, Desk Runner, Tilt Fluid, Morse Trainer, Ultra-Wide OLED Test
+- 21 projects (in web flasher order): Korean/English/Chinese clocks, World Clock, Universal Timer, Smart Info Station, GPS Dashboard, Wireless Analyzer, System Status Monitor, Screen Streamer, AI Agent Monitor, DS DECK, Page Turner, Sound Visualizer, Tune & Tempo, Game of Life, Desk Runner, Tilt Fluid, Spirit Level, Morse Trainer, Ultra-Wide OLED Test
 - **Hangeul Clock BB (Hangeul_Clock_bitbang_i2c) uses a different 1.3" SH1106 · 4-bus circuit and is excluded from the web flasher**.
   Because the hardware differs, it has been maintained in the separate **DeskStream_V2** folder since 2026-11-08.
 

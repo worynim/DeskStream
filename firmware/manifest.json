@@ -923,11 +923,59 @@
       ]
     },
     {
+      "id": "Tilt_Level",
+      "name": "수평계",
+      "version": "0.1.0",
+      "icon": "📐",
+      "order": 19,
+      "description": "MPU-6050으로 기울기를 재는 디지털 수평계. 세우면 화면 4개를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포와 X·Y 각도. 0.1° 단위 표시, 180° 돌려 두 번 재는 보정",
+      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. 화면 1: 보기 바꾸기(기포/큰 숫자), 화면 2: HOLD, 화면 3: 기준 0, 화면 4 길게: 보정(놓고 화면 4 → 180° 돌려 화면 4). 설정과 보정값은 NVS(tiltlevel)에 저장됩니다.",
+      "nameEn": "Spirit Level",
+      "descriptionEn": "Digital spirit level that measures tilt with an MPU-6050. Standing up, the four screens become one long bar vial; lying flat, it shows a round bubble with X/Y angles. Reads to 0.1°, calibrated by measuring twice turned 180°",
+      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Screen 1: switch view (bubble / big numbers), screen 2: HOLD, screen 3: set zero, hold screen 4: calibrate (place, press screen 4, turn 180°, press screen 4). Settings and calibration are stored in NVS (tiltlevel).",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
+      "partitionScheme": "default",
+      "flash": {
+        "mode": "dio",
+        "freq": "80m",
+        "size": "4MB"
+      },
+      "exportedAt": "2026-12-04T19:18:40.688Z",
+      "sourcePath": "Tilt_Level",
+      "sourceCommit": "9a53711cce5290f55d6e1e85146a15739b2e57ba",
+      "images": [
+        {
+          "offset": "0x0",
+          "path": "firmware/Tilt_Level/Tilt_Level.ino.bootloader.bin",
+          "size": 19536,
+          "sha256": "9b2fa5e4af7cf282b2db5ed726b26bcca0aec7946eb3fdacc14444195ba754b3"
+        },
+        {
+          "offset": "0x8000",
+          "path": "firmware/Tilt_Level/Tilt_Level.ino.partitions.bin",
+          "size": 3072,
+          "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1"
+        },
+        {
+          "offset": "0xe000",
+          "path": "firmware/Tilt_Level/boot_app0.bin",
+          "size": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "offset": "0x10000",
+          "path": "firmware/Tilt_Level/Tilt_Level.ino.bin",
+          "size": 450544,
+          "sha256": "b6fbbff75eb1bb76d38f7e0e487de55e5557f03232fe4ded8103ed706dd514e0"
+        }
+      ]
+    },
+    {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
       "version": "0.2.1",
       "icon": "📟",
-      "order": 19,
+      "order": 20,
       "description": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
       "note": "오른손 기본: 화면 4 = 키, 화면 1 = 다음 모드(FREE/PRACTICE/SETUP)·길게 = 런처, 화면 2·3 = 모드별 기능. 점 8개 이상 = 한 글자 지우기. 설정은 NVS(morse)에 저장됩니다.",
       "nameEn": "Morse Trainer",
@@ -975,7 +1023,7 @@
       "name": "초광폭 OLED 테스트",
       "version": "1.3.1",
       "icon": "🧪",
-      "order": 20,
+      "order": 21,
       "description": "4개 OLED를 512×64 초광폭 캔버스로 구동하는 그래픽 테스트 펌웨어",
       "note": "",
       "nameEn": "Ultra-wide OLED Test",

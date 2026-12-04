@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-01",
+  "updated": "2026-12-04",
   "firmwares": [
     {
       "id": "Hangeul_Clock",
@@ -255,9 +255,23 @@
       "descEn": "Particle fluid simulation that reads tilt from an MPU-6050 and uses the four screens as one long tank. Three modes: water (sloshes with a FLIP pressure solve), sand and honey"
     },
     {
+      "id": "Tilt_Level",
+      "name": "19 수평계",
+      "nameEn": "19 Spirit Level",
+      "version": "0.1.0",
+      "chip": "esp32c3",
+      "board": "deskstream_c3",
+      "layout": "ds4m-v1",
+      "url": "https://worynim.github.io/DeskStream/firmware/Tilt_Level/Tilt_Level.ino.bin",
+      "size": 450544,
+      "sha256": "b6fbbff75eb1bb76d38f7e0e487de55e5557f03232fe4ded8103ed706dd514e0",
+      "desc": "MPU-6050으로 기울기를 재는 디지털 수평계. 세우면 화면 4개를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포와 X·Y 각도. 0.1° 단위 표시, 180° 돌려 두 번 재는 보정",
+      "descEn": "Digital spirit level that measures tilt with an MPU-6050. Standing up, the four screens become one long bar vial; lying flat, it shows a round bubble with X/Y angles. Reads to 0.1°, calibrated by measuring twice turned 180°"
+    },
+    {
       "id": "Morse_Trainer",
-      "name": "19 모스 부호 연습기",
-      "nameEn": "19 Morse Trainer",
+      "name": "20 모스 부호 연습기",
+      "nameEn": "20 Morse Trainer",
       "version": "0.2.1",
       "chip": "esp32c3",
       "board": "deskstream_c3",
@@ -270,8 +284,8 @@
     },
     {
       "id": "OLED_Wide_test",
-      "name": "20 초광폭 OLED 테스트",
-      "nameEn": "20 Ultra-wide OLED Test",
+      "name": "21 초광폭 OLED 테스트",
+      "nameEn": "21 Ultra-wide OLED Test",
       "version": "1.3.1",
       "chip": "esp32c3",
       "board": "deskstream_c3",
