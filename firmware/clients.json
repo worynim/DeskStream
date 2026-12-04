@@ -4,7 +4,7 @@
     {
       "project": "Stats_Monitor",
       "app": "StatsMonitor",
-      "version": "2.4.2",
+      "version": "2.5.0",
       "platforms": ["macos-arm64", "windows-x64"],
       "permissions": ["bluetooth"]
     },
@@ -18,7 +18,7 @@
     {
       "project": "Screen_To_OLEDs",
       "app": "ScreenToOLEDs",
-      "version": "2.3.4",
+      "version": "2.4.0",
       "platforms": ["macos-arm64", "windows-x64"],
       "permissions": ["screenRecording", "localNetwork", "windowsFirewall"]
     }

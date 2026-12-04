@@ -12,6 +12,10 @@ from PIL import Image, ImageDraw, ImageFont
 import pystray
 from metrics import MetricsCollector
 from ble_client import BLEStatsTransmitter
+import updater
+
+VERSION = "2.5.0"  # 클라이언트 버전 — stats_monitor.spec 의 VERSION 과 같아야 한다
+PROJECT, APP_NAME = "Stats_Monitor", "StatsMonitor"   # 웹 플래셔 clients.json 의 project · app
 
 # 데이터 수집 및 BLE 전송 주기 (초)
 SEND_INTERVAL = 1  
@@ -30,6 +34,9 @@ class StatsMonitorApp:
         self.icon: pystray.Icon | None = None
         self.send_count: int = 0
         self.win_theme: str = self.get_windows_taskbar_theme()
+        # 자동 업데이트: 켤 때·하루 한 번 웹 플래셔 최신 버전 확인 → 받아서 바꾸고 다시 시작 (updater.py)
+        self.updater = updater.Updater(PROJECT, APP_NAME, VERSION)
+        self.update_wake = threading.Event()
 
     def get_windows_taskbar_theme(self) -> str:
         """Windows 작업 표시줄 단독 테마 감지 (다크/라이트 모드)"""
@@ -125,6 +132,24 @@ class StatsMonitorApp:
         self.is_running = False
         icon.stop()
 
+    def on_check_update(self, icon: pystray.Icon, item: pystray.MenuItem) -> None:
+        """메뉴 "업데이트 확인" — 바로 확인 (결과는 메뉴 한 줄)"""
+        self.updater.status = "업데이트 확인 중…"
+        icon.update_menu()
+        self.update_wake.set()
+
+    def restart_for_update(self) -> None:
+        """새 버전 설치 후 — 새 앱은 이 프로세스가 끝나면 열린다"""
+        self.is_running = False
+        if self.icon is not None:
+            self.icon.stop()
+
+    def update_thread(self) -> None:
+        def refresh():
+            if self.icon is not None:
+                self.icon.update_menu()
+        updater.run_loop(self.updater, self.restart_for_update, refresh=refresh, wake=self.update_wake)
+
     async def data_loop(self) -> None:
         """[비동기 루틴] 데이터 수집 및 BLE 전송"""
         print("Starting data collection loop...")
@@ -179,13 +204,20 @@ class StatsMonitorApp:
         data_thread.start()
 
         # 시스템 트레이 아이콘 설정 및 실행
-        menu = pystray.Menu(pystray.MenuItem("Desk Stream Stats Monitor Quit", self.on_quit))
+        menu = pystray.Menu(
+            pystray.MenuItem(f"Stats Monitor v{VERSION}", None, enabled=False),
+            pystray.MenuItem("업데이트 확인", self.on_check_update),
+            pystray.MenuItem(lambda _item: self.updater.status, None, enabled=False,
+                             visible=lambda _item: bool(self.updater.status)),
+            pystray.MenuItem("Desk Stream Stats Monitor Quit", self.on_quit),
+        )
         self.icon = pystray.Icon(
             "StatsMonitor", 
             self.create_image(), 
-            "DeskStream Stats Monitor (v2.4.2)", 
+            f"DeskStream Stats Monitor (v{VERSION})", 
             menu
         )
+        threading.Thread(target=self.update_thread, daemon=True).start()
         
         print("Starting System Tray Icon...")
         self.icon.run()

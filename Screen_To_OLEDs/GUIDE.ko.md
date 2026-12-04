@@ -50,6 +50,7 @@
 [웹 플래셔](https://worynim.github.io/DeskStream/)에서 Screen To OLEDs 를 고르면 macOS(Apple Silicon)·Windows(x64) 앱을 받을 수 있습니다 (GitHub Release `Screen_To_OLEDs-client-v<버전>`).
 - 서명하지 않은 앱이라 처음 실행 때 macOS 는 **시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기"**, Windows 는 SmartScreen 의 **추가 정보 → 실행** 이 필요합니다.
 - macOS 에서는 **화면 기록**과 **로컬 네트워크** 권한을 앱에 허용해야 합니다. 화면 기록 권한이 없으면 다른 앱 창이 빠지고 바탕화면만 스트리밍되며, 창 맨 위에 설정 방법이 빨간 띠로 표시됩니다. 서명이 없어 앱을 새 버전으로 바꾸면 다시 허용해야 할 수 있습니다.
+- **자동 업데이트** (PC 클라이언트 2.4.0부터): 켤 때와 하루에 한 번 웹 플래셔에 올라온 최신 버전을 확인해, 더 높으면 GitHub Release 에서 받아 앱을 바꾸고 저절로 다시 시작합니다. 스트리밍 중이면 멈출 때까지 기다렸다가 다시 시작합니다. 창 맨 아래 줄에 버전·진행 상태가 보이고, **업데이트 확인** 버튼으로 바로 확인할 수 있습니다. 받은 파일은 GitHub 가 알려 주는 SHA-256 과 대조하고, 실패하면 지금 버전을 그대로 씁니다. 앱이 든 폴더에 쓸 수 있어야 하며, 2.3.4 이하는 한 번 직접 받아야 합니다.
 - 앱은 설정 파일을 `~/.deskstream/screen_to_oleds.json` 에서 읽습니다 (형식은 `config.json` 과 같음, 없으면 기본값).
 - Numba 가 포함돼 있지만 실행 파일에서는 디스크 캐시를 쓰지 못해 시작할 때마다 몇 초 JIT 컴파일을 합니다.
 - 직접 빌드: `pip install -r requirements.txt pyinstaller && pyinstaller screen_to_oleds.spec`

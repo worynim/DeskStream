@@ -29,6 +29,10 @@ from typing import Optional, Tuple, List, Dict, Any
 from image_processor import apply_threshold, apply_dithering, pack_bits, HAS_NUMBA
 from overlay_manager import OverlayManager
 from network_manager import NetworkManager
+import updater
+
+VERSION = "2.4.0"  # PC 클라이언트 버전 — screen_to_oleds.spec 의 VERSION 과 같아야 한다
+PROJECT, APP_NAME = "Screen_To_OLEDs", "ScreenToOLEDs"   # 웹 플래셔 clients.json 의 project · app
 
 
 
@@ -187,7 +191,7 @@ class VibeStreamerApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         _jit_status = "🚀 Numba JIT" if HAS_NUMBA else "⚠️ Python Mode (느림 — pip install numba 권장)"
-        self.root.title(f"Screen To OLEDs — DeskStream Screen Streamer  [{_jit_status}]")
+        self.root.title(f"Screen To OLEDs v{VERSION} — DeskStream Screen Streamer  [{_jit_status}]")
         # Windows 배율: 글꼴(pt)은 Tk 가 키우지만 픽셀 단위 크기는 직접 곱한다 (96 DPI = 100%)
         self.ui_scale: float = root.winfo_fpixels('1i') / 96 if sys.platform == "win32" else 1.0
         self.root.geometry(f"{round(520 * self.ui_scale)}x{round(920 * self.ui_scale)}")
@@ -237,6 +241,41 @@ class VibeStreamerApp:
         self.root.after(500, self.scan_ip)
         self.root.after(100, self.overlay_mgr.show_overlay)  # 시작 시 오버레이 표시
         self.root.after(200, self._refresh_settings_cache)   # 설정 캐시 동기화 시작
+        self._start_auto_update()
+
+    # ──────────────────────────────────────────
+    # 자동 업데이트 (updater.py)
+    # 켤 때·하루 한 번 웹 플래셔 최신 버전 확인 → 받아서 바꿔 놓고, 스트리밍 중이 아닐 때 다시 시작
+    # ──────────────────────────────────────────
+    def _start_auto_update(self) -> None:
+        self.updater = updater.Updater(PROJECT, APP_NAME, VERSION, log=logger.info)
+        self.update_wake = threading.Event()
+        self._restart_requested = False
+
+        def request_restart() -> None:      # 업데이트 스레드 → 메인 스레드가 _poll_update 에서 창을 닫음
+            self._restart_requested = True
+
+        threading.Thread(target=updater.run_loop, daemon=True, kwargs=dict(
+            updater=self.updater, on_restart=request_restart, wake=self.update_wake, log=logger.info,
+            can_restart=lambda: not self.streaming_active)).start()
+        self.root.after(1000, self._poll_update)
+
+    def _check_update(self) -> None:
+        """버튼 "업데이트 확인" — 바로 확인"""
+        self.updater.status = "업데이트 확인 중…"
+        self.update_wake.set()
+
+    def _poll_update(self) -> None:
+        """업데이트 상태 문구를 화면에 반영 (Tk 는 메인 스레드에서만 만짐)"""
+        text = self.updater.status or f"v{VERSION}"
+        if self.updater.pending and self.streaming_active:
+            text += " (스트리밍을 멈추면 다시 시작)"
+        if self.lbl_update.cget("text") != text:
+            self.lbl_update.config(text=text)
+        if self._restart_requested:
+            self.root.after(1500, self.root.destroy)   # 문구를 잠깐 보여 주고 종료 → 새 앱이 열림
+            return
+        self.root.after(1000, self._poll_update)
 
     # ──────────────────────────────────────────
     # 설정값 캐시 동기화 (메인 스레드 전용)
@@ -478,6 +517,15 @@ class VibeStreamerApp:
         self.lbl_stats = tk.Label(self.stats_frame, text="Stopped",
                                   font=("Courier", 14, "bold"), fg="#aaffaa", bg="black")
         self.lbl_stats.pack()
+
+        # ── 앱 버전 · 자동 업데이트 상태 ──
+        update_row = tk.Frame(self.root, bg="#2b2b2b")
+        update_row.pack(side=tk.BOTTOM, fill="x", padx=10, pady=(0, 6))
+        self.lbl_update = tk.Label(update_row, text=f"v{VERSION}", anchor="w",
+                                   font=("Arial", 11), fg="#aaaaaa", bg="#2b2b2b")
+        self.lbl_update.pack(side=tk.LEFT, fill="x", expand=True)
+        CustomButton(update_row, text="업데이트 확인", font=("Arial", 11), command=self._check_update
+                     ).pack(side=tk.RIGHT)
 
         # ── 프리뷰 (512:64 비율 유지) ──
         self.lbl_preview = tk.Label(self.root, bg="black")

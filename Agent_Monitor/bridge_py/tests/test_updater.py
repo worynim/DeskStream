@@ -248,5 +248,80 @@ class TestSpec(unittest.TestCase):
         self.assertTrue(re.search(r'hiddenimports=\[[^\]]*"updater"', spec))
 
 
+class TestRunLoop(unittest.TestCase):
+    class FakeUp:
+        def __init__(self, results):
+            self.results, self.status, self.current, self.relaunched = list(results), "", "1.0.0", False
+
+        def run_once(self):
+            return self.results.pop(0) if self.results else False
+
+        def relaunch(self):
+            self.relaunched = True
+
+    def run_loop(self, up, **kw):
+        import threading
+        done = threading.Event()
+        kw.setdefault("on_restart", done.set)
+        t = threading.Thread(target=updater.run_loop, args=(up,), kwargs={"first": 0, "every": 0.01, "poll": 0.01, **kw},
+                             daemon=True)
+        t.start()
+        return t, done
+
+    def test_restarts_after_install(self):
+        up = self.FakeUp([False, True])
+        t, done = self.run_loop(up)
+        self.assertTrue(done.wait(2))
+        self.assertTrue(up.relaunched)
+
+    def test_waits_until_can_restart(self):
+        import time
+        up, busy = self.FakeUp([True]), [True]
+        t, done = self.run_loop(up, can_restart=lambda: not busy[0])
+        time.sleep(0.1)
+        self.assertFalse(done.is_set())             # 승인 대기·스트리밍 중에는 기다림
+        busy[0] = False
+        self.assertTrue(done.wait(2))
+
+    def test_disabled_skips_auto_but_manual_checks(self):
+        import threading
+        import time
+        up, wake = self.FakeUp([]), threading.Event()
+        calls = []
+        up.run_once = lambda: calls.append(1) or False
+        self.run_loop(up, enabled=lambda: False, wake=wake, every=10)
+        time.sleep(0.05)
+        self.assertEqual(calls, [])
+        wake.set()
+        time.sleep(0.05)
+        self.assertEqual(calls, [1])
+        self.assertIn("최신 버전", up.status)
+
+
+class TestOtherClients(unittest.TestCase):
+    """같은 updater.py 를 쓰는 다른 PC 앱 (Stats_Monitor · Screen_To_OLEDs)"""
+    CLIENTS = {  # 프로젝트: (updater.py 가 있는 폴더, VERSION 을 정하는 소스 파일)
+        "Stats_Monitor": ("Stats_Monitor/client_py", "main.py"),
+        "Screen_To_OLEDs": ("Screen_To_OLEDs", "screen_streamer.py"),
+    }
+
+    def test_updater_copies_identical(self):
+        mine = (HERE.parent / "updater.py").read_text(encoding="utf-8")
+        for folder, _ in self.CLIENTS.values():
+            self.assertEqual((ROOT / folder / "updater.py").read_text(encoding="utf-8"), mine, folder)
+
+    def test_versions_and_names_match(self):
+        clients = {c["project"]: c for c in json.loads((ROOT / "firmware" / "clients.json").read_text())["clients"]}
+        for project, (folder, src) in self.CLIENTS.items():
+            code = (ROOT / folder / src).read_text(encoding="utf-8")
+            spec = next((ROOT / folder).glob("*.spec")).read_text(encoding="utf-8")
+            version = re.findall(r'^VERSION = "([^"]+)"', code, re.M)
+            self.assertEqual(version, re.findall(r'^VERSION = "([^"]+)"', spec, re.M), project)
+            self.assertEqual(version, [clients[project]["version"]], project)
+            self.assertIn(f'PROJECT, APP_NAME = "{project}", "{clients[project]["app"]}"', code)
+            self.assertTrue(re.search(r'hiddenimports=\[[^\]]*"updater"', spec), project)
+            self.assertIn("certifi", (ROOT / folder / "requirements.txt").read_text(encoding="utf-8"), project)
+
+
 if __name__ == "__main__":
     unittest.main()

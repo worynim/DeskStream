@@ -1,3 +1,8 @@
+## [v4.62.0] - 2026-12-05
+### 🔄 Stats Monitor · Screen To OLEDs PC 앱도 자동 업데이트
+- Agent Monitor(0.8.6)와 같은 `updater.py` 를 Stats Monitor PC 클라이언트 2.5.0, Screen To OLEDs PC 클라이언트 2.4.0 에 넣었습니다. 켤 때와 하루에 한 번 웹 플래셔 최신 버전을 확인해 받아서 바꾸고 다시 시작합니다(Screen To OLEDs 는 스트리밍을 멈춘 뒤). 세 복사본이 같은지는 Agent_Monitor 테스트가 확인합니다.
+- `firmware/clients.json`: Stats Monitor 2.4.2 → 2.5.0, Screen To OLEDs 2.3.4 → 2.4.0 (릴리스 `Stats_Monitor-client-v2.5.0`, `Screen_To_OLEDs-client-v2.4.0`).
+
 ## [v4.61.1] - 2026-12-05
 ### 🔄 AI 에이전트 모니터 PC 앱 자동 업데이트 (0.8.6)
 - Agent Monitor PC 앱이 켤 때와 하루에 한 번 웹 플래셔의 `firmware/clients.json` 에서 최신 버전을 확인해, 더 높으면 GitHub Release 실행 파일을 받아 바꾸고 다시 시작합니다. 트레이 메뉴 **업데이트 확인** 추가, 설정 `[update] auto = false` 로 끔. 이력은 `Agent_Monitor/RELEASE_NOTES.md`.

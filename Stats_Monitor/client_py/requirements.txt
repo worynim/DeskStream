@@ -3,4 +3,5 @@ bleak
 pystray
 Pillow
 GPUtil
+certifi   # 자동 업데이트 HTTPS 인증서 (실행 파일에서 시스템 인증서를 못 찾을 수 있음)
 # pyobjc-framework-Quartz # for macOS GPU/Temp (optional)

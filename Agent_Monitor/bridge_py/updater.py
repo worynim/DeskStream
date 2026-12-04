@@ -13,6 +13,8 @@
   4. 지금 프로세스가 끝나기를 기다렸다가 새 앱을 여는 작은 스크립트를 띄우고, 호출한 쪽(트레이)이 종료한다.
   PyInstaller 로 빌드한 실행 파일(sys.frozen)에서만 바꾼다. 소스로 실행 중이면 새 버전이 있다고 알리기만 한다.
   어느 단계든 실패하면 지금 버전을 그대로 쓰고, 다음 확인 때 다시 시도한다.
+  같은 파일을 PC 앱마다 복사해 쓴다 (Agent_Monitor/bridge_py · Stats_Monitor/client_py · Screen_To_OLEDs).
+  고칠 때는 세 곳을 함께 — Agent_Monitor 테스트(test_updater.py)가 세 파일이 같은지 확인한다.
 """
 import hashlib
 import json
@@ -23,6 +25,8 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -30,6 +34,8 @@ from pathlib import Path
 FEED_URL = "https://worynim.github.io/DeskStream/firmware/clients.json"
 REPOSITORY = "worynim/DeskStream"
 TIMEOUT_SEC = 20
+FIRST_CHECK_SEC = 5                  # 앱을 켜고 이만큼 뒤에 첫 확인
+CHECK_EVERY_SEC = 24 * 3600          # 그다음은 하루에 한 번
 STAGING_PREFIX = ".update-"          # macOS: .app 옆에 만드는 임시 폴더 이름 앞부분
 OLD_SUFFIX = ".old"                  # Windows: 바꿔 놓은 옛 .exe 뒤에 붙는 이름
 MIN_SIZE = 1_000_000                 # 이보다 작으면 실행 파일이 아니라고 본다 (오류 페이지 등)
@@ -285,3 +291,38 @@ class Updater:
     def relaunch(self):
         target, cleanup = self.pending
         relaunch_after_exit(target, cleanup=cleanup)
+
+
+def run_loop(updater: Updater, on_restart, can_restart=lambda: True, refresh=lambda: None,
+             enabled=lambda: True, wake: threading.Event = None, log=print,
+             first: float = FIRST_CHECK_SEC, every: float = CHECK_EVERY_SEC, poll: float = 2):
+    """자동 업데이트 스레드 본체. 새 버전을 설치하면 can_restart() 가 참이 될 때까지 기다렸다가
+    새 앱을 띄우는 스크립트를 걸고 on_restart()(앱 종료)를 부른다.
+    wake 를 set 하면 바로 확인한다 (메뉴의 "업데이트 확인" — enabled() 가 거짓이어도 확인).
+    refresh() 는 상태 문구가 바뀔 수 있을 때마다 부른다 (메뉴·화면 갱신)."""
+    wake = wake or threading.Event()
+    wake.wait(first)
+    while True:
+        manual = wake.is_set()
+        wake.clear()
+        try:
+            want = manual or enabled()
+        except Exception:
+            want = True
+        if want and updater.run_once():
+            refresh()
+            while not can_restart():
+                time.sleep(poll)
+            try:
+                updater.relaunch()
+            except Exception as e:
+                updater.status = f"다시 시작 실패: {e} — 앱을 직접 다시 여세요"[:80]
+                log(f"[update] {updater.status}")
+                refresh()
+                return
+            on_restart()
+            return
+        if manual and not updater.status:
+            updater.status = f"최신 버전입니다 (v{updater.current})"
+        refresh()
+        wake.wait(every)

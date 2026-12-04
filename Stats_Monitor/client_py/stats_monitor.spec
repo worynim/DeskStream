@@ -9,12 +9,12 @@ Stats_Monitor PC 클라이언트 PyInstaller 빌드 스펙
 import sys
 
 APP_NAME = "StatsMonitor"
-VERSION = "2.4.2"  # 클라이언트 버전 — 트레이 툴팁(main.py)의 버전과 맞출 것
+VERSION = "2.5.0"  # 클라이언트 버전 — main.py 의 VERSION 과 같아야 한다 (CI 가 이 줄을 sed 로 읽음)
 
 a = Analysis(
     ["main.py"],
     pathex=[SPECPATH],
-    hiddenimports=["bleak"],
+    hiddenimports=["bleak", "updater"],
     excludes=["tkinter", "numpy"],
     noarchive=False,
 )

@@ -60,15 +60,16 @@ pyinstaller stats_monitor.spec --noconfirm
 - **Windows (x64)**: `dist/StatsMonitor.exe` — 콘솔 창 없는 단일 실행 파일.
 - 서명하지 않은 앱이라 macOS에서는 처음 한 번 **시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기"** 가 필요합니다.
 - 터미널에서 `.app` 안의 실행 파일을 직접 띄우면 블루투스 권한 주체가 터미널로 잡혀 크래시할 수 있습니다. 반드시 Finder 더블클릭이나 `open` 으로 실행하세요.
+- **자동 업데이트** (PC 클라이언트 2.5.0부터): 켤 때와 하루에 한 번 웹 플래셔에 올라온 최신 버전을 확인해, 더 높으면 GitHub Release 에서 받아 앱을 바꾸고 저절로 다시 시작합니다. 트레이 메뉴 **업데이트 확인** 으로 바로 확인할 수 있고, 진행·결과는 메뉴 한 줄에 보입니다. 받은 파일은 GitHub 가 알려 주는 SHA-256 과 대조하고, 실패하면 지금 버전을 그대로 씁니다. 앱이 든 폴더(예: `/Applications`)에 쓸 수 있어야 하며, 2.4.2 이하는 한 번 직접 받아야 합니다. 바꾼 뒤 macOS 가 블루투스 권한을 다시 물을 수 있습니다.
 
 ### 4. 배포 (GitHub Release)
 `stats_monitor.spec` 의 `VERSION` 과 같은 버전으로 태그를 푸시하면 [Build PC clients](../.github/workflows/build-clients.yml) 워크플로가 macOS·Windows 실행 파일을 빌드해 Release 에 올립니다.
 ```bash
-git tag Stats_Monitor-client-v2.4.2
-git push origin Stats_Monitor-client-v2.4.2
+git tag Stats_Monitor-client-v2.5.0
+git push origin Stats_Monitor-client-v2.5.0
 ```
 - 산출물: `StatsMonitor-<버전>-macos-arm64.zip`, `StatsMonitor-<버전>-windows-x64.exe`
-- 버전을 올릴 때는 spec 의 `VERSION` 과 `main.py` 트레이 툴팁의 버전을 함께 바꿉니다.
+- 버전을 올릴 때는 spec 의 `VERSION` 과 `main.py` 의 `VERSION` 을 함께 바꿉니다 (Agent_Monitor 테스트가 확인).
 - Release 가 올라간 뒤 [`firmware/clients.json`](../firmware/clients.json) 의 `version` 을 같은 값으로 바꿔 `main` 에 push 하면 웹 플래셔의 다운로드 버튼이 새 버전을 가리킵니다. (`node tools/collect-firmware.mjs --check` 로 spec 과 일치하는지 확인)
 
 ## 📋 사용 방법

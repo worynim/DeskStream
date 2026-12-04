@@ -60,15 +60,16 @@ pyinstaller stats_monitor.spec --noconfirm
 - **Windows (x64)**: `dist/StatsMonitor.exe` — a single executable with no console window.
 - The app is unsigned, so on macOS it needs **System Settings → Privacy & Security → "Open Anyway"** once the first time.
 - If you launch the executable inside the `.app` directly from a terminal, the Terminal becomes the owner of the Bluetooth permission and it may crash. Always launch it with a Finder double-click or `open`.
+- **Auto update** (PC client 2.5.0+): at launch and once a day the app checks the latest version on the web flasher; if newer, it downloads it from the GitHub Release, replaces the app and restarts itself. The tray menu item **업데이트 확인** (check for updates) checks right away; progress and result appear as a menu line. The download is checked against the SHA-256 GitHub reports; on failure the current version keeps running. The folder holding the app (e.g. `/Applications`) must be writable, and 2.4.2 or earlier must be updated by hand once. macOS may ask for the Bluetooth permission again after the swap.
 
 ### 4. Release (GitHub Release)
 Pushing a tag with the same version as `VERSION` in `stats_monitor.spec` makes the [Build PC clients](../.github/workflows/build-clients.yml) workflow build the macOS and Windows executables and upload them to a Release.
 ```bash
-git tag Stats_Monitor-client-v2.4.2
-git push origin Stats_Monitor-client-v2.4.2
+git tag Stats_Monitor-client-v2.5.0
+git push origin Stats_Monitor-client-v2.5.0
 ```
 - Outputs: `StatsMonitor-<version>-macos-arm64.zip`, `StatsMonitor-<version>-windows-x64.exe`
-- When bumping the version, change both `VERSION` in the spec and the version in the `main.py` tray tooltip.
+- When bumping the version, change both `VERSION` in the spec and `VERSION` in `main.py` (checked by the Agent_Monitor tests).
 - After the Release is up, change `version` in [`firmware/clients.json`](../firmware/clients.json) to the same value and push to `main`, and the web flasher's download button points to the new version. (Check that it matches the spec with `node tools/collect-firmware.mjs --check`)
 
 ## 📋 Usage
