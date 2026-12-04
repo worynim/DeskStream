@@ -1,6 +1,6 @@
 [English](GUIDE.md) | **한국어**
 
-# Agent_Monitor 상세 가이드 - v0.8.5
+# Agent_Monitor 상세 가이드 - v0.8.6
 
 [README](README.ko.md)의 자세한 설명입니다.
 
@@ -109,7 +109,11 @@ arduino-cli compile --fqbn "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,C
 
 **실행 파일로 (Python 불필요)** — [웹 플래셔](https://worynim.github.io/DeskStream/)에서 Agent Monitor 를 고르면 macOS(Apple Silicon)·Windows(x64) 앱을 받을 수 있습니다 (GitHub Release `Agent_Monitor-client-v<버전>`).
 - 더블클릭하면 트레이 모드(BLE)로 실행됩니다. 트레이 메뉴의 **Claude Code 훅 설치 / 제거** 로 3단계의 `install-hooks`·`uninstall-hooks` 와 같은 일을 합니다 (결과는 메뉴 한 줄에 표시).
-- 트레이 메뉴 맨 위 줄에 실행 중인 데몬 버전이 보입니다 (예: `Agent Monitor v0.8.5`). 터미널에서는 `python3 agent_bridge.py --version`.
+- 트레이 메뉴 맨 위 줄에 실행 중인 데몬 버전이 보입니다 (예: `Agent Monitor v0.8.6`). 터미널에서는 `python3 agent_bridge.py --version`.
+- **자동 업데이트** (0.8.6부터): 앱을 켤 때와 하루에 한 번 웹 플래셔에 올라온 최신 버전을 확인해, 더 높으면 GitHub Release 에서 받아 앱을 바꾸고 저절로 다시 시작합니다. 트레이 메뉴 **업데이트 확인** 으로 바로 확인할 수도 있습니다 (진행·결과는 메뉴 한 줄).
+  - 장치 승인 대기 중이면 끝날 때까지 기다렸다가 다시 시작합니다. 받은 파일은 GitHub 가 알려 주는 SHA-256 과 대조합니다. 받기·바꾸기에 실패하면 지금 버전을 그대로 쓰고 다음에 다시 시도합니다.
+  - 끄려면 설정 파일에 `[update]` `auto = false` (메뉴의 업데이트 확인은 그래도 동작). 앱이 든 폴더(예: `/Applications`)에 쓸 수 있어야 합니다.
+  - 0.8.5 이하에는 이 기능이 없어 0.8.6 은 한 번 직접 받아 바꿔야 합니다. 소스(`python3 agent_bridge.py`)로 실행 중이면 새 버전이 있다고 메뉴에 알리기만 합니다.
 - 서명하지 않은 앱이라 처음 실행 때 macOS 는 **시스템 설정 → 개인정보 보호 및 보안 → "그래도 열기"**, Windows 는 SmartScreen 의 **추가 정보 → 실행** 이 필요합니다.
 - macOS 에서 Bluetooth·손쉬운 사용(`keys` 명령) 권한은 **AgentMonitor 앱**에 허용합니다. 서명이 없어 앱을 새 버전으로 바꾸면 권한을 다시 허용해야 할 수 있습니다.
 - 처음 한 번 USB 로 서명 키를 등록하려면 USB 모드로 실행합니다 (트레이 메뉴 "종료"로 끝냄):

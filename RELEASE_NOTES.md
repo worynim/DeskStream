@@ -1,3 +1,8 @@
+## [v4.61.1] - 2026-12-05
+### 🔄 AI 에이전트 모니터 PC 앱 자동 업데이트 (0.8.6)
+- Agent Monitor PC 앱이 켤 때와 하루에 한 번 웹 플래셔의 `firmware/clients.json` 에서 최신 버전을 확인해, 더 높으면 GitHub Release 실행 파일을 받아 바꾸고 다시 시작합니다. 트레이 메뉴 **업데이트 확인** 추가, 설정 `[update] auto = false` 로 끔. 이력은 `Agent_Monitor/RELEASE_NOTES.md`.
+- `firmware/clients.json` 의 Agent Monitor 버전 0.8.4 → 0.8.6 (릴리스 `Agent_Monitor-client-v0.8.6`, 0.8.5 태그는 이미 빌드됨).
+
 ## [v4.61.0] - 2026-12-05
 ### ✨ 수평계 0.1.0 — 새 프로젝트, 웹 플래셔·런처 19번 등록
 - MPU-6050(화면 1·2와 같은 HW I2C, 0x68)으로 기울기를 재는 디지털 수평계 `Tilt_Level`을 추가했습니다. 세우면 화면 4개(+틈 24px×3 = 584px)를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포(화면 2)와 X·Y 각도(화면 3)로 자세를 저절로 바꿉니다. 0.1° 단위 표시, 큰 숫자 보기.

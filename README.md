@@ -36,7 +36,7 @@ Click a name to open that project's README.
 | | **PC companions** | |
 | 9 | [Stats_Monitor](./Stats_Monitor/) (v1.6.1) | PC/Mac CPU, GPU, RAM and temperature monitor |
 | 10 | [Screen_To_OLEDs](./Screen_To_OLEDs/) (v2.3.1) | Streams part of the Mac screen to 512x64 in real time |
-| 11 | [Agent_Monitor](./Agent_Monitor/) (v0.8.5) | Claude Code session status and permission approval |
+| 11 | [Agent_Monitor](./Agent_Monitor/) (v0.8.6) | Claude Code session status and permission approval |
 | | **Bluetooth input** | |
 | 12 | [DS_DECK](./DS_DECK/) (v1.6.1) | Four-button BLE macro pad |
 | 13 | [Page_Turner](./Page_Turner/) (v1.1.0) | BLE page turner for web novels, webtoons, Shorts and slides |

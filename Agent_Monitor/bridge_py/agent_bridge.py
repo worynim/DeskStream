@@ -459,7 +459,7 @@ def main():
         except ImportError as e:
             log(f"트레이를 열 수 없어 아이콘 없이 실행합니다 ({e.name} 미설치 — pip install -r requirements.txt)")
             return cmd_run(args)
-        tray.main(args, start_daemon)
+        tray.main(args, start_daemon, log)
     elif args.cmd == "settings":
         print(json.dumps({"hooks": hooks_config.build_hooks(args.http_port),
                           "statusLine": hooks_config.build_statusline(args.http_port)}, indent=2))

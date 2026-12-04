@@ -722,7 +722,7 @@ class TestMainDefault(unittest.TestCase):
         agent_bridge.cmd_run = lambda a: seen.setdefault("run", a.transport)
         if tray_available:
             fake = types.ModuleType("tray")
-            fake.main = lambda a, _start: seen.setdefault("tray", a.transport)
+            fake.main = lambda a, _start, _log=None: seen.setdefault("tray", a.transport)
             sys.modules["tray"] = fake
         else:
             sys.modules["tray"] = None          # import 하면 ImportError

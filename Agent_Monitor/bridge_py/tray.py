@@ -5,7 +5,10 @@
 @details pystray + Pillow (Stats_Monitor 클라이언트와 같은 방식). 데몬(훅 서버·장치 연결)은 백그라운드 스레드,
          아이콘은 메인 스레드(macOS 요구사항)에서 돈다.
          아이콘 색: 회색 = 장치 없음 · 초록 = USB · 파랑 = BLE · 주황 = 승인 대기 중 · 빨강 = 시작 실패(포트 사용 중)
-         메뉴: 앱 버전 · 상태(연결·세션 수·승인 대기·장치 키 없음 안내) · 부저 소리(켜기/끄기 — 설정 파일 [device] mute) · 설정 파일 열기 · Claude Code 훅 설치/제거(결과는 메뉴 한 줄) · 종료
+         메뉴: 앱 버전 · 상태(연결·세션 수·승인 대기·장치 키 없음 안내) · 부저 소리(켜기/끄기 — 설정 파일 [device] mute) · 설정 파일 열기 · Claude Code 훅 설치/제거(결과는 메뉴 한 줄)
+               · 업데이트 확인(진행·결과는 메뉴 한 줄) · 종료
+         자동 업데이트: 시작 직후와 하루에 한 번 웹 플래셔의 최신 버전을 확인해, 더 높으면 받아서 바꾸고 다시 시작한다
+                        (updater.py · 설정 파일 [update] auto = false 로 끔). 승인 대기 중이면 끝날 때까지 기다렸다가 다시 시작.
 """
 import os
 import subprocess
@@ -18,11 +21,15 @@ from PIL import Image, ImageDraw
 
 import commands
 import hooks_config
+from updater import Updater
 from version import VERSION
 
 COLORS = {None: (140, 140, 140), "usb": (40, 170, 80), "ble": (40, 110, 220), "approve": (240, 140, 20),
           "error": (220, 50, 50)}
 REFRESH_SEC = 2
+PROJECT, APP_NAME = "Agent_Monitor", "AgentMonitor"   # clients.json 의 project · app (agent_monitor.spec APP_NAME)
+UPDATE_FIRST_SEC = 5               # 시작하고 이만큼 뒤에 첫 확인 (트레이가 뜬 다음)
+UPDATE_EVERY_SEC = 24 * 3600       # 그다음은 하루에 한 번
 
 
 def make_icon(color) -> Image.Image:
@@ -101,6 +108,38 @@ def toggle_buzzer(path) -> str:
         return f"부저 설정 실패: {e}"
 
 
+def auto_update_on(path) -> bool:
+    """설정 파일 [update] auto (기본 켜짐). 설정 오류면 켜진 것으로 본다 — 고친 버전으로 바뀔 수 있게."""
+    try:
+        return commands.load_config(path).auto_update
+    except Exception:                      # ConfigError · 읽기 실패 — 업데이트 스레드는 죽지 않게
+        return True
+
+
+def update_loop(updater, icon, bridge, config_path, wake: threading.Event, log=print):
+    """자동 업데이트 스레드. 새 버전을 설치하면 승인 대기가 끝나길 기다렸다가 새 앱을 띄우고 트레이를 끝낸다."""
+    wake.wait(UPDATE_FIRST_SEC)
+    while True:
+        manual = wake.is_set()
+        wake.clear()
+        if (manual or auto_update_on(config_path)) and updater.run_once():
+            while bridge.approvals.items:          # 붙잡고 있는 권한 요청을 끊지 않게
+                time.sleep(REFRESH_SEC)
+            try:
+                updater.relaunch()
+            except Exception as e:
+                updater.status = f"다시 시작 실패: {e} — 앱을 직접 다시 여세요"[:80]
+                log(f"[update] {updater.status}")
+                icon.update_menu()
+                return
+            icon.stop()
+            return
+        if manual and not updater.status:
+            updater.status = f"최신 버전입니다 (v{VERSION})"
+        icon.update_menu()
+        wake.wait(UPDATE_EVERY_SEC)
+
+
 def show_error(message: str):
     """데몬을 시작하지 못했을 때 이유를 메뉴에 보여 주고 종료만 할 수 있는 아이콘 (조용히 꺼지지 않게)"""
     icon = pystray.Icon("agent_monitor", make_icon(COLORS["error"]), f"Agent Monitor — {message}", menu=pystray.Menu(
@@ -111,7 +150,7 @@ def show_error(message: str):
     icon.run()
 
 
-def main(args, start_daemon):
+def main(args, start_daemon, log=print):
     try:
         bridge, server = start_daemon(args)
     except OSError:                        # 훅 포트가 이미 사용 중 — 다른 Agent Monitor(소스 데몬 포함)가 실행 중
@@ -130,6 +169,14 @@ def main(args, start_daemon):
             result["text"] = msg
         icon.update_menu()
 
+    updater = Updater(PROJECT, APP_NAME, VERSION, log=log)
+    update_wake = threading.Event()
+
+    def check_update():
+        updater.status = "업데이트 확인 중…"
+        icon.update_menu()
+        update_wake.set()
+
     def state_color():
         return COLORS["approve"] if bridge.approvals.items else COLORS[bridge.link.kind]
 
@@ -144,6 +191,9 @@ def main(args, start_daemon):
         pystray.MenuItem("Claude Code 훅 제거", lambda: run_hooks(False)),
         pystray.MenuItem(lambda _item: result["text"], None, enabled=False,
                          visible=lambda _item: bool(result["text"])),
+        pystray.MenuItem("업데이트 확인", check_update),
+        pystray.MenuItem(lambda _item: updater.status, None, enabled=False,
+                         visible=lambda _item: bool(updater.status)),
         pystray.MenuItem("종료", lambda: icon.stop()),
     ))
 
@@ -159,5 +209,7 @@ def main(args, start_daemon):
             time.sleep(REFRESH_SEC)
 
     threading.Thread(target=refresh, daemon=True).start()
+    threading.Thread(target=update_loop, args=(updater, icon, bridge, args.config, update_wake, log),
+                     daemon=True).start()
     icon.run()
     server.shutdown()

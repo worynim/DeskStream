@@ -55,6 +55,7 @@ class Config:
     mute: bool = False       # [device] mute — 장치 알림음·버튼음 모두 끔
     brightness: int = 100    # [device] brightness — OLED 밝기 % (1~100, 낮출수록 번인 감소)
     usage_poll: bool = False # [usage] poll — 데몬이 Claude 사용량을 직접 조회 (usage_poll.py)
+    auto_update: bool = True # [update] auto — 웹 플래셔에 새 버전이 올라오면 받아서 바꾸고 다시 시작 (updater.py)
 
 
 def parse_config(data: dict) -> Config:
@@ -100,7 +101,13 @@ def parse_config(data: dict) -> Config:
     usage_poll = usage.get("poll", False)
     if not isinstance(usage_poll, bool):
         raise ConfigError("usage.poll 은 true / false")
-    return Config(commands, mute, brightness, usage_poll)
+    update = data.get("update", {})
+    if not isinstance(update, dict):
+        raise ConfigError("[update] 는 표(table)여야 합니다")
+    auto_update = update.get("auto", True)
+    if not isinstance(auto_update, bool):
+        raise ConfigError("update.auto 는 true / false")
+    return Config(commands, mute, brightness, usage_poll, auto_update)
 
 
 def ensure_config(path: Path = CONFIG_PATH):
