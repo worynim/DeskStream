@@ -272,15 +272,15 @@
       "id": "Morse_Trainer",
       "name": "20 모스 부호 연습기",
       "nameEn": "20 Morse Trainer",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "chip": "esp32c3",
       "board": "deskstream_c3",
       "layout": "ds4m-v1",
       "url": "https://worynim.github.io/DeskStream/firmware/Morse_Trainer/Morse_Trainer.ino.bin",
-      "size": 456576,
-      "sha256": "b8469dcdbdb9199c1e367dad3059dd27e7c6d77394f4c6b096be71713e106b44",
-      "desc": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
-      "descEn": "Press one screen like a telegraph key to send Morse code: a sidetone sounds and your keying is decoded into letters. Speed adapts to you (AUTO), and practice mode quizzes letters in Koch order and raises the level automatically when you do well"
+      "size": 463920,
+      "sha256": "c001b5e534b0b31c84bba12ec5a8bad7e0635dded13eac1ae02d0fbbd33e5443",
+      "desc": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를, 단어 모드는 난이도 5단계 단어를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
+      "descEn": "Press one screen like a telegraph key to send Morse code: a sidetone sounds and your keying is decoded into letters. Speed adapts to you (AUTO); practice mode quizzes letters in Koch order, words mode quizzes words at five difficulty levels, and both raise the level automatically when you do well"
     },
     {
       "id": "OLED_Wide_test",

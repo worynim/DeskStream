@@ -1,7 +1,7 @@
 // worynim@gmail.com
 /**
  * @file config.h
- * @brief Morse_Trainer 전용 상수 (키 타이밍·속도 범위·소리·연습)
+ * @brief Morse_Trainer 전용 상수 (키 타이밍·속도 범위·소리·연습·단어 맞추기)
  * @details Arduino에 의존하지 않는다 — 호스트 테스트(test/)도 같은 값을 쓴다.
  *          보드 공통 값(핀·화면 수)은 DeskStreamCore의 ds_board.h에 있다.
  *          시간은 모두 ms. 모스 한 "단위"(점 길이) = 1200 / WPM ms.
@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 
-#define MORSE_TRAINER_VERSION "0.2.1"
+#define MORSE_TRAINER_VERSION "0.3.0"
 
 namespace mt {
 
@@ -56,6 +56,13 @@ constexpr uint32_t kNextDelayMs = 700;  ///< 맞힌 뒤 다음 문제까지
 constexpr uint8_t kLevelWindow = 20;    ///< 레벨 자동 올리기: 지금 레벨의 최근 답 수 (32 이하)
 constexpr uint8_t kLevelUpPct = 90;     ///< 그중 이만큼(%) 맞히면 레벨 +1
 constexpr uint32_t kLevelUpShowMs = 1500;   ///< "LEVEL UP!" 표시 시간
+
+// ── 단어 맞추기 ────────────────────────────────────────────────
+constexpr uint8_t kWordLevels = 5;      ///< 단어 난이도 1~5 (word_list.h)
+constexpr uint8_t kDefaultWordLevel = 1;
+constexpr uint8_t kWordWindow = 10;     ///< 레벨 자동 올리기: 지금 레벨의 최근 단어 수 (32 이하)
+constexpr uint8_t kWordUpPct = 80;      ///< 그중 이만큼(%) 실수 없이 맞히면 레벨 +1
+constexpr uint32_t kWordNextDelayMs = 800;   ///< 단어를 다 친 뒤 다음 단어까지
 
 // ── 화면 ───────────────────────────────────────────────────────
 constexpr int kTextCols = 14;           ///< 9x15 글꼴 한 줄 글자 수

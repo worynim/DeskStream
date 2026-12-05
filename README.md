@@ -47,7 +47,7 @@ Click a name to open that project's README.
 | 17 | [Desk_Runner](./Desk_Runner/) (v0.5.0) | One-button runner game: jump with screen 4, collect nuts and stars, chiptune music; keeps getting harder with levels |
 | 18 | [Tilt_Fluid](./Tilt_Fluid/) (v0.1.0) | Particle fluid in one long tank across the four screens, tilted with an MPU-6050: water (FLIP), sand, honey |
 | 19 | [Tilt_Level](./Tilt_Level/) (v0.2.0) | MPU-6050 spirit level: a bar vial across the four screens when standing, a round bubble when lying flat, calibration by measuring twice turned 180°, steady bubble from the chip's DMP |
-| 20 | [Morse_Trainer](./Morse_Trainer/) (v0.2.1) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order practice with automatic level-up |
+| 20 | [Morse_Trainer](./Morse_Trainer/) (v0.3.0) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order letter practice and a five-level word mode, automatic level-up |
 | 21 | [OLED_Wide_test](./OLED_Wide_test/) (v1.3.1) | Demo that drives the four screens as one 512x64 screen |
 
 ## 🚀 Getting Started

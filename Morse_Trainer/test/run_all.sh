@@ -14,6 +14,7 @@ TESTS=(
   "test_keyer|keyer.cpp morse_code.cpp"
   "test_practice|practice.cpp"
   "test_text_log|text_log.cpp"
+  "test_words|word_list.cpp word_practice.cpp morse_code.cpp"
 )
 
 fail=0

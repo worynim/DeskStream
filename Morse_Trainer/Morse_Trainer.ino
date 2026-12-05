@@ -8,14 +8,18 @@
  *            화면 1·2 = 모드에 따라 풀이 글 / 문제·점수 / 설정 목록
  *          화면 1~3 아래 띠에 그 화면(=버튼)의 역할을 적는다. 누르고 있으면 띠가 비워진다.
  *
- *          모드 (화면 1 짧게 = 다음 모드. 길게 눌러도 아무 일 없음):
+ *          모드 (화면 1 짧게 = 다음 모드 FREE → PRACTICE → WORDS → SETUP. 길게 눌러도 아무 일 없음):
  *            FREE     자유 치기. 화면 2 = 한 글자 지우기(길게 = 모두), 화면 3 = 친 글 다시 듣기.
  *                     점 8개 이상(정정 부호)도 한 글자 지우기.
  *            PRACTICE Koch 순서 레벨만큼의 글자를 문제로 낸다. 맞히면 다음, 틀리면 정답 부호를 보여 주고 다시.
  *                     자주 틀린 글자가 더 자주 나온다. 화면 2 = 건너뛰기, 화면 3 = 문제 소리 듣기.
  *                     AUTO LV가 켜져 있으면 최근 20개 중 90% 이상 맞힐 때 레벨 +1, 새 글자를 바로 낸다.
+ *            WORDS    단어를 문제로 낸다. 글자를 맞게 치면 다음 글자, 틀리면 그 단어는 틀림으로 남기고 같은 글자를 다시.
+ *                     마지막 글자까지 치면 다음 단어. 화면 2 = 건너뛰기, 화면 3 = 단어 소리 듣기.
+ *                     난이도 WORD LV 1~5 (2~3글자 / 4글자 / 5글자 / 6~7글자 / 무전 약어). AUTO LV가 켜져 있으면
+ *                     최근 10단어 중 8개 이상 실수 없이 맞힐 때 레벨 +1.
  *            SETUP    키 = 다음 항목, 화면 2 = −, 화면 3 = + (누르고 있으면 반복).
- *                     SPEED(AUTO/5~40 WPM) · TONE · SOUND · LEVEL · AUTO LV · HINT · HAND
+ *                     SPEED(AUTO/5~40 WPM) · TONE · SOUND · LEVEL · AUTO LV · WORD LV · HINT · HAND
  *
  *          런처 진입은 USB를 뺐다가 BTN1을 누른 채 연결하거나 리셋하고, BTN1을 2초 더 누르고 있기뿐이다 (앱 안에서는 가지 않는다).
  *
@@ -36,12 +40,14 @@
 #include "morse_code.h"
 #include "practice.h"
 #include "text_log.h"
+#include "word_list.h"
+#include "word_practice.h"
 
 using namespace mt;
 
 // Arduino 자동 프로토타입보다 앞에 둔다
-enum class Mode : uint8_t { Free = 0, Practice = 1, Setup = 2 };
-enum Item : uint8_t { ItSpeed, ItTone, ItSound, ItLevel, ItAutoLevel, ItHint, ItHand, ItCount };
+enum class Mode : uint8_t { Free = 0, Practice = 1, Setup = 2, Words = 3 };   ///< 저장값 호환: 번호는 바꾸지 않는다
+enum Item : uint8_t { ItSpeed, ItTone, ItSound, ItLevel, ItAutoLevel, ItWordLevel, ItHint, ItHand, ItCount };
 
 // ---------------------------------------------------------------- 하드웨어
 static ds::DisplayCore display;
@@ -51,26 +57,28 @@ static ds::ConfigStore store;
 
 // ---------------------------------------------------------------- 설정 (NVS "morse")
 struct Settings {
-    uint8_t mode = (uint8_t)Mode::Free;   ///< 마지막 모드 (FREE/PRACTICE)
+    uint8_t mode = (uint8_t)Mode::Free;   ///< 마지막 모드 (FREE/PRACTICE/WORDS)
     uint8_t wpm = 0;                      ///< 0 = AUTO, 그 밖 = 고정 WPM
     uint8_t dotMs = 1200 / kDefaultWpm;   ///< AUTO가 마지막으로 배운 점 길이
     uint8_t tone = kDefaultTone;          ///< × 10 Hz
     bool sound = true;
     uint8_t level = kDefaultLevel;
-    bool autoLevel = true;                ///< 최근 답이 좋으면 레벨 +1
+    bool autoLevel = true;                ///< 최근 답이 좋으면 레벨 +1 (연습·단어 공통)
+    uint8_t wordLevel = kDefaultWordLevel;   ///< 단어 맞추기 난이도 1~5
     bool hint = true;
     bool leftHand = false;
 };
 static Settings cfg;
 
 static const ds::ConfigField kFields[] = {
-    DS_CFG_U8(Settings, mode, "mode", "mode", 0, 1, nullptr),
+    DS_CFG_U8(Settings, mode, "mode", "mode", 0, 3, nullptr),
     DS_CFG_U8(Settings, wpm, "wpm", "wpm", 0, kMaxWpm, nullptr),
     DS_CFG_U8(Settings, dotMs, "dot", "dot", kMinDotMs, kMaxDotMs, nullptr),
     DS_CFG_U8(Settings, tone, "tone", "tone", kMinTone, kMaxTone, nullptr),
     DS_CFG_BOOL(Settings, sound, "sound", "sound", nullptr),
     DS_CFG_U8(Settings, level, "level", "level", kMinLevel, kMaxLevel, nullptr),
     DS_CFG_BOOL(Settings, autoLevel, "autolv", "autolv", nullptr),
+    DS_CFG_U8(Settings, wordLevel, "wordlv", "wordlv", 1, kWordLevels, nullptr),
     DS_CFG_BOOL(Settings, hint, "hint", "hint", nullptr),
     DS_CFG_BOOL(Settings, leftHand, "lefthand", "lefthand", nullptr),
 };
@@ -89,6 +97,7 @@ static uint8_t textSecond() { return cfg.leftHand ? pos(3) : pos(2); }
 static Mode mode = Mode::Free;
 static Keyer keyer;
 static Practice practice;
+static WordPractice words;
 static TextLog textLog;
 static uint8_t setupItem = ItSpeed;
 
@@ -221,6 +230,7 @@ static void setMode(Mode m) {
     nextTargetAt = 0;
     levelUpUntil = 0;
     if (m == Mode::Practice) practice.setLevel(cfg.level);
+    if (m == Mode::Words) words.setLevel(cfg.wordLevel);
     if (m != Mode::Setup && cfg.mode != (uint8_t)m) {
         cfg.mode = (uint8_t)m;
         store.setDirty();
@@ -230,10 +240,20 @@ static void setMode(Mode m) {
 }
 
 static Mode nextMode(Mode m) {
-    return m == Mode::Free ? Mode::Practice : (m == Mode::Practice ? Mode::Setup : Mode::Free);
+    switch (m) {
+        case Mode::Free: return Mode::Practice;
+        case Mode::Practice: return Mode::Words;
+        case Mode::Words: return Mode::Setup;
+        default: return Mode::Free;
+    }
 }
 static const char* modeName(Mode m) {
-    return m == Mode::Free ? "FREE" : (m == Mode::Practice ? "PRACTICE" : "SETUP");
+    switch (m) {
+        case Mode::Free: return "FREE";
+        case Mode::Practice: return "PRACTICE";
+        case Mode::Words: return "WORDS";
+        default: return "SETUP";
+    }
 }
 
 // ---------------------------------------------------------------- 그리기 도우미
@@ -340,7 +360,7 @@ static void drawCurrent(uint32_t now, const char* bandLabel) {
             s.drawFrame((128 - w) / 2 - 4, 21, w + 8, 23);
         }
     }
-    if (mode == Mode::Practice && fbShow && !live) {
+    if ((mode == Mode::Practice || mode == Mode::Words) && fbShow && !live) {
         s.setFont(u8g2_font_helvB18_tr);
         s.drawStr(2, 41, fbOk ? "O" : "X");
     }
@@ -403,7 +423,7 @@ static void renderPractice(uint32_t now) {
         s.setFont(u8g2_font_logisoso42_tr);
         char buf[2] = {t, 0};
         drawCentered(s, 52, buf);
-        drawBand(pos(3), "> SETUP");
+        drawBand(pos(3), "> WORDS");
     }
     {   // 점수 (P2)
         U8G2& s = display.screen(pos(2));
@@ -439,8 +459,81 @@ static void renderPractice(uint32_t now) {
     drawKeyScreen("KEY");
 }
 
+/** 단어 화면 (P3): 친 글자는 반전, 다음 칠 글자는 밑줄. 틀리면 그 자리 아래 X와 정답 부호 */
+static void drawWord(U8G2& s) {
+    const char* w = words.current();
+    const int n = (int)strlen(w), done = words.done();
+    s.setFont(u8g2_font_helvB18_tr);
+    const uint8_t* font = s.getStrWidth(w) + 2 * n > 126 ? u8g2_font_helvB14_tr : u8g2_font_helvB18_tr;
+    s.setFont(font);
+    int width = 0;
+    for (int i = 0; i < n; i++) {
+        const char c[2] = {w[i], 0};
+        width += s.getStrWidth(c) + 2;
+    }
+    int x = (128 - width) / 2;
+    const char want = words.expected();
+    const bool showCode = want && (cfg.hint || (fbShow && !fbOk));
+    for (int i = 0; i < n; i++) {
+        const char c[2] = {w[i], 0};
+        const int cw = s.getStrWidth(c) + 2;
+        if (i < done) {   // 친 글자
+            s.drawBox(x, 17, cw, 25);
+            s.setDrawColor(0);
+            s.drawStr(x + 1, 38, c);
+            s.setDrawColor(1);
+        } else {
+            s.drawStr(x + 1, 38, c);
+        }
+        if (i == done && want) {
+            s.drawBox(x, 43, cw, 2);
+            if (fbShow && !fbOk) {
+                s.setFont(u8g2_font_6x10_tr);
+                s.drawStr(x + (cw - 6) / 2, 53, "X");
+                s.setFont(font);
+            }
+        }
+        x += cw;
+    }
+    if (showCode) drawElements(s, 64, 7, morseEncode(want));
+}
+
+static void renderWords(uint32_t now) {
+    {   // 문제 단어 (P3)
+        U8G2& s = display.screen(pos(3));
+        drawWord(s);
+        drawBand(pos(3), "> SETUP");
+    }
+    {   // 점수 (P2)
+        U8G2& s = display.screen(pos(2));
+        char buf[32];
+        s.setFont(u8g2_font_7x13B_tr);
+        if (levelUpUntil) {
+            snprintf(buf, sizeof(buf), "LEVEL UP! LV %u", words.level());
+            s.drawBox(0, 0, 128, 15);
+            s.setDrawColor(0);
+            drawCentered(s, 12, buf);
+            s.setDrawColor(1);
+        } else {
+            snprintf(buf, sizeof(buf), "%u/%u  %u%%", words.hits(), words.tries(), words.accuracy());
+            s.drawStr(0, 12, buf);
+        }
+        s.setFont(u8g2_font_6x10_tr);
+        snprintf(buf, sizeof(buf), "STREAK %u  BEST %u", words.streak(), words.best());
+        s.drawStr(0, 27, buf);
+        snprintf(buf, sizeof(buf), "LV %u  LAST%u %u/%u", words.level(), kWordWindow, words.recentHits(),
+                 words.recentCount());
+        s.drawStr(0, 40, buf);
+        s.setFont(u8g2_font_5x8_tr);
+        s.drawStr(0, 51, wordLevelName(words.level()));
+        drawBand(pos(2), "SKIP");
+    }
+    drawCurrent(now, "PLAY WORD");
+    drawKeyScreen("KEY");
+}
+
 static const char* itemName(uint8_t it) {
-    static const char* kNames[ItCount] = {"SPEED", "TONE", "SOUND", "LEVEL", "AUTO LV", "HINT", "HAND"};
+    static const char* kNames[ItCount] = {"SPEED", "TONE", "SOUND", "LEVEL", "AUTO LV", "WORD LV", "HINT", "HAND"};
     return kNames[it];
 }
 
@@ -454,6 +547,7 @@ static void itemValue(uint8_t it, char* buf, size_t n) {
         case ItSound: snprintf(buf, n, "%s", cfg.sound ? "ON" : "OFF"); break;
         case ItLevel: snprintf(buf, n, "%u", cfg.level); break;
         case ItAutoLevel: snprintf(buf, n, "%s", cfg.autoLevel ? "ON" : "OFF"); break;
+        case ItWordLevel: snprintf(buf, n, "%u", cfg.wordLevel); break;
         case ItHint: snprintf(buf, n, "%s", cfg.hint ? "ON" : "OFF"); break;
         case ItHand: snprintf(buf, n, "%s", cfg.leftHand ? "LEFT" : "RIGHT"); break;
         default: buf[0] = 0;
@@ -489,7 +583,8 @@ static void renderSetup() {
             {"sidetone pitch", "(beeps when changed)"},
             {"key sound and", "button beeps"},
             {"practice letters,", "Koch order"},
-            {"level +1 at 90%", "of last 20 answers"},
+            {"letters: 18 of last 20", "words: 8 of last 10"},
+            {"word mode difficulty", "1 short ... 5 ham abbrev"},
             {"show the code above", "the question"},
             {"RIGHT = key on 4", "LEFT = key on 1"},
         };
@@ -510,6 +605,10 @@ static void renderSetup() {
             const int n = cfg.level, maxChars = 25;
             drawCentered(s, 48, n > maxChars ? set + (n - maxChars) : set);
         }
+        if (setupItem == ItWordLevel) {
+            s.setFont(u8g2_font_5x8_tr);
+            drawCentered(s, 48, wordLevelName(cfg.wordLevel));
+        }
         drawBand(pos(1), "+");
     }
     drawKeyScreen("NEXT");
@@ -521,6 +620,7 @@ static void render(uint32_t now) {
     switch (mode) {
         case Mode::Free: renderFree(now); break;
         case Mode::Practice: renderPractice(now); break;
+        case Mode::Words: renderWords(now); break;
         case Mode::Setup: renderSetup(); break;
     }
     display.push();
@@ -544,11 +644,44 @@ static void levelUp(uint32_t now) {
     Serial.printf("# level up %u (+%c)\n", cfg.level, c);
 }
 
+/** 단어 레벨 +1: 새 레벨의 단어를 바로 내고 알린다 */
+static void wordLevelUp(uint32_t now) {
+    cfg.wordLevel++;
+    store.setDirty();
+    words.setLevel(cfg.wordLevel);
+    keyer.clearPattern();
+    nextTargetAt = 0;
+    levelUpUntil = now + kLevelUpShowMs;
+    if (cfg.sound) playText(words.current(), kLevelUp, sizeof(kLevelUp) / sizeof(kLevelUp[0]));
+    Serial.printf("# word level up %u\n", cfg.wordLevel);
+}
+
+/** 단어 모드에서 글자 하나를 채점한다 */
+static void onWordChar(char ch, uint32_t now) {
+    const WordPractice::Result r = words.answer(ch);
+    fbOk = r != WordPractice::Wrong;
+    fbShow = !fbOk;   // 틀렸을 때만 X·정답 부호 (다음 점·선을 치면 지운다)
+    if (r == WordPractice::Wrong) {
+        if (cfg.sound) buzzer.playMelody(kBad, 1);
+    } else if (r == WordPractice::WordDone) {
+        Serial.printf("# word %s %s\n", words.current(), words.lastWordOk() ? "ok" : "missed");
+        if (words.lastWordOk() && cfg.autoLevel && words.levelUpDue()) {
+            wordLevelUp(now);
+        } else {
+            nextTargetAt = now + kWordNextDelayMs;
+            if (cfg.sound) {
+                if (words.lastWordOk()) buzzer.playMelody(kGood, 2);
+                else buzzer.playMelody(kBad, 1);
+            }
+        }
+    }
+}
+
 static void onKeyEvent(const KeyEvent& e, uint32_t now) {
     switch (e.type) {
         case KeyEv::Element:
             lastErase = false;
-            if (mode == Mode::Practice && !nextTargetAt) fbShow = false;
+            if ((mode == Mode::Practice || mode == Mode::Words) && !nextTargetAt) fbShow = false;
             break;
         case KeyEv::Char: {
             memcpy(lastPattern, e.pattern, sizeof(lastPattern));
@@ -569,6 +702,8 @@ static void onKeyEvent(const KeyEvent& e, uint32_t now) {
                 } else if (cfg.sound) {
                     buzzer.playMelody(kBad, 1);
                 }
+            } else if (mode == Mode::Words && !nextTargetAt) {
+                onWordChar(e.ch, now);
             }
             // AUTO가 배운 속도를 저장 (다음에 켤 때 출발점)
             if (!cfg.wpm && abs((int)keyer.dotMs() - (int)cfg.dotMs) >= 3) {
@@ -634,6 +769,13 @@ static void changeSetting(int dir) {
             break;
         }
         case ItAutoLevel: cfg.autoLevel = !cfg.autoLevel; break;
+        case ItWordLevel: {
+            int l = cfg.wordLevel + dir;
+            if (l < 1) l = 1;
+            if (l > kWordLevels) l = kWordLevels;
+            cfg.wordLevel = (uint8_t)l;
+            break;
+        }
         case ItHint: cfg.hint = !cfg.hint; break;
         case ItHand:
             cfg.leftHand = !cfg.leftHand;
@@ -689,6 +831,19 @@ static void handleButtons(uint32_t now) {
                 playText(buf);
             }
             break;
+        case Mode::Words:
+            if (takeFlag(shortFlag, p2)) {   // 건너뛰기 (기록하지 않음)
+                click();
+                words.next();
+                fbShow = false;
+                nextTargetAt = 0;
+                keyer.clearPattern();
+                lastPattern[0] = 0;
+                lastChar = 0;
+                dirty = true;
+            }
+            if (takeFlag(shortFlag, p1)) playText(words.current());
+            break;
         case Mode::Setup:
             if (keyShort) {
                 click();
@@ -733,6 +888,7 @@ void setup() {
     keyer.reset(cfg.dotMs);
     if (cfg.wpm) keyer.setFixedWpm(cfg.wpm);
     practice.begin(cfg.level, esp_random());
+    words.begin(cfg.wordLevel, esp_random());
 
     // 타이틀
     U8G2& s0 = display.screen(textFirst());
@@ -750,9 +906,9 @@ void setup() {
     xTaskCreate(keyTask, "key", 2048, nullptr, 3, nullptr);
     xTaskCreate(buttonTask, "btn", 3072, nullptr, 2, nullptr);
 
-    setMode(cfg.mode == (uint8_t)Mode::Practice ? Mode::Practice : Mode::Free);
-    Serial.printf("# Morse_Trainer %s  %s  wpm %s%u  tone %u Hz  level %u  %s\n", MORSE_TRAINER_VERSION,
-                  modeName(mode), cfg.wpm ? "" : "auto ", cfg.wpm ? cfg.wpm : keyer.wpm(), toneHz(), cfg.level,
+    setMode(cfg.mode == (uint8_t)Mode::Practice || cfg.mode == (uint8_t)Mode::Words ? (Mode)cfg.mode : Mode::Free);
+    Serial.printf("# Morse_Trainer %s  %s  wpm %s%u  tone %u Hz  level %u  words %u  %s\n", MORSE_TRAINER_VERSION,
+                  modeName(mode), cfg.wpm ? "" : "auto ", cfg.wpm ? cfg.wpm : keyer.wpm(), toneHz(), cfg.level, cfg.wordLevel,
                   cfg.leftHand ? "left" : "right");
 }
 
@@ -763,7 +919,8 @@ void loop() {
 
     if (nextTargetAt && (int32_t)(now - nextTargetAt) >= 0) {
         nextTargetAt = 0;
-        practice.next();
+        if (mode == Mode::Words) words.next();
+        else practice.next();
         keyer.clearPattern();   // 채점 뒤 다음 문제 전에 친 것은 버린다
         fbShow = false;
         lastPattern[0] = 0;

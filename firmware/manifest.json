@@ -973,14 +973,14 @@
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "icon": "📟",
       "order": 20,
-      "description": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
-      "note": "오른손 기본: 화면 4 = 키, 화면 1 = 다음 모드(FREE/PRACTICE/SETUP)·길게 = 런처, 화면 2·3 = 모드별 기능. 점 8개 이상 = 한 글자 지우기. 설정은 NVS(morse)에 저장됩니다.",
+      "description": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를, 단어 모드는 난이도 5단계 단어를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
+      "note": "오른손 기본: 화면 4 = 키, 화면 1 = 다음 모드(FREE/PRACTICE/WORDS/SETUP), 화면 2·3 = 모드별 기능. 점 8개 이상 = 한 글자 지우기. 설정은 NVS(morse)에 저장됩니다.",
       "nameEn": "Morse Trainer",
-      "descriptionEn": "Press one screen like a telegraph key to send Morse code: a sidetone sounds and your keying is decoded into letters. Speed adapts to you (AUTO), and practice mode quizzes letters in Koch order and raises the level automatically when you do well",
-      "noteEn": "Right-handed by default: screen 4 = key, screen 1 = next mode (FREE/PRACTICE/SETUP), hold = launcher, screens 2 and 3 = mode functions. Eight or more dots = delete a letter. Settings are stored in NVS (morse).",
+      "descriptionEn": "Press one screen like a telegraph key to send Morse code: a sidetone sounds and your keying is decoded into letters. Speed adapts to you (AUTO); practice mode quizzes letters in Koch order, words mode quizzes words at five difficulty levels, and both raise the level automatically when you do well",
+      "noteEn": "Right-handed by default: screen 4 = key, screen 1 = next mode (FREE/PRACTICE/WORDS/SETUP), screens 2 and 3 = mode functions. Eight or more dots = delete a letter. Settings are stored in NVS (morse).",
       "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
       "partitionScheme": "default",
       "flash": {
@@ -988,9 +988,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-01T19:19:19.916Z",
+      "exportedAt": "2026-12-05T19:15:51.693Z",
       "sourcePath": "Morse_Trainer",
-      "sourceCommit": "33e35e5523037b72d0773f0da4e83b78504c4826",
+      "sourceCommit": "1f50d62d35a07b03e1555784e142f14c2cee30a9",
       "images": [
         {
           "offset": "0x0",
@@ -1013,8 +1013,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Morse_Trainer/Morse_Trainer.ino.bin",
-          "size": 456576,
-          "sha256": "b8469dcdbdb9199c1e367dad3059dd27e7c6d77394f4c6b096be71713e106b44"
+          "size": 463920,
+          "sha256": "c001b5e534b0b31c84bba12ec5a8bad7e0635dded13eac1ae02d0fbbd33e5443"
         }
       ]
     },
