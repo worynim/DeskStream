@@ -108,6 +108,7 @@ A launcher that lets you switch projects on the board without a PC. The launcher
 4. To return to the launcher, unplug USB, then **plug USB back in while holding BTN1** and keep holding BTN1 for **2 more seconds**. (The RESET button is not reachable once the board is in a case, so power it up by plugging in USB.)
 5. When a new launcher is released, update it on the device from the launcher's **Info → Update** (installed apps are erased, so reinstall them). For launcher 0.1.x, install "Launcher" from the Firmware list.
 
+- On the launcher's list screens (Firmware and others) the four buttons are **Prev · Next · Select · Back**. Hold Prev or Next to keep moving after 0.4 s, speeding up as you hold (launcher 0.4.1). On the main menu each panel is one menu, entered with the button below it.
 - If you flash another project with the web flasher onto a board that has the launcher, the flasher reads the board's partition table and installs **only the app** into ota_0, **keeping the launcher**.
 - To remove the launcher, turn on **Erase all** and flash any project (all 4 images are written the old way).
 - Step 4 above (unplug USB, then plug it back in (or reset) while holding BTN1, and keep holding BTN1 for 2 more seconds) is the only way into the launcher. Apps never jump to the launcher from a button (DeskStreamCore's `ds::returnToLauncher()` is not wired to any button).

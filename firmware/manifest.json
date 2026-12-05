@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-05T18:45:12.851Z",
+  "generatedAt": "2026-12-05T20:01:51.478Z",
   "chip": "ESP32-C3",
   "board": "DeskStream (ESP32-C3 SuperMini · 4× OLED)",
   "flashDefaults": {
@@ -13,7 +13,7 @@
       "id": "Launcher",
       "kind": "launcher",
       "name": "런처 (esp-launcher)",
-      "version": "0.2.1",
+      "version": "0.4.1",
       "icon": "🚀",
       "order": 0,
       "description": "기기 화면에서 펌웨어 목록을 골라 Wi-Fi로 설치하는 런처. 한 번 설치하면 다른 프로젝트를 구워도 남아 있고, BTN1을 누른 채 USB를 연결해 2초 유지하면 런처로 돌아옵니다.",
@@ -28,9 +28,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-23T13:48:35+00:00",
+      "exportedAt": "2026-12-05T19:56:57+00:00",
       "sourcePath": "firmware/Launcher",
-      "sourceCommit": "9a7b59b3e919cba55548d0ec2ebded299a3f140f",
+      "sourceCommit": "d7eeed65c34a98ab619359423ef1b1857a459383",
       "images": [
         {
           "offset": "0x0",
@@ -53,8 +53,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Launcher/esp-launcher.bin",
-          "size": 865456,
-          "sha256": "a1e72a3f2ff32647e0713b9eaa94b62494d0cd97f0bbc2286e7453601350e5ce"
+          "size": 865760,
+          "sha256": "2d21a42f4715b836c1144ec206186bbc17ad9cce802e4d7bb4533b45c9829700"
         }
       ]
     },

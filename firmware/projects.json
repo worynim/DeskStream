@@ -17,7 +17,7 @@
       "id": "Launcher",
       "kind": "launcher",
       "name": "런처 (esp-launcher)",
-      "version": "0.2.1",
+      "version": "0.4.1",
       "icon": "🚀",
       "order": 0,
       "sourcePath": "firmware/Launcher",
