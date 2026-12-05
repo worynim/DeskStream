@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "firmwares": [
     {
       "id": "Hangeul_Clock",
@@ -258,15 +258,15 @@
       "id": "Tilt_Level",
       "name": "19 수평계",
       "nameEn": "19 Spirit Level",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "chip": "esp32c3",
       "board": "deskstream_c3",
       "layout": "ds4m-v1",
       "url": "https://worynim.github.io/DeskStream/firmware/Tilt_Level/Tilt_Level.ino.bin",
-      "size": 450544,
-      "sha256": "b6fbbff75eb1bb76d38f7e0e487de55e5557f03232fe4ded8103ed706dd514e0",
-      "desc": "MPU-6050으로 기울기를 재는 디지털 수평계. 세우면 화면 4개를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포와 X·Y 각도. 0.1° 단위 표시, 180° 돌려 두 번 재는 보정",
-      "descEn": "Digital spirit level that measures tilt with an MPU-6050. Standing up, the four screens become one long bar vial; lying flat, it shows a round bubble with X/Y angles. Reads to 0.1°, calibrated by measuring twice turned 180°"
+      "size": 458640,
+      "sha256": "29ddbaa893433b4f2c43d26727ec1e4390d781fd1907d5510630c07efa31ad5c",
+      "desc": "MPU-6050으로 기울기를 재는 디지털 수평계. 세우면 화면 4개를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포와 X·Y 각도. 0.1° 단위 표시, 180° 돌려 두 번 재는 보정. 자이로·가속도를 칩 안에서 합치는 DMP로 손에 들고 움직여도 기포가 덜 튄다",
+      "descEn": "Digital spirit level that measures tilt with an MPU-6050. Standing up, the four screens become one long bar vial; lying flat, it shows a round bubble with X/Y angles. Reads to 0.1°, calibrated by measuring twice turned 180°. Uses the chip's DMP (gyro + accelerometer fusion) so the bubble stays steady when handheld"
     },
     {
       "id": "Morse_Trainer",

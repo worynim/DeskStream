@@ -2,7 +2,10 @@
 /**
  * @file Tilt_Level.ino
  * @brief 수평계 — MPU-6050으로 기울기를 읽어 막대·원형 기포와 각도(0.1°)를 보여 준다
- * @details 자세를 스스로 알아본다.
+ * @details 기울기는 MPU-6050의 DMP(칩 안에서 자이로·가속도를 합친 자세)에서 얻는다 — 손에 들고 움직여도 기포가 덜 튄다.
+ *          켤 때 약 1초 가만히 두면 자이로를 맞춘다. DMP는 평평한 자세에서 출발해 맞는 자세까지 몇 초 걸리므로,
+ *          그동안은 가속도 필터 값을 보여 주다가 두 값이 맞으면 DMP로 넘어간다. DMP를 못 올리면 가속도만 쓴다(NO DMP).
+ *          자세를 스스로 알아본다.
  *          - 보드를 세우면 **막대 수평계**: 화면 4개 + 틈 3개(24px) = 584px 유리관 하나. 기준선은 화면 2·3 사이 틈 양쪽.
  *            기포는 틈을 지나는 동안 실제 거리만큼 가려진다.
  *          - 책상에 눕히면 **원형 수평계**: 화면 2에 원형 기포, 화면 3에 X·Y 각도.
@@ -87,6 +90,20 @@ static uint32_t mpuFails = 0;
 static AccelRaw lastRaw = {{0, 0, 0}};
 static bool lastReadOk = false;
 
+static bool dmpOk = false;
+static DmpErr dmpErr = DmpErr::Ok;
+static GyroCal gyroCal = {};
+static SourceSwitch source;          // 시작 때 가속도 필터 → DMP
+static float dmpQ[4] = {1, 0, 0, 0};
+static Vec3 dmpG = {0, 1, 0};        // DMP 중력 방향 (월드 축, 보정값 반영)
+static bool haveDmp = false;
+static uint32_t lastPacketMs = 0;
+static uint32_t dmpPackets = 0, dmpFails = 0;   // [STAT] 구간 패킷 수, 누적 읽기 실패
+static Vec3 shownG = {0, 1, 0};      // 각도 계산에 쓴 중력 방향
+static int16_t rawMin[3], rawMax[3];  // [STAT] 구간 가속도 원시값 범위 (가만히 있을 때 잡음 확인용)
+static float stepSq = 0, accStepSq = 0;   // [STAT] 프레임 사이 좌우 각도 변화 제곱합 (쓰는 값 / 가속도 필터) — 흔들림 비교
+static uint32_t stepN = 0;
+
 static TiltFilter filter;
 static Pose pose = Pose::Upright;
 static Angles live = {};        // 지금 각도 (보정 반영, 기준 0 전)
@@ -106,18 +123,61 @@ static uint32_t calDoneUntil = 0;    // 보정 결과 문구를 보여 줄 때�
 static bool calDoneOk = false;
 
 // ---------------------------------------------------------------- 센서
-static void readAccel(uint32_t now) {
+static void resetRawRange() {
+    for (int i = 0; i < 3; i++) {
+        rawMin[i] = INT16_MAX;
+        rawMax[i] = INT16_MIN;
+    }
+}
+
+/** DMP 패킷을 읽어 중력 방향을 갱신한다. 새 값이 오래 없으면 false (가속도 필터 값을 쓴다) */
+static bool readDmp(uint32_t now) {
+    if (!dmpOk) return false;
+    const int n = mpuDmpRead(dmpQ);
+    if (n < 0) dmpFails++;
+    if (n > 0) {
+        float gs[3];
+        quatToGravity(dmpQ, gs);
+        dmpG = gravityToWorld(gs, bias);
+        dmpPackets += n;
+        lastPacketMs = now;
+        haveDmp = true;
+    }
+    return haveDmp && (uint32_t)(now - lastPacketMs) < kDmpStaleMs;
+}
+
+static void readSensor(uint32_t now) {
     if (!mpuOk) return;
     display.waitIdle();        // HW 버스를 화면 전송과 나눠 쓴다
+    // 가속도: 보정 세션(원시값), 시작 때와 DMP가 없을 때 쓰는 필터
     lastReadOk = mpuReadAccel(lastRaw);
-    if (!lastReadOk) {
+    if (lastReadOk) {
+        calib.feed(now, lastRaw.v, true);
+        filter.feed(toWorld(lastRaw.v, bias));
+        for (int i = 0; i < 3; i++) {
+            if (lastRaw.v[i] < rawMin[i]) rawMin[i] = lastRaw.v[i];
+            if (lastRaw.v[i] > rawMax[i]) rawMax[i] = lastRaw.v[i];
+        }
+    } else {
         mpuFails++;
-        return;
     }
-    calib.feed(now, lastRaw.v, true);
-    const Vec3& g = filter.feed(toWorld(lastRaw.v, bias));
+    const bool dmpFresh = readDmp(now);
+    if (!lastReadOk && !dmpFresh) return;
+    Vec3 g = filter.value();
+    if (dmpFresh) {
+        source.feed(now, angleBetweenDeg(g, dmpG));
+        g = blendDir(g, dmpG, source.weight(now));
+    }
+    shownG = g;
     pose = updatePose(g, pose);
+    static float prevRoll = 0, prevAccRoll = 0;
+    const float accRoll = computeAngles(filter.value()).roll;
     live = computeAngles(g);
+    stepSq += (live.roll - prevRoll) * (live.roll - prevRoll);
+    accStepSq += (accRoll - prevAccRoll) * (accRoll - prevAccRoll);
+    stepN++;
+    prevRoll = live.roll;
+    prevAccRoll = accRoll;
     history.push(live);
 }
 
@@ -178,7 +238,11 @@ static void drawStatus() {
         drawInverseTag(u, xr, 0, "HOLD");
         xr -= 32;
     }
-    if (relative) drawInverseTag(u, xr, 0, "REL");
+    if (relative) {
+        drawInverseTag(u, xr, 0, "REL");
+        xr -= 26;
+    }
+    if (!dmpOk) drawInverseTag(u, xr, 0, "NO DMP");   // DMP를 못 올려 가속도만 쓴다
 }
 
 // ---------------------------------------------------------------- 막대 수평계 (세운 자세)
@@ -516,11 +580,29 @@ void setup() {
     Serial.printf("[MPU] %s (WHO_AM_I 0x%02X), bias %d %d %d\n", mpuOk ? "OK" : "NOT FOUND", who, bias[0], bias[1],
                   bias[2]);
     if (mpuOk) {
+        // 자이로 맞추기 (가만히 약 1초, 흔들리면 다시) → DMP 올리기
+        for (int i = 0; i < ds::kNumScreens; i++) display.screen(i).clearBuffer();
+        drawLines(1, "Hold still", "gyro check");
+        display.push();
+        display.waitIdle();
+        gyroCal = mpuCalibrateGyro();
+        Serial.printf("[GYRO] offset %d %d %d, range %d LSB, residual %d LSB, %u tries, %s\n", gyroCal.offset[0],
+                      gyroCal.offset[1], gyroCal.offset[2], gyroCal.range, gyroCal.residual, gyroCal.tries,
+                      gyroCal.still ? "still" : "MOVED (used least moving try)");
+        const uint32_t t0 = millis();
+        dmpErr = mpuDmpBegin(kDmpRateDiv);
+        dmpOk = dmpErr == DmpErr::Ok;
+        Serial.printf("[DMP] %s (%lu ms)\n",
+                      dmpOk ? "OK, firmware verified" : (dmpErr == DmpErr::Verify ? "VERIFY FAILED" : "BUS ERROR"),
+                      (unsigned long)(millis() - t0));
+        resetRawRange();
         delay(50);   // 저역 필터가 자리 잡게
-        readAccel(millis());
+        source.start(millis());
+        readSensor(millis());
         pose = updatePose(filter.value(), pose);
         tubeSpring.snap(bubbleOffset(live.roll, kTubeMaxOffset, kTubeScaleDeg));
     }
+    Serial.printf("[BOOT] ready at %lu ms\n", (unsigned long)millis());
 }
 
 void loop() {
@@ -534,23 +616,39 @@ void loop() {
     lastFrame = ((uint32_t)(now - lastFrame) > 3 * kFrameMs) ? now : lastFrame + kFrameMs;
 
     handleInput(now);
-    readAccel(now);
+    readSensor(now);
+    static bool switchLogged = false;
+    if (source.decided() && !switchLogged) {
+        Serial.printf("[DMP] accel -> DMP after %lu ms\n", (unsigned long)source.decidedAfterMs());
+        switchLogged = true;
+    }
     {
         using S = CalibSession::Step;
         if (calib.step() == S::Done || calib.step() == S::Failed) finishCalib(now);
     }
     render(now);
 
-    // 5초마다 fps·센서 원시값·각도 (축 방향 확인용)
+    // 5초마다 fps·센서 원시값·각도 (축 방향 확인용)·DMP 상태
     fpsFrames++;
     if ((uint32_t)(millis() - fpsStart) >= 5000) {
-        const Vec3& g = filter.value();
-        Serial.printf("[STAT] %.1f fps | raw %d %d %d | g %.3f %.3f %.3f | %s roll %.2f pitch %.2f x %.2f y %.2f"
-                      " | mpu fail %lu\n",
-                      fpsFrames * 1000.0f / (millis() - fpsStart), lastRaw.v[0], lastRaw.v[1], lastRaw.v[2], g.x, g.y,
-                      g.z, pose == Pose::Upright ? "STAND" : "FLAT", live.roll, live.pitch, live.tiltX, live.tiltY,
+        const float sec = (millis() - fpsStart) / 1000.0f;
+        const Vec3& g = shownG;
+        const Angles acc = computeAngles(filter.value());
+        Serial.printf("[STAT] %.1f fps | raw %d %d %d (range %d %d %d) | g %.3f %.3f %.3f | %s roll %.2f pitch %.2f"
+                      " x %.2f y %.2f | acc roll %.2f pitch %.2f | dmp %.1f/s w %.2f diff %.2f resets %lu fail %lu"
+                      " | step rms %.3f (acc %.3f) | mpu fail %lu\n",
+                      fpsFrames / sec, lastRaw.v[0], lastRaw.v[1], lastRaw.v[2], rawMax[0] - rawMin[0],
+                      rawMax[1] - rawMin[1], rawMax[2] - rawMin[2], g.x, g.y, g.z,
+                      pose == Pose::Upright ? "STAND" : "FLAT", live.roll, live.pitch, live.tiltX, live.tiltY, acc.roll,
+                      acc.pitch, dmpPackets / sec, source.weight(millis()), angleBetweenDeg(filter.value(), dmpG),
+                      (unsigned long)mpuDmpResets(), (unsigned long)dmpFails,
+                      stepN ? sqrtf(stepSq / stepN) : 0.0f, stepN ? sqrtf(accStepSq / stepN) : 0.0f,
                       (unsigned long)mpuFails);
         fpsFrames = 0;
         fpsStart = millis();
+        dmpPackets = 0;
+        resetRawRange();
+        stepSq = accStepSq = 0;
+        stepN = 0;
     }
 }

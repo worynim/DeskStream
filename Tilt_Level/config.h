@@ -1,7 +1,7 @@
 // worynim@gmail.com
 /**
  * @file config.h
- * @brief Tilt_Level 전용 상수 (화면 배치·기포·필터·보정·센서)
+ * @brief Tilt_Level 전용 상수 (화면 배치·기포·필터·보정·센서·DMP)
  * @details Arduino에 의존하지 않는다 — 호스트 테스트(test/)도 같은 값을 쓴다.
  *          보드 공통 값(핀·화면 수)은 DeskStreamCore의 ds_board.h에 있다.
  */
@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define TILT_LEVEL_VERSION "0.1.0"
+#define TILT_LEVEL_VERSION "0.2.0"
 
 namespace tl {
 
@@ -52,7 +52,7 @@ constexpr float kEyeScaleDeg = 4.0f;
 constexpr float kSpringK = 0.10f;       ///< 목표 쪽으로 당기는 세기
 constexpr float kSpringDamp = 0.38f;    ///< 속도 감쇠 (0~1). 크면 출렁임 없이 따라간다
 
-// ── 기울기 필터 (가속도, g 단위) ───────────────────────────────
+// ── 기울기 필터 (가속도, g 단위) — 시작 직후·DMP가 없을 때 쓴다 ──
 // 차이가 크면(움직이는 중) 빨리, 작으면(가만히) 천천히 따라간다 — 움직일 땐 바로 반응하고 멈추면 숫자가 떨리지 않게.
 constexpr float kFilterFastDiff = 0.03f;   ///< 이보다 크면(약 1.7°) 빠른 비율
 constexpr float kFilterMidDiff = 0.008f;   ///< 이보다 크면(약 0.5°) 중간 비율
@@ -87,6 +87,22 @@ constexpr uint8_t kWorldYAxis = 1;
 constexpr int8_t kWorldYSign = -1;
 constexpr uint8_t kWorldZAxis = 2;
 constexpr int8_t kWorldZSign = 1;       ///< 자세 판단·앞뒤 기울기에만 쓴다 (부호는 앞뒤 표시 방향만 바꾼다)
+
+// ── DMP (칩 안에서 자이로·가속도를 합친 자세) ──────────────────
+constexpr uint8_t kDmpRateDiv = 3;          ///< DMP 출력 = 200Hz / (1 + 3) = 50Hz (40fps 화면에 충분, 버스 시간 절약)
+constexpr uint32_t kDmpStaleMs = 500;       ///< 이 시간 넘게 새 패킷이 없으면 가속도 필터 값을 쓴다
+
+// 시작할 때 자이로 바이어스 재기 (가만히 둔 채)
+constexpr int kGyroCalSamples = 100;        ///< 10ms마다, 약 1초
+constexpr uint32_t kGyroCalIntervalMs = 10;
+constexpr int kGyroCalMaxRangeLsb = 100;    ///< 축별 최대-최소가 이보다 크면(약 3°/s, ±1000°/s 기준) 흔들렸다 — 다시 잰다
+constexpr int kGyroCalTries = 3;            ///< 다 흔들리면 가장 덜 흔들린 시도를 쓴다 (DMP가 천천히 스스로도 맞춘다)
+
+// 시작 전환: DMP는 평평한 자세에서 출발해 세운 자세까지 5~6초 걸린다. 그동안은 가속도 필터 값을 보여 준다.
+constexpr float kSwitchAgreeDeg = 0.5f;     ///< 두 중력 방향 차이가 이보다 작게
+constexpr uint32_t kSwitchHoldMs = 500;     ///< 이만큼 이어지면 DMP로 바꾼다
+constexpr uint32_t kSwitchMaxMs = 8000;     ///< 늦어도 이때는 바꾼다 (움직이는 중이면 맞을 때를 기다릴 수 없다)
+constexpr uint32_t kSwitchFadeMs = 500;     ///< 바꿀 때 두 값을 섞어 넘어가는 시간
 
 }  // namespace tl
 

@@ -18,7 +18,7 @@ Projects used to copy this code into each sketch, and the copies drifted apart. 
   - `Sound_Visualizer_4_OLEDs`, `OLED_Wide_test` — 512x64 LovyanGFX canvas (`pushCanvas`)
   - `Desk_Runner` — one-button game (3 display screens + 1 button screen), world coordinates that include the screen gaps, left-handed mode
   - `Tilt_Fluid` — MPU-6050 sharing the display HW I2C bus, a 584x64 tank that includes the screen gaps
-  - `Tilt_Level` — MPU-6050 on the shared bus, calibration by measuring twice turned 180° (saved in NVS), automatic standing/flat pose detection
+  - `Tilt_Level` — MPU-6050 on the shared bus with its DMP (firmware load and read over the borrowed bus, gyro offset at start, accel → DMP handover), calibration by measuring twice turned 180° (saved in NVS), automatic standing/flat pose detection
   - `Morse_Trainer` — one screen used as a key (`isPressed`), long press to return to the launcher
   - `Tune_Tempo` — continuous ADC input from an analog mic on GPIO 0, launcher return
 

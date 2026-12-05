@@ -18,7 +18,7 @@
   - `Sound_Visualizer_4_OLEDs`, `OLED_Wide_test` — 512x64 LovyanGFX 캔버스(`pushCanvas`)
   - `Desk_Runner` — 원버튼 게임(화면 3개 + 버튼 화면 1개), 화면 틈을 반영한 월드 좌표, 왼손 모드
   - `Tilt_Fluid` — MPU-6050을 화면 HW I2C 버스에 함께 연결, 화면 틈을 반영한 584x64 수조
-  - `Tilt_Level` — MPU-6050 공유 버스, 180° 돌려 두 번 재는 보정(NVS 저장), 세움/눕힘 자세 자동 인식
+  - `Tilt_Level` — MPU-6050 공유 버스 + DMP(빌린 버스로 펌웨어 올리기·읽기, 시작 때 자이로 오프셋, 가속도 → DMP 전환), 180° 돌려 두 번 재는 보정(NVS 저장), 세움/눕힘 자세 자동 인식
   - `Morse_Trainer` — 화면 하나를 키로 쓰기(`isPressed`), 길게 눌러 런처 복귀
   - `Tune_Tempo` — GPIO 0 아날로그 마이크 연속 ADC 입력, 런처 복귀
 

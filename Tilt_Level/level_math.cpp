@@ -24,6 +24,63 @@ Vec3 toWorld(const int16_t raw[3], const int16_t bias[3]) {
             axisRaw(raw, bias, kWorldZAxis, kWorldZSign) * s};
 }
 
+// ---------------------------------------------------------------- DMP
+void quatToGravity(const float q[4], float g[3]) {
+    const float w = q[0], x = q[1], y = q[2], z = q[3];
+    g[0] = 2.0f * (x * z - w * y);
+    g[1] = 2.0f * (w * x + y * z);
+    g[2] = w * w - x * x - y * y + z * z;
+}
+
+static Vec3 normalized(const Vec3& v) {
+    const float n = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (n < 1e-6f) return {0, 1, 0};
+    return {v.x / n, v.y / n, v.z / n};
+}
+
+Vec3 gravityToWorld(const float g[3], const int16_t bias[3]) {
+    float c[3];
+    for (int i = 0; i < 3; i++) c[i] = g[i] - (float)bias[i] / kAccelOneG;
+    return normalized({c[kWorldXAxis] * kWorldXSign, c[kWorldYAxis] * kWorldYSign, c[kWorldZAxis] * kWorldZSign});
+}
+
+float angleBetweenDeg(const Vec3& a, const Vec3& b) {
+    // atan2(|a×b|, a·b): 작은 각도에서도 acos보다 정확하다
+    const float cx = a.y * b.z - a.z * b.y, cy = a.z * b.x - a.x * b.z, cz = a.x * b.y - a.y * b.x;
+    return atan2f(sqrtf(cx * cx + cy * cy + cz * cz), a.x * b.x + a.y * b.y + a.z * b.z) * kRadToDeg;
+}
+
+Vec3 blendDir(const Vec3& a, const Vec3& b, float w) {
+    if (w <= 0) return normalized(a);
+    if (w >= 1) return normalized(b);
+    return normalized({a.x + (b.x - a.x) * w, a.y + (b.y - a.y) * w, a.z + (b.z - a.z) * w});
+}
+
+void SourceSwitch::start(uint32_t nowMs) {
+    start_ = nowMs;
+    agreeing_ = decided_ = false;
+}
+
+void SourceSwitch::feed(uint32_t nowMs, float diffDeg) {
+    if (decided_) return;
+    if (diffDeg < kSwitchAgreeDeg) {
+        if (!agreeing_) agreeSince_ = nowMs;
+        agreeing_ = true;
+    } else {
+        agreeing_ = false;
+    }
+    if ((agreeing_ && (uint32_t)(nowMs - agreeSince_) >= kSwitchHoldMs) || (uint32_t)(nowMs - start_) >= kSwitchMaxMs) {
+        decided_ = true;
+        decidedAt_ = nowMs;
+    }
+}
+
+float SourceSwitch::weight(uint32_t nowMs) const {
+    if (!decided_) return 0;
+    const uint32_t t = nowMs - decidedAt_;
+    return t >= kSwitchFadeMs ? 1.0f : (float)t / kSwitchFadeMs;
+}
+
 // ---------------------------------------------------------------- 필터
 static float filterAxis(float cur, float target) {
     const float d = absf(target - cur);

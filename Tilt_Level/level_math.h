@@ -4,6 +4,7 @@
  * @brief 수평계 계산 (순수 C++, Arduino 의존 없음 — test/에서 호스트 테스트)
  * @details 가속도 → 월드 축 g 벡터 → 필터 → 자세(세움/눕힘) → 각도 → 기포 위치, 표시 숫자 떨림 방지,
  *          HOLD·기준 0용 과거 값, 180° 돌려 두 번 재는 보정.
+ *          DMP 쿼터니언 → 중력 방향(보정값 반영) → 월드 축, 시작 때 가속도 필터에서 DMP로 넘어가는 판단.
  *          월드 축: x = 화면 오른쪽+, y = 화면 아래+(세웠을 때 땅 쪽), z = 화면 앞쪽. ESP32-C3는 FPU가 없지만
  *          프레임(25ms)마다 atan2 몇 번이라 float로 충분하다.
  */
@@ -21,6 +22,38 @@ struct Vec3 {
 
 /** 센서 원시값(축 3개)에서 보정값을 빼고 월드 축 g 단위로 바꾼다 (config.h의 축·부호) */
 Vec3 toWorld(const int16_t raw[3], const int16_t bias[3]);
+
+/** DMP 쿼터니언(w,x,y,z, 크기 1) → 센서 축 중력 방향 (크기 1, 가속도 원시값과 같은 부호) */
+void quatToGravity(const float q[4], float g[3]);
+/**
+ * 센서 축 중력 방향에 가속도 보정값을 1차로 반영해 월드 축으로 바꾼다:
+ * normalize(g - bias/16384) → config.h의 축·부호. DMP는 보정 전 가속도 방향에 맞춰지므로 같은 오차를 뺀다.
+ */
+Vec3 gravityToWorld(const float g[3], const int16_t bias[3]);
+/** 두 벡터 사이 각도 (도) */
+float angleBetweenDeg(const Vec3& a, const Vec3& b);
+/** a에서 b로 w(0~1)만큼 섞고 크기를 1로 */
+Vec3 blendDir(const Vec3& a, const Vec3& b, float w);
+
+/**
+ * 시작 전환: DMP가 맞는 자세에 도달할 때까지 가속도 필터 값을 쓰다가, 두 값이 kSwitchAgreeDeg 안으로
+ * kSwitchHoldMs 동안 맞으면(늦어도 kSwitchMaxMs) DMP로 넘어간다. 넘어갈 땐 kSwitchFadeMs 동안 섞는다.
+ */
+class SourceSwitch {
+public:
+    void start(uint32_t nowMs);
+    /** 프레임마다 두 중력 방향의 차이(도) */
+    void feed(uint32_t nowMs, float diffDeg);
+    /** DMP 쪽 비율 0~1 (0 = 가속도 필터만) */
+    float weight(uint32_t nowMs) const;
+    bool decided() const { return decided_; }
+    /** 넘어간 때 (시작부터 ms) */
+    uint32_t decidedAfterMs() const { return decidedAt_ - start_; }
+
+private:
+    uint32_t start_ = 0, agreeSince_ = 0, decidedAt_ = 0;
+    bool agreeing_ = false, decided_ = false;
+};
 
 /** 움직이면 빠르게, 가만히 있으면 천천히 따라가는 저역 필터 (축마다 따로) */
 class TiltFilter {
