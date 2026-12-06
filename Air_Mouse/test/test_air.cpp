@@ -57,7 +57,7 @@ static void testSpeedCurve() {
     CHECK(mono);
 }
 
-// 화면 1 끝이 앞(End1), 화면이 위를 보고 평평하게 쥠: 위 = 센서 +z, 앞 = +x, 오른쪽 = 앞×위 = -y
+// 화면 1 끝이 앞(End1), 화면이 위를 보고 평평하게 쥠: 위 = 센서 +z, 앞 = -x, 오른쪽 = 앞×위 = +y
 static void testDirectionsFlat() {
     printf("directions (End1, flat)\n");
     const Vec3 g = {0, 0, 1};
@@ -65,11 +65,11 @@ static void testDirectionsFlat() {
         Sim m; m.begin(g); m.run({0, 0, 30}, g, 300); m.run({0, 0, 0}, g, 100);
         CHECK(m.sumX < -50); CHECK(abs((int)m.sumY) < 3);
     }
-    {   // 오른쪽 축(-y) 회전 → 앞이 들림 → 커서 위
-        Sim m; m.begin(g); m.run({0, -30, 0}, g, 300); m.run({0, 0, 0}, g, 100);
+    {   // 오른쪽 축(+y) 회전 → 앞(-x)이 들림 → 커서 위
+        Sim m; m.begin(g); m.run({0, 30, 0}, g, 300); m.run({0, 0, 0}, g, 100);
         CHECK(m.sumY < -50); CHECK(abs((int)m.sumX) < 3);
     }
-    {   // 앞 축(+x) 회전 = 비틀기(롤) → 거의 안 움직임
+    {   // 앞 축(-x) 회전 = 비틀기(롤) → 거의 안 움직임
         Sim m; m.begin(g); m.run({30, 0, 0}, g, 100); m.run({0, 0, 0}, g, 100);
         CHECK(abs((int)m.sumX) < 10); CHECK(abs((int)m.sumY) < 10);
     }
@@ -81,7 +81,7 @@ static void testDirectionsRolled() {
     const Vec3 g = {0, 1, 0};
     Sim m; m.begin(g); m.run({0, 30, 0}, g, 300); m.run({0, 0, 0}, g, 100);
     CHECK(m.sumX < -50); CHECK(abs((int)m.sumY) < 3);
-    Sim n; n.begin(g); n.run({0, 0, 30}, g, 300); n.run({0, 0, 0}, g, 100);   // 오른쪽 = x×y = +z
+    Sim n; n.begin(g); n.run({0, 0, -30}, g, 300); n.run({0, 0, 0}, g, 100);   // 오른쪽 = (-x)×y = -z
     CHECK(n.sumY < -50); CHECK(abs((int)n.sumX) < 3);
 }
 

@@ -114,13 +114,16 @@ static Pointer::Settings pointerSettings() {
 static void beep() { buzzer.beep(25, 3000); }
 
 // ---------------------------------------------------------------- 그리기
-static void centerStr(U8G2& u, int y, const char* t) { u.drawStr((128 - u.getStrWidth(t)) / 2, y, t); }
+// 화면은 세로(U8G2_R1, 64×128)로 쓴다 — 손에 쥐고 쓰는 앱이라 세로로 쥐었을 때 화면 1 쪽이 글자의 위다 (Page_Turner와 같다).
+static void centerStr(U8G2& u, int y, const char* t) { u.drawStr((u.getDisplayWidth() - u.getStrWidth(t)) / 2, y, t); }
 
-static void drawLabel(U8G2& u, const char* big, const char* small) {
-    u.setFont(u8g2_font_helvB14_tr);
-    centerStr(u, 30, big);
+/** 큰 글자 한 줄 + 작은 글자 두 줄까지 (세로 64px 폭에 맞춘다) */
+static void drawLabel(U8G2& u, const char* big, const char* small1, const char* small2 = nullptr) {
+    u.setFont(u8g2_font_helvB10_tr);
+    centerStr(u, 56, big);
     u.setFont(u8g2_font_6x10_tf);
-    centerStr(u, 52, small);
+    if (small1) centerStr(u, 80, small1);
+    if (small2) centerStr(u, 92, small2);
 }
 
 static void render() {
@@ -134,31 +137,38 @@ static void render() {
         drawLabel(s1, "-", "less");
         drawLabel(s2, "+", "more");
         s3.setFont(u8g2_font_6x10_tf);
-        snprintf(buf, sizeof(buf), "%s %u/%u", kItemNames[setupItem], setupItem + 1, ItemCount);
-        centerStr(s3, 10, buf);
+        centerStr(s3, 20, kItemNames[setupItem]);
+        snprintf(buf, sizeof(buf), "%u/%u", setupItem + 1, ItemCount);
+        centerStr(s3, 32, buf);
         itemValueText(setupItem, buf, sizeof(buf));
-        s3.setFont(u8g2_font_helvB18_tr);
-        centerStr(s3, 42, buf);
+        s3.setFont(u8g2_font_helvB14_tr);
+        centerStr(s3, 72, buf);
         s3.setFont(u8g2_font_6x10_tf);
-        centerStr(s3, 62, "press: next item");
+        centerStr(s3, 108, "press:");
+        centerStr(s3, 120, "next item");
         drawLabel(s4, "DONE", "save");
     } else {
-        drawLabel(s1, "LEFT", "click / drag");
+        drawLabel(s1, "LEFT", "click", "/ drag");
         drawLabel(s2, "RIGHT", "click");
         drawLabel(s3, "CENTER", "cursor");
-        s4.setFont(u8g2_font_helvB14_tr);
-        centerStr(s4, 20, "SETUP");
+        s4.setFont(u8g2_font_helvB10_tr);
+        centerStr(s4, 24, "SETUP");
         s4.setFont(u8g2_font_6x10_tf);
         if (!mpuOk) {
-            centerStr(s4, 40, "NO SENSOR");
+            centerStr(s4, 56, "NO");
+            centerStr(s4, 68, "SENSOR");
         } else if (hidm::connected()) {
-            centerStr(s4, 40, "connected");
+            centerStr(s4, 62, "connected");
         } else {
-            centerStr(s4, 40, "pair:");
-            centerStr(s4, 51, AM_BLE_NAME);
+            centerStr(s4, 56, "pair:");
+            s4.setFont(u8g2_font_5x7_tf);
+            centerStr(s4, 68, AM_BLE_NAME);
+            s4.setFont(u8g2_font_6x10_tf);
         }
-        snprintf(buf, sizeof(buf), "spd %u  acc %s", settings.speed, kAccelNames[settings.accel]);
-        centerStr(s4, 63, buf);
+        snprintf(buf, sizeof(buf), "spd %u", settings.speed);
+        centerStr(s4, 104, buf);
+        snprintf(buf, sizeof(buf), "acc %s", kAccelNames[settings.accel]);
+        centerStr(s4, 116, buf);
     }
     display.push();
 }
@@ -302,7 +312,9 @@ void setup() {
 
     store.begin("airmouse", &settings, kFields, sizeof(kFields) / sizeof(kFields[0]), 1000);
 
-    display.begin();
+    ds::DisplayConfig cfg;
+    cfg.rotation = U8G2_R1;   // 기본 R2(가로)에서 90° 돌려 세로로 쥐었을 때 화면 1 쪽이 위 (Page_Turner와 같다)
+    display.begin(cfg);
     display.setBrightness(kBrightness);
 
     ds::ButtonTiming t;
@@ -312,7 +324,7 @@ void setup() {
 
     for (int i = 0; i < ds::kNumScreens; i++) display.screen(i).clearBuffer();
     drawLabel(display.screen(1), "Hold", "still");
-    drawLabel(display.screen(2), "gyro", "check");
+    drawLabel(display.screen(2), "gyro", "check");   // 세로 화면이라 각 화면 가운데에 그린다
     display.push();
     display.waitIdle();
 

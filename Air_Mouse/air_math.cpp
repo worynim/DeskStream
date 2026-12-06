@@ -16,14 +16,14 @@ Vec3 normalize(Vec3 a, Vec3 fallback) {
     return l > 1e-6f ? a * (1.0f / l) : fallback;
 }
 
-// 센서 축: Tilt_Level 실기 기준 월드 x(화면 오른쪽) = -ax, 월드 z(화면에서 나오는 쪽) = +az.
-// 화면 1은 왼쪽 끝이므로 화면 1 쪽 = 센서 +x.
+// 센서 축: 0.1.0은 Tilt_Level 기준으로 화면 1 쪽 = 센서 +x라고 봤지만, V2 실기(2026-12-06)에서 END 1로 쥐고
+// 앞을 들면 커서가 아래로 갔다 — 앞 방향이 반대였다. 그래서 화면 1 쪽 = 센서 -x로 둔다 (좌우 = 요는 앞 방향과 무관).
 Vec3 forwardAxis(Grip g) {
     switch (g) {
-        case Grip::End4: return {-1, 0, 0};
+        case Grip::End4: return {1, 0, 0};
         case Grip::Back: return {0, 0, -1};   // 화면이 나를 보고, 뒷면이 PC를 향한다
         case Grip::End1:
-        default: return {1, 0, 0};
+        default: return {-1, 0, 0};
     }
 }
 
