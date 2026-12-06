@@ -65,7 +65,7 @@ ESP32를 리셋해도 MPU는 리셋되지 않으므로 시작할 때 먼저 MPU�
 
 ## 빌드
 
-[웹 플래셔](https://worynim.github.io/DeskStream/)(19번)에서 바로 굽거나, 기기의 런처 목록에서 설치합니다. 직접 빌드하려면:
+[웹 플래셔](https://worynim.github.io/DeskStream/)(20번)에서 바로 굽거나, 기기의 런처 목록에서 설치합니다. 직접 빌드하려면:
 
 - 라이브러리: DeskStreamCore(`bash scripts/link-arduino-lib.sh`), U8g2
 - 보드: `esp32:esp32:makergo_c3_supermini`, CPU 160MHz, 기본 파티션

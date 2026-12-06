@@ -9,7 +9,7 @@
 - 라이브러리 원본: [`libraries/DeskStreamCore/`](./libraries/DeskStreamCore/) (현재 0.7.0, README·RELEASE_NOTES 참조)
 - 하드웨어: [`hardware.md`](./hardware.md) — ESP32-C3 SuperMini, SSD1306 128x64 × 4, 버튼 4개, 부저.
   설계할 때 알아야 할 물리 구조(화면을 누르면 버튼, 화면 사이 틈, 여분 핀)는 §3.1
-- 프로젝트 목록: [`firmware/projects.json`](./firmware/projects.json) — 웹 플래셔·런처 번호 1~21 (0 = 런처)
+- 프로젝트 목록: [`firmware/projects.json`](./firmware/projects.json) — 웹 플래셔·런처 번호 1~22 (0 = 런처)
 - 사용 예(실제 프로젝트):
   - `Hangeul_Clock` — 전 모듈 (WiFi·NTP·설정 저장·웹 설정)
   - `Universal_Timer` — 이벤트 조회·자동 반복
@@ -19,6 +19,7 @@
   - `Desk_Runner` — 원버튼 게임(화면 3개 + 버튼 화면 1개), 화면 틈을 반영한 월드 좌표, 왼손 모드
   - `Tilt_Fluid` — MPU-6050을 화면 HW I2C 버스에 함께 연결, 화면 틈을 반영한 584x64 수조
   - `Tilt_Level` — MPU-6050 공유 버스 + DMP(빌린 버스로 펌웨어 올리기·읽기, 시작 때 자이로 오프셋, 가속도 → DMP 전환), 180° 돌려 두 번 재는 보정(NVS 저장), 세움/눕힘 자세 자동 인식
+  - `Air_Mouse` — MPU-6050 자이로 공유 버스 + NimBLE HID 마우스(상대·절대 리포트), 중력 추적 요·피치, 클릭 흔들림 막기(지연 버퍼)
   - `Morse_Trainer` — 화면 하나를 키로 쓰기(`isPressed`), 길게 눌러 런처 복귀
   - `Tune_Tempo` — GPIO 0 아날로그 마이크 연속 ADC 입력, 런처 복귀
 
@@ -372,7 +373,7 @@ server.begin();
 - 순수 로직이면 `src/`에 Arduino 의존 없이 두고 `test/`에 테스트를 추가한 뒤 `test/run_all.sh` 표에 등록한다.
 - `library.properties`의 `version`과 `DeskStreamCore.h`의 `DS_CORE_VERSION`을 함께 올리고,
   `libraries/DeskStreamCore/RELEASE_NOTES.md`에 기록한다 (호환이 깨지면 명시).
-- **이 라이브러리를 쓰는 모든 스케치를 다시 빌드한다** (지금은 저장소의 21개 프로젝트 전부). 특히 앱 크기를 확인한다 (§2, 1.5MB).
+- **이 라이브러리를 쓰는 모든 스케치를 다시 빌드한다** (지금은 저장소의 22개 프로젝트 전부). 특히 앱 크기를 확인한다 (§2, 1.5MB).
   `tools/collect-firmware.mjs`는 라이브러리가 바이너리보다 새로우면 그 스케치를 "다시 export" 대상으로 알려 준다.
 
 ```bash

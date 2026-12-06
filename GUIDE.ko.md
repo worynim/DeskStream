@@ -14,7 +14,7 @@
 
 여러 프로젝트가 함께 쓰는 기능(화면 엔진, 버튼, 부저, WiFi, NTP, 설정 저장, 웹 설정 엔진)을
 Arduino 라이브러리 [`libraries/DeskStreamCore`](./libraries/DeskStreamCore/README.ko.md)로 모으고 있습니다.
-**21개 프로젝트 전부**가 이 라이브러리를 씁니다 (화면 전송 HW 1.1MHz + 고속 SW I2C, 바뀐 타일만 병렬 전송 — 한글 시계 실측 4화면 45.7fps).
+**22개 프로젝트 전부**가 이 라이브러리를 씁니다 (화면 전송 HW 1.1MHz + 고속 SW I2C, 바뀐 타일만 병렬 전송 — 한글 시계 실측 4화면 45.7fps).
 
 ### 최초 설정 (PC마다 1회)
 
@@ -73,7 +73,7 @@ WiFi 설정 포털은 DeskStreamCore에 들어 있어 WiFiManager는 필요 없�
 
 ## 🌐 웹 플래셔 (Web Flasher)
 
-**https://worynim.github.io/DeskStream/** — Chrome/Edge 데스크톱 또는 Android Chrome에서 USB로 연결한 ESP32-C3 보드에 21개 프로젝트를 브라우저에서 바로 플래시할 수 있습니다. 별도 프로그램 설치가 필요 없습니다.
+**https://worynim.github.io/DeskStream/** — Chrome/Edge 데스크톱 또는 Android Chrome에서 USB로 연결한 ESP32-C3 보드에 22개 프로젝트를 브라우저에서 바로 플래시할 수 있습니다. 별도 프로그램 설치가 필요 없습니다.
 
 - **Web Serial + [esptool-js](https://github.com/espressif/esptool-js)** 기반. Chrome/Edge 데스크톱, **Android Chrome 148+ (USB OTG)** 지원. iPhone/iPad(Safari)·Firefox Android·인앱 브라우저는 불가
 - **한국어 / English UI** 지원 — 페이지 우측 상단에서 전환 (브라우저 언어 자동 감지, 선택값 저장)
@@ -81,7 +81,7 @@ WiFi 설정 포털은 DeskStreamCore에 들어 있어 WiFiManager는 필요 없�
 - 기본 플래시는 **NVS(WiFi·표시 설정) 보존**, 필요 시 "전체 지우기" 옵션 제공
 - **런처(esp-launcher)** 항목: 보드 화면에서 펌웨어를 골라 Wi-Fi로 설치하는 런처를 설치합니다 ([아래](#-런처-esp-launcher))
 - 펌웨어 **SHA-256**(다운로드) 및 **MD5**(쓰기 후) 무결성 검증, 플래시 후 자동 재부팅
-- 21개 프로젝트(웹 플래셔 순서): 한글/영어/중국어 시계, 세계 시계, 범용 타이머, 스마트 정보 스테이션, GPS 대시보드, 무선 환경 분석기, 시스템 상태 모니터, 화면 스트리머, AI 에이전트 모니터, DS DECK, 페이지 터너, 사운드 비주얼라이저, 튜너 & 메트로놈, 게임 오브 라이프, 데스크 러너, 기울기 유체, 수평계, 모스 부호 연습기, 초광폭 OLED 테스트
+- 22개 프로젝트(웹 플래셔 순서): 한글/영어/중국어 시계, 세계 시계, 범용 타이머, 스마트 정보 스테이션, GPS 대시보드, 무선 환경 분석기, 시스템 상태 모니터, 화면 스트리머, AI 에이전트 모니터, DS DECK, 페이지 터너, 에어 마우스, 사운드 비주얼라이저, 튜너 & 메트로놈, 게임 오브 라이프, 데스크 러너, 기울기 유체, 수평계, 모스 부호 연습기, 초광폭 OLED 테스트
 - **한글 시계 BB(Hangeul_Clock_bitbang_i2c)는 1.3" SH1106 · 4-bus 회로 구성이 달라 웹 플래셔 대상에서 제외**됩니다.
   하드웨어가 달라 2026-11-08부터 별도 폴더 **DeskStream_V2**에서 관리합니다.
 

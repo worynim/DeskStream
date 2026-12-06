@@ -77,7 +77,7 @@ Sketches using it: Hangeul_Clock (v2.11.0+), ENG_Clock (v1.1.0+), Chinese_Clock 
 Universal_Timer (v1.1.0+), Stats_Monitor (v1.6.0+), GPS_DASH (v2.7.0+), DS_DECK (v1.6.0+), Smart_Info_Station (v2.10.0+),
 Sound_Visualizer_4_OLEDs (v3.5.0+), Screen_To_OLEDs (v2.3.0+), OLED_Wide_test (v1.3.0+), Agent_Monitor (v0.1.0+),
 Wireless_Analyzer (v0.1.0+), World_Clock (v0.1.0+), Page_Turner (v0.1.0+),
-Tune_Tempo (v0.0.2+), Desk_Runner (v0.1.0+), Tilt_Fluid (v0.1.0+), Tilt_Level (v0.1.0+), Morse_Trainer (v0.2.0+) — all 21 projects in the repository.
+Tune_Tempo (v0.0.2+), Desk_Runner (v0.1.0+), Tilt_Fluid (v0.1.0+), Tilt_Level (v0.1.0+), Morse_Trainer (v0.2.0+), Air_Mouse (v0.1.0+) — all 22 projects in the repository.
 
 ## Tests
 

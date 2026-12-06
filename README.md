@@ -18,7 +18,7 @@ https://www.youtube.com/playlist?list=PL2He47zwR3XjQv_0kjdzW76SOO_vlLyVU
 - Details: see [hardware.md](./hardware.md)
 
 ## 📁 Sub-Projects
-21 programs for the DeskStream board. The numbers match the web flasher and launcher list (0 is the launcher).
+22 programs for the DeskStream board. The numbers match the web flasher and launcher list (0 is the launcher).
 Click a name to open that project's README.
 
 | # | Project | Description |
@@ -40,15 +40,16 @@ Click a name to open that project's README.
 | | **Bluetooth input** | |
 | 12 | [DS_DECK](./DS_DECK/) (v1.6.1) | Four-button BLE macro pad |
 | 13 | [Page_Turner](./Page_Turner/) (v1.1.0) | BLE page turner for web novels, webtoons, Shorts and slides |
+| 14 | [Air_Mouse](./Air_Mouse/) (v0.1.0) | BLE air mouse: wave the board to move the cursor (MPU-6050 gyro), clicks on screens 1–2 without cursor jiggle |
 | | **Graphics & demos** | |
-| 14 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/) (v3.6.0) | 128-band audio visualizer from a microphone |
-| 15 | [Tune_Tempo](./Tune_Tempo/) (v0.1.5) | Microphone instrument tuner (with string number) and metronome |
-| 16 | [Game_Of_Life](./Game_Of_Life/) (v1.1.1) | Game of Life on 512x64 |
-| 17 | [Desk_Runner](./Desk_Runner/) (v0.5.0) | One-button runner game: jump with screen 4, collect nuts and stars, chiptune music; keeps getting harder with levels |
-| 18 | [Tilt_Fluid](./Tilt_Fluid/) (v0.1.0) | Particle fluid in one long tank across the four screens, tilted with an MPU-6050: water (FLIP), sand, honey |
-| 19 | [Tilt_Level](./Tilt_Level/) (v0.2.0) | MPU-6050 spirit level: a bar vial across the four screens when standing, a round bubble when lying flat, calibration by measuring twice turned 180°, steady bubble from the chip's DMP |
-| 20 | [Morse_Trainer](./Morse_Trainer/) (v0.3.0) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order letter practice and a five-level word mode, automatic level-up |
-| 21 | [OLED_Wide_test](./OLED_Wide_test/) (v1.3.1) | Demo that drives the four screens as one 512x64 screen |
+| 15 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/) (v3.6.0) | 128-band audio visualizer from a microphone |
+| 16 | [Tune_Tempo](./Tune_Tempo/) (v0.1.5) | Microphone instrument tuner (with string number) and metronome |
+| 17 | [Game_Of_Life](./Game_Of_Life/) (v1.1.1) | Game of Life on 512x64 |
+| 18 | [Desk_Runner](./Desk_Runner/) (v0.5.0) | One-button runner game: jump with screen 4, collect nuts and stars, chiptune music; keeps getting harder with levels |
+| 19 | [Tilt_Fluid](./Tilt_Fluid/) (v0.1.0) | Particle fluid in one long tank across the four screens, tilted with an MPU-6050: water (FLIP), sand, honey |
+| 20 | [Tilt_Level](./Tilt_Level/) (v0.2.0) | MPU-6050 spirit level: a bar vial across the four screens when standing, a round bubble when lying flat, calibration by measuring twice turned 180°, steady bubble from the chip's DMP |
+| 21 | [Morse_Trainer](./Morse_Trainer/) (v0.3.0) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order letter practice and a five-level word mode, automatic level-up |
+| 22 | [OLED_Wide_test](./OLED_Wide_test/) (v1.3.1) | Demo that drives the four screens as one 512x64 screen |
 
 ## 🚀 Getting Started
 

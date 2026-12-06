@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-05",
+  "updated": "2026-12-06",
   "firmwares": [
     {
       "id": "Hangeul_Clock",
@@ -185,9 +185,23 @@
       "descEn": "A Bluetooth remote you hold upright to turn web-novel and webtoon pages and YouTube Shorts with your thumb; also a camera shutter (with delay) and slide clicker"
     },
     {
+      "id": "Air_Mouse",
+      "name": "14 에어 마우스",
+      "nameEn": "14 Air Mouse",
+      "version": "0.1.0",
+      "chip": "esp32c3",
+      "board": "deskstream_c3",
+      "layout": "ds4m-v1",
+      "url": "https://worynim.github.io/DeskStream/firmware/Air_Mouse/Air_Mouse.ino.bin",
+      "size": 727456,
+      "sha256": "f8d69c85bd209d6992ed8a4660b890ff6080c796986fd50eada116d713522844",
+      "desc": "보드를 손에 쥐고 흔들어 PC 커서를 움직이는 블루투스 마우스. MPU-6050 자이로로 손 회전을 읽고, 중력을 추적해 비틀어 쥐어도 좌우가 수평. 클릭할 때 커서가 흔들리지 않게 막고, 내려놓으면 멈춘다",
+      "descEn": "A Bluetooth mouse you wave in the air: an MPU-6050 gyro reads your hand's rotation, gravity tracking keeps left-right level even when you hold it twisted, clicks don't jiggle the cursor, and it stops when you put it down"
+    },
+    {
       "id": "Sound_Visualizer_4_OLEDs",
-      "name": "14 사운드 비주얼라이저",
-      "nameEn": "14 Sound Visualizer",
+      "name": "15 사운드 비주얼라이저",
+      "nameEn": "15 Sound Visualizer",
       "version": "3.6.0",
       "chip": "esp32c3",
       "board": "deskstream_c3",
@@ -200,8 +214,8 @@
     },
     {
       "id": "Tune_Tempo",
-      "name": "15 튜너 & 메트로놈",
-      "nameEn": "15 Tune & Tempo",
+      "name": "16 튜너 & 메트로놈",
+      "nameEn": "16 Tune & Tempo",
       "version": "0.1.5",
       "chip": "esp32c3",
       "board": "deskstream_c3",
@@ -214,8 +228,8 @@
     },
     {
       "id": "Game_Of_Life",
-      "name": "16 게임 오브 라이프",
-      "nameEn": "16 Game of Life",
+      "name": "17 게임 오브 라이프",
+      "nameEn": "17 Game of Life",
       "version": "1.1.1",
       "chip": "esp32c3",
       "board": "deskstream_c3",
@@ -228,8 +242,8 @@
     },
     {
       "id": "Desk_Runner",
-      "name": "17 데스크 러너",
-      "nameEn": "17 Desk Runner",
+      "name": "18 데스크 러너",
+      "nameEn": "18 Desk Runner",
       "version": "0.5.0",
       "chip": "esp32c3",
       "board": "deskstream_c3",
@@ -242,8 +256,8 @@
     },
     {
       "id": "Tilt_Fluid",
-      "name": "18 기울기 유체",
-      "nameEn": "18 Tilt Fluid",
+      "name": "19 기울기 유체",
+      "nameEn": "19 Tilt Fluid",
       "version": "0.1.0",
       "chip": "esp32c3",
       "board": "deskstream_c3",
@@ -256,8 +270,8 @@
     },
     {
       "id": "Tilt_Level",
-      "name": "19 수평계",
-      "nameEn": "19 Spirit Level",
+      "name": "20 수평계",
+      "nameEn": "20 Spirit Level",
       "version": "0.2.0",
       "chip": "esp32c3",
       "board": "deskstream_c3",
@@ -270,8 +284,8 @@
     },
     {
       "id": "Morse_Trainer",
-      "name": "20 모스 부호 연습기",
-      "nameEn": "20 Morse Trainer",
+      "name": "21 모스 부호 연습기",
+      "nameEn": "21 Morse Trainer",
       "version": "0.3.0",
       "chip": "esp32c3",
       "board": "deskstream_c3",
@@ -284,8 +298,8 @@
     },
     {
       "id": "OLED_Wide_test",
-      "name": "21 초광폭 OLED 테스트",
-      "nameEn": "21 Ultra-wide OLED Test",
+      "name": "22 초광폭 OLED 테스트",
+      "nameEn": "22 Ultra-wide OLED Test",
       "version": "1.3.1",
       "chip": "esp32c3",
       "board": "deskstream_c3",

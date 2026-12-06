@@ -9,7 +9,7 @@ Projects used to copy this code into each sketch, and the copies drifted apart. 
 - Library source: [`libraries/DeskStreamCore/`](./libraries/DeskStreamCore/) (currently 0.7.0; see its README and RELEASE_NOTES)
 - Hardware: [`hardware.md`](./hardware.md) — ESP32-C3 SuperMini, SSD1306 128x64 × 4, 4 buttons, buzzer.
   The physical facts you need when designing (pressing a screen presses a button, the gaps between screens, spare pins) are in §3.1
-- Project list: [`firmware/projects.json`](./firmware/projects.json) — web flasher / launcher numbers 1–21 (0 = launcher)
+- Project list: [`firmware/projects.json`](./firmware/projects.json) — web flasher / launcher numbers 1–22 (0 = launcher)
 - Examples (real projects):
   - `Hangeul_Clock` — every module (WiFi, NTP, settings storage, web settings)
   - `Universal_Timer` — event polling, auto-repeat
@@ -19,6 +19,7 @@ Projects used to copy this code into each sketch, and the copies drifted apart. 
   - `Desk_Runner` — one-button game (3 display screens + 1 button screen), world coordinates that include the screen gaps, left-handed mode
   - `Tilt_Fluid` — MPU-6050 sharing the display HW I2C bus, a 584x64 tank that includes the screen gaps
   - `Tilt_Level` — MPU-6050 on the shared bus with its DMP (firmware load and read over the borrowed bus, gyro offset at start, accel → DMP handover), calibration by measuring twice turned 180° (saved in NVS), automatic standing/flat pose detection
+  - `Air_Mouse` — MPU-6050 gyro on the shared bus + NimBLE HID mouse (relative + absolute reports), gravity tracking for yaw/pitch, click-jiggle guard (delay buffer)
   - `Morse_Trainer` — one screen used as a key (`isPressed`), long press to return to the launcher
   - `Tune_Tempo` — continuous ADC input from an analog mic on GPIO 0, launcher return
 
@@ -373,7 +374,7 @@ server.begin();
 - Pure logic goes in `src/` with no Arduino dependency; add tests in `test/` and register them in the `test/run_all.sh` table.
 - Bump `version` in `library.properties` and `DS_CORE_VERSION` in `DeskStreamCore.h` together, and record the change in
   `libraries/DeskStreamCore/RELEASE_NOTES.md` (say so explicitly if compatibility breaks).
-- **Rebuild every sketch that uses the library** (currently all 21 projects in the repository). Check app sizes in particular (§2, 1.5MB).
+- **Rebuild every sketch that uses the library** (currently all 22 projects in the repository). Check app sizes in particular (§2, 1.5MB).
   `tools/collect-firmware.mjs` flags a sketch for re-export when the library is newer than its binary.
 
 ```bash
