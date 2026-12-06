@@ -1021,7 +1021,7 @@
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "icon": "📟",
       "order": 21,
       "description": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를, 단어 모드는 난이도 5단계 단어를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
@@ -1036,9 +1036,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-05T19:15:51.693Z",
+      "exportedAt": "2026-12-06T16:55:12.594Z",
       "sourcePath": "Morse_Trainer",
-      "sourceCommit": "1f50d62d35a07b03e1555784e142f14c2cee30a9",
+      "sourceCommit": "f18b6d33600c964a81fc31e70786cf9e892126f9",
       "images": [
         {
           "offset": "0x0",
@@ -1061,8 +1061,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Morse_Trainer/Morse_Trainer.ino.bin",
-          "size": 463920,
-          "sha256": "c001b5e534b0b31c84bba12ec5a8bad7e0635dded13eac1ae02d0fbbd33e5443"
+          "size": 464736,
+          "sha256": "67931f6ce24fe8a53089a1ade6fe9497ce86e6ac9f11c9ab8f58418d57a96843"
         }
       ]
     },

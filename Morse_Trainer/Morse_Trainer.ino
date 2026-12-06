@@ -262,6 +262,33 @@ static constexpr int kBandY = 54;
 static void drawCentered(U8G2& s, int y, const char* str) { s.drawStr((128 - s.getStrWidth(str)) / 2, y, str); }
 static void drawRight(U8G2& s, int xRight, int y, const char* str) { s.drawStr(xRight - s.getStrWidth(str), y, str); }
 
+/**
+ * @brief 글을 그리고 숫자 0마다 빗금(오른쪽 위 → 왼쪽 아래)을 긋는다 — 글자 O와 구분
+ * @details 지금 그리는 색 그대로 그어 반전 칸 안에서도 맞는다. 큰 글꼴(높이 16px 이상)은 2px.
+ *          0의 왼쪽 = 앞 글자들의 전진 폭 = getStrWidth("…0") − getStrWidth("0")
+ *          (getStrWidth는 마지막 글자만 글리프 폭으로 재므로 앞부분만 재면 짧게 나온다).
+ *          글자·단어를 보여 주는 곳에만 쓴다 (점수·속도 숫자는 그대로).
+ */
+static void drawStrZ(U8G2& s, int x, int y, const char* str) {
+    s.drawStr(x, y, str);
+    if (!strchr(str, '0')) return;
+    const int asc = s.getAscent();
+    const int w = s.getStrWidth("0");
+    const int thick = asc >= 16 ? 2 : 1;
+    const int dx = w >= 10 ? w / 5 : 1, dy = asc >= 10 ? asc / 6 : 1;
+    char pre[48];
+    for (int i = 0; str[i] && i + 1 < (int)sizeof(pre); i++) {
+        if (str[i] != '0') continue;
+        memcpy(pre, str, (size_t)i + 1);
+        pre[i + 1] = 0;
+        const int x0 = x + s.getStrWidth(pre) - w;
+        const int shift = thick > 1 ? 1 : 0;
+        for (int t = 0; t < thick; t++)
+            s.drawLine(x0 + w - 1 - dx - t - shift, y - asc + dy, x0 + dx - t + shift, y - 1 - dy);
+    }
+}
+static void drawCenteredZ(U8G2& s, int y, const char* str) { drawStrZ(s, (128 - s.getStrWidth(str)) / 2, y, str); }
+
 /** 화면 아래 띠에 그 화면(=버튼)의 역할. 누르고 있으면 띠를 비워 눌림을 보여 준다 */
 static void drawBand(uint8_t idx, const char* label, const char* hold = nullptr) {
     U8G2& s = display.screen(idx);
@@ -354,7 +381,7 @@ static void drawCurrent(uint32_t now, const char* bandLabel) {
         drawCentered(s, 41, "<DEL");
     } else if (ch) {
         char buf[2] = {ch, 0};
-        drawCentered(s, 41, buf);
+        drawCenteredZ(s, 41, buf);
         if (live) {   // 아직 정해지지 않은 예상 글자 — 테두리
             const int w = s.getStrWidth(buf);
             s.drawFrame((128 - w) / 2 - 4, 21, w + 8, 23);
@@ -393,7 +420,7 @@ static void drawTextArea() {
         s.setFont(u8g2_font_9x15_tr);
         for (int r = 0; r < kTextLinesPerScreen; r++) {
             const int li = k * kTextLinesPerScreen + r;
-            if (li < n) s.drawStr(0, 13 + r * 17, lines[li]);
+            if (li < n) drawStrZ(s, 0, 13 + r * 17, lines[li]);
         }
     }
     // 커서: 마지막 줄 끝에 깜빡이는 밑줄
@@ -422,7 +449,7 @@ static void renderPractice(uint32_t now) {
         if (cfg.hint || (fbShow && !fbOk)) drawElements(s, 64, 5, morseEncode(t));
         s.setFont(u8g2_font_logisoso42_tr);
         char buf[2] = {t, 0};
-        drawCentered(s, 52, buf);
+        drawCenteredZ(s, 52, buf);
         drawBand(pos(3), "> WORDS");
     }
     {   // 점수 (P2)
@@ -452,7 +479,7 @@ static void renderPractice(uint32_t now) {
         set[n] = 0;
         s.setFont(u8g2_font_5x8_tr);
         const int maxChars = 25;
-        s.drawStr(0, 51, n > maxChars ? set + (n - maxChars) : set);
+        drawStrZ(s, 0, 51, n > maxChars ? set + (n - maxChars) : set);
         drawBand(pos(2), "SKIP");
     }
     drawCurrent(now, "PLAY QUESTION");
@@ -480,10 +507,10 @@ static void drawWord(U8G2& s) {
         if (i < done) {   // 친 글자
             s.drawBox(x, 17, cw, 25);
             s.setDrawColor(0);
-            s.drawStr(x + 1, 38, c);
+            drawStrZ(s, x + 1, 38, c);
             s.setDrawColor(1);
         } else {
-            s.drawStr(x + 1, 38, c);
+            drawStrZ(s, x + 1, 38, c);
         }
         if (i == done && want) {
             s.drawBox(x, 43, cw, 2);
@@ -603,7 +630,7 @@ static void renderSetup() {
             set[cfg.level] = 0;
             s.setFont(u8g2_font_5x8_tr);
             const int n = cfg.level, maxChars = 25;
-            drawCentered(s, 48, n > maxChars ? set + (n - maxChars) : set);
+            drawCenteredZ(s, 48, n > maxChars ? set + (n - maxChars) : set);
         }
         if (setupItem == ItWordLevel) {
             s.setFont(u8g2_font_5x8_tr);

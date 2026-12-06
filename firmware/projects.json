@@ -290,7 +290,7 @@
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "icon": "📟",
       "order": 21,
       "sourcePath": "Morse_Trainer",
