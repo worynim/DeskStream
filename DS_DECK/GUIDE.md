@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# DS DECK Detailed Guide - v1.6.1
+# DS DECK Detailed Guide - v1.7.0
 
 The detailed companion to the [README](README.md).
 

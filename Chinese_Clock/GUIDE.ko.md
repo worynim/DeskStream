@@ -1,6 +1,6 @@
 [English](GUIDE.md) | **한국어**
 
-# Chinese Clock 상세 가이드 - v1.1.1
+# Chinese Clock 상세 가이드 - v1.2.0
 
 [README](README.ko.md)의 자세한 설명입니다. 설계 근거와 구현 기록(계획 정정·가정·결함)은 [`PLAN.md`](./PLAN.md)에 있습니다.
 

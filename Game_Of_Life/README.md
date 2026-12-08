@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# DeskStream Game of Life 🧬 - v1.1.1
+# DeskStream Game of Life 🧬 - v1.2.0
 
 Standalone firmware that runs **Conway's Game of Life** on the 512x64 screen made of the four OLEDs. No WiFi or PC needed — just power.
 

@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 
-#define DESK_RUNNER_VERSION "0.5.0"
+#define DESK_RUNNER_VERSION "0.6.0"
 
 namespace dr {
 

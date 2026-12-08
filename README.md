@@ -24,32 +24,32 @@ Click a name to open that project's README.
 | # | Project | Description |
 |---|---|---|
 | | **Clocks & time** | |
-| 1 | [Hangeul_Clock](./Hangeul_Clock/) (v2.11.1) | High-quality font Korean word clock |
-| 2 | [ENG_Clock](./ENG_Clock/) (v1.1.1) | High-quality font English word clock |
-| 3 | [Chinese_Clock](./Chinese_Clock/) (v1.1.1) | High-quality font Chinese character clock (Simplified/Traditional) |
-| 4 | [World_Clock](./World_Clock/) (v0.1.0) | Four world cities, one per screen |
-| 5 | [Universal_Timer](./Universal_Timer/) (v1.3.0) | Countdown timer with hours/minutes/seconds set per screen |
+| 1 | [Hangeul_Clock](./Hangeul_Clock/) (v2.12.0) | High-quality font Korean word clock |
+| 2 | [ENG_Clock](./ENG_Clock/) (v1.2.0) | High-quality font English word clock |
+| 3 | [Chinese_Clock](./Chinese_Clock/) (v1.2.0) | High-quality font Chinese character clock (Simplified/Traditional) |
+| 4 | [World_Clock](./World_Clock/) (v0.2.0) | Four world cities, one per screen |
+| 5 | [Universal_Timer](./Universal_Timer/) (v1.4.0) | Countdown timer with hours/minutes/seconds set per screen |
 | | **Information & measurement** | |
 | 6 | [Smart_Info_Station](./Smart_Info_Station/) (v2.14.1) | Weather, air quality, stocks, exchange rates, YouTube and more |
 | 7 | [GPS_DASH](./GPS_DASH/) (v2.8.0) | GPS dashboard with speed, compass and altitude |
-| 8 | [Wireless_Analyzer](./Wireless_Analyzer/) (v0.5.1) | 2.4GHz channel congestion, AP and BLE device analyzer |
+| 8 | [Wireless_Analyzer](./Wireless_Analyzer/) (v0.6.0) | 2.4GHz channel congestion, AP and BLE device analyzer |
 | | **PC companions** | |
-| 9 | [Stats_Monitor](./Stats_Monitor/) (v1.6.1) | PC/Mac CPU, GPU, RAM and temperature monitor |
-| 10 | [Screen_To_OLEDs](./Screen_To_OLEDs/) (v2.3.1) | Streams part of the Mac screen to 512x64 in real time |
+| 9 | [Stats_Monitor](./Stats_Monitor/) (v1.7.0) | PC/Mac CPU, GPU, RAM and temperature monitor |
+| 10 | [Screen_To_OLEDs](./Screen_To_OLEDs/) (v2.4.0) | Streams part of the Mac screen to 512x64 in real time |
 | 11 | [Agent_Monitor](./Agent_Monitor/) (v0.8.6) | Claude Code session status and permission approval |
 | | **Bluetooth input** | |
-| 12 | [DS_DECK](./DS_DECK/) (v1.6.1) | Four-button BLE macro pad |
-| 13 | [Page_Turner](./Page_Turner/) (v1.1.0) | BLE page turner for web novels, webtoons, Shorts and slides |
+| 12 | [DS_DECK](./DS_DECK/) (v1.7.0) | Four-button BLE macro pad |
+| 13 | [Page_Turner](./Page_Turner/) (v1.2.0) | BLE page turner for web novels, webtoons, Shorts and slides |
 | 14 | [Air_Mouse](./Air_Mouse/) (v0.3.0) | BLE air mouse: wave the board to move the cursor (MPU-6050 gyro), clicks on screens 1–2 without cursor jiggle |
 | | **Graphics & demos** | |
-| 15 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/) (v3.6.0) | 128-band audio visualizer from a microphone |
-| 16 | [Tune_Tempo](./Tune_Tempo/) (v0.1.5) | Microphone instrument tuner (with string number) and metronome |
-| 17 | [Game_Of_Life](./Game_Of_Life/) (v1.1.1) | Game of Life on 512x64 |
-| 18 | [Desk_Runner](./Desk_Runner/) (v0.5.0) | One-button runner game: jump with screen 4, collect nuts and stars, chiptune music; keeps getting harder with levels |
-| 19 | [Tilt_Fluid](./Tilt_Fluid/) (v0.1.0) | Particle fluid in one long tank across the four screens, tilted with an MPU-6050: water (FLIP), sand, honey |
-| 20 | [Tilt_Level](./Tilt_Level/) (v0.2.1) | MPU-6050 spirit level: a bar vial across the four screens when standing, a round bubble when lying flat, calibration by measuring twice turned 180°, steady bubble from the chip's DMP |
-| 21 | [Morse_Trainer](./Morse_Trainer/) (v0.3.1) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order letter practice and a five-level word mode, automatic level-up |
-| 22 | [OLED_Wide_test](./OLED_Wide_test/) (v1.3.1) | Demo that drives the four screens as one 512x64 screen |
+| 15 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/) (v3.7.0) | 128-band audio visualizer from a microphone |
+| 16 | [Tune_Tempo](./Tune_Tempo/) (v0.2.0) | Microphone instrument tuner (with string number) and metronome |
+| 17 | [Game_Of_Life](./Game_Of_Life/) (v1.2.0) | Game of Life on 512x64 |
+| 18 | [Desk_Runner](./Desk_Runner/) (v0.6.0) | One-button runner game: jump with screen 4, collect nuts and stars, chiptune music; keeps getting harder with levels |
+| 19 | [Tilt_Fluid](./Tilt_Fluid/) (v0.2.1) | Particle fluid in one long tank across the four screens, tilted with an MPU-6050: water (FLIP), sand, honey |
+| 20 | [Tilt_Level](./Tilt_Level/) (v0.3.1) | MPU-6050 spirit level: a bar vial across the four screens when standing, a round bubble when lying flat, calibration by measuring twice turned 180°, steady bubble from the chip's DMP |
+| 21 | [Morse_Trainer](./Morse_Trainer/) (v0.4.1) | Morse code trainer: press a screen as the telegraph key; adaptive speed, Koch-order letter practice and a five-level word mode, automatic level-up |
+| 22 | [OLED_Wide_test](./OLED_Wide_test/) (v1.4.1) | Demo that drives the four screens as one 512x64 screen |
 
 ## 🚀 Getting Started
 

@@ -7,7 +7,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define WA_FW_VERSION "0.5.1"
+#define WA_FW_VERSION "0.6.0"
 
 // --- WiFi 스캔 ---
 #define WA_COUNTRY_CODE     "KR"    // 채널 1~13

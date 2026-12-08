@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# Chinese Clock (Chinese Word Clock) - v1.1.1
+# Chinese Clock (Chinese Word Clock) - v1.2.0
 
 A clock that syncs time over NTP and shows hours, minutes and seconds in **Chinese characters** on four OLEDs. It keeps the structure of `Hangeul_Clock` / `ENG_Clock` and replaces only the text with Chinese.
 

@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Sound Visualizer 4 OLEDs Detailed Guide - v3.6.0
+# Sound Visualizer 4 OLEDs Detailed Guide - v3.7.0
 
 The detailed companion to the [README](README.md).
 

@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# DeskStream Game of Life 🧬 - v1.1.1
+# DeskStream Game of Life 🧬 - v1.2.0
 
 OLED 4개를 이은 512x64 화면에서 **Conway의 생명 게임**을 돌리는 단독 구동 펌웨어입니다. WiFi나 PC 없이 전원만 있으면 됩니다.
 

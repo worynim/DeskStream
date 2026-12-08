@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-#define WORLD_CLOCK_VERSION "0.1.0"
+#define WORLD_CLOCK_VERSION "0.2.0"
 
 /** WiFi 설정 포털의 AP 이름 */
 const char* const kPortalApName = "World_Clock_Setup";

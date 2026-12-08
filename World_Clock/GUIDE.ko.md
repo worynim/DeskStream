@@ -1,6 +1,6 @@
 [English](GUIDE.md) | **한국어**
 
-# World_Clock 상세 가이드 - v0.1.0
+# World_Clock 상세 가이드 - v0.2.0
 
 [README](README.ko.md)의 자세한 설명입니다.
 

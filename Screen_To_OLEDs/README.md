@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# Screen_To_OLEDs (Screen Streamer) - v2.3.1
+# Screen_To_OLEDs (Screen Streamer) - v2.4.0
 
 Captures part of the PC screen in real time and sends it over WiFi (UDP) to DeskStream's four OLEDs (512x64).
 

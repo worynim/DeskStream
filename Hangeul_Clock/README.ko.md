@@ -4,7 +4,7 @@
 
 <img width="879" height="1067" alt="image" src="https://github.com/user-attachments/assets/325bc0a3-bf28-45f6-92ca-6e8ce69a8893" />
 
-# Hangeul Clock (한글 시계) - v2.11.1
+# Hangeul Clock (한글 시계) - v2.12.0
 
 NTP로 시간을 맞춰 4개의 OLED에 시·분·초를 고화질 한글 또는 숫자로 표시하는 시계입니다.
 

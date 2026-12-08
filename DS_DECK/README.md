@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# ⌨️ DS DECK (DeskStream Deck) - v1.6.1
+# ⌨️ DS DECK (DeskStream Deck) - v1.7.0
 
 A macro pad that works like a Bluetooth keyboard with macros on its four buttons. Each button's function is shown on the OLED above it.
 

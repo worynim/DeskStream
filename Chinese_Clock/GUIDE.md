@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Chinese Clock Detailed Guide - v1.1.1
+# Chinese Clock Detailed Guide - v1.2.0
 
 The detailed companion to the [README](README.md). Design rationale and implementation records (plan corrections, assumptions, defects) are in [`PLAN.md`](./PLAN.md).
 

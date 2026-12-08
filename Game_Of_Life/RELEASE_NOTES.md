@@ -1,5 +1,8 @@
 # Release Notes - DeskStream Game of Life
 
+## [v1.2.0] - 2026-12-09
+- 버전 번호를 DeskStream V2와 같게 맞춤. 코드 변경 없음.
+
 ## [v1.1.1] - 2026-11-10
 ### 🔧 DeskStreamCore v0.6.0으로 재빌드
 - 공통 라이브러리 갱신(WiFiManager 의존 제거)에 맞춰 다시 빌드했다. 이 프로젝트는 WiFi 설정 포털을 쓰지 않으므로 **동작 변경은 없다**.

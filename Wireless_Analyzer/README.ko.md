@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# 📡 Wireless_Analyzer: 2.4GHz 무선 환경 분석기 (v0.5.1)
+# 📡 Wireless_Analyzer: 2.4GHz 무선 환경 분석기 (v0.6.0)
 
 ESP32-C3의 WiFi·BLE 무선부를 측정 도구로 써서 주변 2.4GHz 환경을 512x64 화면에 보여주는 단독 장치입니다.
 공유기에 접속하지 않고, PC·인터넷 연결도 필요 없습니다.

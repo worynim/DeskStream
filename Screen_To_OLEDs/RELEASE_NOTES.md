@@ -1,5 +1,8 @@
 # Release Notes - Screen_To_OLEDs
 
+## [펌웨어 2.4.0] - 2026-12-09
+- 버전 번호를 DeskStream V2와 같게 맞춤. 코드 변경 없음.
+
 ## [v2.4.0] - 2026-12-05
 ### 🔄 PC 앱 자동 업데이트 (펌웨어 변경 없음 — 펌웨어는 2.3.1)
 - 켤 때(5초 뒤)와 하루에 한 번 웹 플래셔의 `firmware/clients.json` 에서 최신 버전을 읽어, 더 높으면 GitHub Release(`Screen_To_OLEDs-client-v<버전>`) 실행 파일을 받아 SHA-256 을 대조하고 앱을 바꾼 뒤 다시 시작한다. 스트리밍 중이면 멈출 때까지 기다린다. Agent Monitor 와 같은 `updater.py` 를 복사해 쓴다.

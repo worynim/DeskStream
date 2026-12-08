@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define TILT_LEVEL_VERSION "0.2.1"
+#define TILT_LEVEL_VERSION "0.3.1"
 
 namespace tl {
 

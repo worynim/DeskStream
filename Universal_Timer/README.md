@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# ⏱️ DeskStream Universal Timer - v1.3.0
+# ⏱️ DeskStream Universal Timer - v1.4.0
 
 A countdown timer that shows hours, minutes, seconds and status on the four OLEDs, one each, set with the buttons below them.
 

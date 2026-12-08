@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Wireless_Analyzer Detailed Guide - v0.5.1
+# Wireless_Analyzer Detailed Guide - v0.6.0
 
 The detailed companion to the [README](README.md).
 

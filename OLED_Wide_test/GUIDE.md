@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# OLED_Wide_test Detailed Guide - v1.3.1
+# OLED_Wide_test Detailed Guide - v1.4.1
 
 The detailed companion to the [README](README.md).
 

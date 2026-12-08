@@ -1,5 +1,8 @@
 # Release Notes - DeskStream Tilt Fluid
 
+## [v0.2.1] - 2026-12-09
+- 버전 번호를 DeskStream V2와 같게 맞춤. 코드 변경 없음.
+
 ## [v0.1.0] - 2026-12-01
 ### ✨ 첫 버전
 - 웹 플래셔·런처 18번으로 등록 (앱 446,608 B, 파티션 `default`).

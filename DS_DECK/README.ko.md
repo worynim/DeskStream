@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# ⌨️ DS DECK (DeskStream Deck) - v1.6.1
+# ⌨️ DS DECK (DeskStream Deck) - v1.7.0
 
 버튼 4개에 매크로를 넣어 블루투스 키보드처럼 쓰는 매크로 패드입니다. 각 버튼의 기능은 위쪽 OLED에 표시됩니다.
 

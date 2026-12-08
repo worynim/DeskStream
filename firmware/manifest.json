@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T15:34:45.441Z",
+  "generatedAt": "2026-12-08T23:29:17.814Z",
   "chip": "ESP32-C3",
   "board": "DeskStream (ESP32-C3 SuperMini · 4× OLED)",
   "flashDefaults": {
@@ -61,7 +61,7 @@
     {
       "id": "Hangeul_Clock",
       "name": "한글 시계",
-      "version": "2.11.1",
+      "version": "2.12.0",
       "icon": "🕒",
       "order": 1,
       "description": "NTP 동기화 기반 고화질 한글 단어 시계. 웹 대시보드·폰트 스튜디오 지원",
@@ -109,7 +109,7 @@
     {
       "id": "ENG_Clock",
       "name": "영어 시계",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "icon": "🔤",
       "order": 2,
       "description": "NTP 기반 영어 단어 시계. 2줄 레이아웃·POS 시간대·폰트 스튜디오 지원",
@@ -157,7 +157,7 @@
     {
       "id": "Chinese_Clock",
       "name": "중국어 시계",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "icon": "🀄",
       "order": 3,
       "description": "NTP 기반 중국어 한자 시계. 한글·영어판과 동일한 4화면 32×32 셀 레이아웃",
@@ -205,7 +205,7 @@
     {
       "id": "World_Clock",
       "name": "세계 시계",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "icon": "🌍",
       "order": 4,
       "description": "OLED 화면 하나에 도시 하나씩 지구 위 4곳의 현지 시각을 보여주는 시계. 큰 AM/PM 글자와 해/달 아이콘으로 오전/오후·낮/밤을 구분",
@@ -220,9 +220,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-14T20:12:12.744Z",
+      "exportedAt": "2026-12-08T23:16:45.598Z",
       "sourcePath": "World_Clock",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -246,14 +246,14 @@
           "offset": "0x10000",
           "path": "firmware/World_Clock/World_Clock.ino.bin",
           "size": 1257056,
-          "sha256": "e6df129ca126fe21bf6ad384404e15231591c73ff20ef724d92339bd0070a344"
+          "sha256": "6c825e55d0a9a8e8a901a942b6c24e4d13d74a10009275ea60730714490ffb11"
         }
       ]
     },
     {
       "id": "Universal_Timer",
       "name": "범용 타이머",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "icon": "⏱️",
       "order": 5,
       "description": "4개 OLED로 시·분·초를 설정하고 카운트다운을 수행하는 하드웨어 타이머. 직전 설정 시간 복원 지원",
@@ -397,7 +397,7 @@
     {
       "id": "Wireless_Analyzer",
       "name": "무선 환경 분석기",
-      "version": "0.5.1",
+      "version": "0.6.0",
       "icon": "📡",
       "order": 8,
       "description": "ESP32-C3의 WiFi·BLE 무선부로 2.4GHz 채널 1~13 혼잡도·추천 채널, 주변 AP 신호 세기 추이·추적, 근처 BLE 기기 수를 보여주는 분석기",
@@ -412,9 +412,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-14T19:09:34.936Z",
+      "exportedAt": "2026-12-08T23:18:40.730Z",
       "sourcePath": "Wireless_Analyzer",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -438,14 +438,14 @@
           "offset": "0x10000",
           "path": "firmware/Wireless_Analyzer/Wireless_Analyzer.ino.bin",
           "size": 1401952,
-          "sha256": "a20dd7306a0e44d6d8a7fd394be1d852858b7190a1a73e02c68683f43b76f168"
+          "sha256": "56384f0706d2178d8977cec34a4ee345f00a3ef8ced0b4206921b9586331e7c5"
         }
       ]
     },
     {
       "id": "Stats_Monitor",
       "name": "시스템 상태 모니터",
-      "version": "1.6.1",
+      "version": "1.7.0",
       "icon": "📈",
       "order": 9,
       "description": "PC/Mac의 CPU·GPU·RAM·SSD 상태와 온도·네트워크 트래픽을 실시간 표시",
@@ -493,7 +493,7 @@
     {
       "id": "Screen_To_OLEDs",
       "name": "화면 스트리머 (수신 펌웨어)",
-      "version": "2.3.1",
+      "version": "2.4.0",
       "icon": "🖥️",
       "order": 10,
       "description": "PC 화면을 4-OLED 매트릭스(512×64)로 무선 스트리밍하는 수신 펌웨어",
@@ -541,7 +541,7 @@
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.7.2",
+      "version": "0.8.1",
       "icon": "🤖",
       "order": 11,
       "description": "Claude Code 세션 상태를 4개 OLED에 표시하고, 권한 요청을 장치 버튼으로 승인·거절하는 AI 개발 에이전트 모니터",
@@ -556,9 +556,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T21:19:46.120Z",
+      "exportedAt": "2026-12-08T23:20:36.798Z",
       "sourcePath": "Agent_Monitor",
-      "sourceCommit": "a56d92cac53fba323747a4696d66074e486c7597",
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -582,14 +582,14 @@
           "offset": "0x10000",
           "path": "firmware/Agent_Monitor/Agent_Monitor.ino.bin",
           "size": 906864,
-          "sha256": "111f253f18367724ba5a2b2d3bc061776179d33c6f9d848de49de87639eb33df"
+          "sha256": "f151d1b53e262c100c8bdc22567e41599afb5a06a45d776db7cb9060cb478701"
         }
       ]
     },
     {
       "id": "DS_DECK",
       "name": "DS DECK 매크로 패드",
-      "version": "1.6.1",
+      "version": "1.7.0",
       "icon": "⌨️",
       "order": 12,
       "description": "4버튼 블루투스 매크로 패드. 텍스트·단축키·미디어·브라우저 런처 지원",
@@ -637,7 +637,7 @@
     {
       "id": "Page_Turner",
       "name": "페이지 터너",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": "📖",
       "order": 13,
       "description": "장치를 세로로 쥐고 엄지로 웹소설·웹툰·유튜브 쇼츠를 넘기는 블루투스 리모컨. 카메라 셔터(딜레이 셔터)·PPT 넘김도 지원",
@@ -652,9 +652,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-20T06:55:43.532Z",
+      "exportedAt": "2026-12-08T23:22:33.223Z",
       "sourcePath": "Page_Turner",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -678,7 +678,7 @@
           "offset": "0x10000",
           "path": "firmware/Page_Turner/Page_Turner.ino.bin",
           "size": 741088,
-          "sha256": "50f5c1c2d1c791a4b0927233aaabb2c403f9bff96e2e461a9e0df8add022fc98"
+          "sha256": "4ae82d1c53fa7cf9fdc082198cc143074a40ce1dc3121a9090313d1ae3757611"
         }
       ]
     },
@@ -733,7 +733,7 @@
     {
       "id": "Sound_Visualizer_4_OLEDs",
       "name": "사운드 비주얼라이저",
-      "version": "3.6.0",
+      "version": "3.7.0",
       "icon": "🎵",
       "order": 15,
       "description": "아날로그 마이크 입력을 정수형 FFT로 분석해 128밴드 스펙트럼·미러·스펙트로그램·도트 매트릭스·파티클 등 6가지 모드로 시각화",
@@ -781,7 +781,7 @@
     {
       "id": "Tune_Tempo",
       "name": "튜너 & 메트로놈",
-      "version": "0.1.5",
+      "version": "0.2.0",
       "icon": "🎸",
       "order": 16,
       "description": "마이크로 음높이를 재는 악기 튜너(기타·베이스·우쿨렐레·바이올린·크로매틱, 목표 음·옥타브·줄 번호 표시)와 박자 강세·무음 모드를 갖춘 메트로놈",
@@ -796,9 +796,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-01T19:18:09.531Z",
+      "exportedAt": "2026-12-08T23:23:52.163Z",
       "sourcePath": "Tune_Tempo",
-      "sourceCommit": "33e35e5523037b72d0773f0da4e83b78504c4826",
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -822,14 +822,14 @@
           "offset": "0x10000",
           "path": "firmware/Tune_Tempo/Tune_Tempo.ino.bin",
           "size": 489920,
-          "sha256": "ebb071cbcec8bb2e6f6c8d1d1330d3440f65d3dbecd38c3d33c29f2e9c55852d"
+          "sha256": "67bf219fd64572814153eb5fafe1602d79400fa0fc101ee713f7d032e6b07fe3"
         }
       ]
     },
     {
       "id": "Game_Of_Life",
       "name": "게임 오브 라이프",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "icon": "🧬",
       "order": 17,
       "description": "512×64 대화면에서 무한 구동되는 Conway 생명 게임",
@@ -877,7 +877,7 @@
     {
       "id": "Desk_Runner",
       "name": "데스크 러너",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "icon": "🤖",
       "order": 18,
       "description": "작은 로봇 볼트가 밤의 책상 위를 달리며 문구류를 뛰어넘는 원버튼 러너 게임. 화면 1~3이 플레이 영역, 화면 4를 눌러 점프하고 너트·별을 모으며, 4성부 칩튠 배경음악이 나옵니다. 9분 넘게 계속 빨라지고 1000점마다 레벨이 올라 조합 장애물이 나옵니다",
@@ -892,9 +892,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-01T10:43:08.295Z",
+      "exportedAt": "2026-12-08T23:25:08.591Z",
       "sourcePath": "Desk_Runner",
-      "sourceCommit": null,
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -918,14 +918,14 @@
           "offset": "0x10000",
           "path": "firmware/Desk_Runner/Desk_Runner.ino.bin",
           "size": 455520,
-          "sha256": "0df4b3c2ceb4d9964313128be9dfb7c6227b9a58222dead22741d6f6ed3cd565"
+          "sha256": "93ca86f6ae4ce4c72fab62e49cdb504889d829d5c2b41d944646fc77cdec79d3"
         }
       ]
     },
     {
       "id": "Tilt_Fluid",
       "name": "기울기 유체",
-      "version": "0.1.0",
+      "version": "0.2.1",
       "icon": "💧",
       "order": 19,
       "description": "MPU-6050으로 기울기를 읽어 화면 4개를 긴 수조처럼 쓰는 알갱이 유체 시뮬레이션. 물(FLIP 압력 계산으로 출렁임)·모래·꿀 세 가지 모드",
@@ -940,9 +940,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-01T14:44:47.449Z",
+      "exportedAt": "2026-12-08T23:26:30.654Z",
       "sourcePath": "Tilt_Fluid",
-      "sourceCommit": "4077f392b9bfec5990040be8542042a43f2172af",
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -966,14 +966,14 @@
           "offset": "0x10000",
           "path": "firmware/Tilt_Fluid/Tilt_Fluid.ino.bin",
           "size": 446608,
-          "sha256": "6e92543ec68ae6c53a0ab2cc989d00f0e89c86916da9fd275934fca1c5e1a390"
+          "sha256": "034c67082160d2fbf33784d638294cfb4621b9ab3193dc74ec74a3989730c33b"
         }
       ]
     },
     {
       "id": "Tilt_Level",
       "name": "수평계",
-      "version": "0.2.1",
+      "version": "0.3.1",
       "icon": "📐",
       "order": 20,
       "description": "MPU-6050으로 기울기를 재는 디지털 수평계. 세우면 화면 4개를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포와 X·Y 각도. 0.1° 단위 표시, 180° 돌려 두 번 재는 보정. 자이로·가속도를 칩 안에서 합치는 DMP로 손에 들고 움직여도 기포가 덜 튄다",
@@ -988,9 +988,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T21:20:55.554Z",
+      "exportedAt": "2026-12-08T23:27:52.928Z",
       "sourcePath": "Tilt_Level",
-      "sourceCommit": "a56d92cac53fba323747a4696d66074e486c7597",
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -1014,14 +1014,14 @@
           "offset": "0x10000",
           "path": "firmware/Tilt_Level/Tilt_Level.ino.bin",
           "size": 458784,
-          "sha256": "1784124cd41b05cecba719d383156cf61c249bc7a04f7951ea0fad4472a7e993"
+          "sha256": "67fb5b53c98ab1eced0b4ad00da5df4a0bf290e936f9af760f41d7384b890b6c"
         }
       ]
     },
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.3.1",
+      "version": "0.4.1",
       "icon": "📟",
       "order": 21,
       "description": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를, 단어 모드는 난이도 5단계 단어를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
@@ -1036,9 +1036,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-06T16:55:12.594Z",
+      "exportedAt": "2026-12-08T23:29:13.968Z",
       "sourcePath": "Morse_Trainer",
-      "sourceCommit": "f18b6d33600c964a81fc31e70786cf9e892126f9",
+      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
       "images": [
         {
           "offset": "0x0",
@@ -1062,14 +1062,14 @@
           "offset": "0x10000",
           "path": "firmware/Morse_Trainer/Morse_Trainer.ino.bin",
           "size": 464736,
-          "sha256": "67931f6ce24fe8a53089a1ade6fe9497ce86e6ac9f11c9ab8f58418d57a96843"
+          "sha256": "ac6b17b606b4726097084ee8d5d3522a17b4a8f8f135688e5b1e9d6d6822c8c7"
         }
       ]
     },
     {
       "id": "OLED_Wide_test",
       "name": "초광폭 OLED 테스트",
-      "version": "1.3.1",
+      "version": "1.4.1",
       "icon": "🧪",
       "order": 22,
       "description": "4개 OLED를 512×64 초광폭 캔버스로 구동하는 그래픽 테스트 펌웨어",

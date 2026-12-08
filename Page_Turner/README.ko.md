@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# 📖 DeskStream Page Turner (BLE 페이지 터너) - v1.1.0
+# 📖 DeskStream Page Turner (BLE 페이지 터너) - v1.2.0
 
 DeskStream 보드를 세로로 손에 쥐고 엄지로 버튼을 눌러 **웹소설·웹툰·유튜브 쇼츠를 넘기는** 블루투스 리모컨입니다.
 스마트폰 카메라 셔터(딜레이 셔터 포함)와 PC 발표 슬라이드 넘김에도 씁니다. 별도 앱 없이 블루투스 페어링만 하면 됩니다.

@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# ENG Clock Detailed Guide - v1.1.1
+# ENG Clock Detailed Guide - v1.2.0
 
 The detailed companion to the [README](README.md).
 

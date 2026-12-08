@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# ⏱️ DeskStream Universal Timer (범용 타이머) - v1.3.0
+# ⏱️ DeskStream Universal Timer (범용 타이머) - v1.4.0
 
 OLED 4개에 시·분·초와 상태를 하나씩 표시하고, 아래 버튼으로 맞추는 카운트다운 타이머입니다.
 

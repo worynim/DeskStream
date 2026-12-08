@@ -1,5 +1,8 @@
 # Release Notes - Sound Visualizer
 
+## [v3.7.0] - 2026-12-09
+- 버전 번호를 DeskStream V2와 같게 맞춤. 코드 변경 없음.
+
 ## [v3.6.0] - 2026-11-10
 ### ✨ 시각화 모드 4종 추가
 BTN4 짧게 누름으로 Spectrum → Waveform → Mirror → Spectrogram → DotMatrix → Particles 순환.

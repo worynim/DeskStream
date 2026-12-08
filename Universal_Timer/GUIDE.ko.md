@@ -1,6 +1,6 @@
 [English](GUIDE.md) | **한국어**
 
-# Universal Timer 상세 가이드 - v1.3.0
+# Universal Timer 상세 가이드 - v1.4.0
 
 [README](README.ko.md)의 자세한 설명입니다.
 

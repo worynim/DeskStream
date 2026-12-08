@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Screen_To_OLEDs Detailed Guide - v2.3.1
+# Screen_To_OLEDs Detailed Guide - v2.4.0
 
 The detailed companion to the [README](README.md).
 

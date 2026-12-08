@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Stats_Monitor Detailed Guide - v1.6.1
+# Stats_Monitor Detailed Guide - v1.7.0
 
 The detailed companion to the [README](README.md).
 

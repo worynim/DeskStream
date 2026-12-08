@@ -24,32 +24,32 @@ DeskStream 보드용 22가지 프로그램입니다. 번호는 웹 플래셔·�
 | # | 프로젝트 | 설명 |
 |---|---|---|
 | | **시계·시간** | |
-| 1 | [Hangeul_Clock](./Hangeul_Clock/README.ko.md) (v2.11.1) | 고화질 폰트 한글 단어 시계 |
-| 2 | [ENG_Clock](./ENG_Clock/README.ko.md) (v1.1.1) | 고화질 폰트 영어 단어 시계 |
-| 3 | [Chinese_Clock](./Chinese_Clock/README.ko.md) (v1.1.1) | 고화질 폰트 중국어 한자 시계 (간체·번체) |
-| 4 | [World_Clock](./World_Clock/README.ko.md) (v0.1.0) | 화면마다 도시 하나씩, 세계 4곳 시계 |
-| 5 | [Universal_Timer](./Universal_Timer/README.ko.md) (v1.3.0) | 시·분·초를 화면별로 맞추는 카운트다운 타이머 |
+| 1 | [Hangeul_Clock](./Hangeul_Clock/README.ko.md) (v2.12.0) | 고화질 폰트 한글 단어 시계 |
+| 2 | [ENG_Clock](./ENG_Clock/README.ko.md) (v1.2.0) | 고화질 폰트 영어 단어 시계 |
+| 3 | [Chinese_Clock](./Chinese_Clock/README.ko.md) (v1.2.0) | 고화질 폰트 중국어 한자 시계 (간체·번체) |
+| 4 | [World_Clock](./World_Clock/README.ko.md) (v0.2.0) | 화면마다 도시 하나씩, 세계 4곳 시계 |
+| 5 | [Universal_Timer](./Universal_Timer/README.ko.md) (v1.4.0) | 시·분·초를 화면별로 맞추는 카운트다운 타이머 |
 | | **정보·측정** | |
 | 6 | [Smart_Info_Station](./Smart_Info_Station/README.ko.md) (v2.14.1) | 날씨·미세먼지·증시·환율·유튜브 등 정보 표시 |
 | 7 | [GPS_DASH](./GPS_DASH/README.ko.md) (v2.8.0) | 속도·나침반·고도를 보여 주는 GPS 대시보드 |
-| 8 | [Wireless_Analyzer](./Wireless_Analyzer/README.ko.md) (v0.5.1) | 2.4GHz 채널 혼잡도·AP·BLE 기기 분석기 |
+| 8 | [Wireless_Analyzer](./Wireless_Analyzer/README.ko.md) (v0.6.0) | 2.4GHz 채널 혼잡도·AP·BLE 기기 분석기 |
 | | **PC 연동** | |
-| 9 | [Stats_Monitor](./Stats_Monitor/README.ko.md) (v1.6.1) | PC/Mac CPU·GPU·RAM·온도 모니터 |
-| 10 | [Screen_To_OLEDs](./Screen_To_OLEDs/README.ko.md) (v2.3.1) | Mac 화면 일부를 512x64로 실시간 전송 |
+| 9 | [Stats_Monitor](./Stats_Monitor/README.ko.md) (v1.7.0) | PC/Mac CPU·GPU·RAM·온도 모니터 |
+| 10 | [Screen_To_OLEDs](./Screen_To_OLEDs/README.ko.md) (v2.4.0) | Mac 화면 일부를 512x64로 실시간 전송 |
 | 11 | [Agent_Monitor](./Agent_Monitor/README.ko.md) (v0.8.6) | Claude Code 세션 상태 표시·권한 승인 |
 | | **블루투스 입력** | |
-| 12 | [DS_DECK](./DS_DECK/README.ko.md) (v1.6.1) | 버튼 4개 BLE 매크로 패드 |
-| 13 | [Page_Turner](./Page_Turner/README.ko.md) (v1.1.0) | 웹소설·웹툰·쇼츠·발표용 BLE 페이지 터너 |
+| 12 | [DS_DECK](./DS_DECK/README.ko.md) (v1.7.0) | 버튼 4개 BLE 매크로 패드 |
+| 13 | [Page_Turner](./Page_Turner/README.ko.md) (v1.2.0) | 웹소설·웹툰·쇼츠·발표용 BLE 페이지 터너 |
 | 14 | [Air_Mouse](./Air_Mouse/README.ko.md) (v0.3.0) | 보드를 흔들어 커서를 움직이는 BLE 에어 마우스(MPU-6050 자이로), 화면 1·2 클릭 때 커서 흔들림 막기 |
 | | **그래픽·데모** | |
-| 15 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/README.ko.md) (v3.6.0) | 마이크 입력 128밴드 오디오 비주얼라이저 |
-| 16 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.1.5) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |
-| 17 | [Game_Of_Life](./Game_Of_Life/README.ko.md) (v1.1.1) | 512x64 생명 게임 |
-| 18 | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.5.0) | 화면 4로 점프하며 너트·별을 모으는 원버튼 러너 게임, 칩튠 음악, 레벨이 오를수록 어려워짐 |
-| 19 | [Tilt_Fluid](./Tilt_Fluid/README.ko.md) (v0.1.0) | 화면 4개를 긴 수조로 쓰고 MPU-6050으로 기울이는 알갱이 유체 — 물(FLIP)·모래·꿀 |
-| 20 | [Tilt_Level](./Tilt_Level/README.ko.md) (v0.2.1) | MPU-6050 수평계 — 세우면 막대(화면 4개 유리관), 눕히면 원형 기포, 180° 돌려 두 번 재는 보정, DMP로 덜 튀는 기포 |
-| 21 | [Morse_Trainer](./Morse_Trainer/README.ko.md) (v0.3.1) | 화면을 전신 키로 누르는 모스 부호 연습기, 속도 자동 맞춤, Koch 순서 글자 연습·난이도 5단계 단어 맞추기, 레벨 자동 올리기 |
-| 22 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.3.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
+| 15 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/README.ko.md) (v3.7.0) | 마이크 입력 128밴드 오디오 비주얼라이저 |
+| 16 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.2.0) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |
+| 17 | [Game_Of_Life](./Game_Of_Life/README.ko.md) (v1.2.0) | 512x64 생명 게임 |
+| 18 | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.6.0) | 화면 4로 점프하며 너트·별을 모으는 원버튼 러너 게임, 칩튠 음악, 레벨이 오를수록 어려워짐 |
+| 19 | [Tilt_Fluid](./Tilt_Fluid/README.ko.md) (v0.2.1) | 화면 4개를 긴 수조로 쓰고 MPU-6050으로 기울이는 알갱이 유체 — 물(FLIP)·모래·꿀 |
+| 20 | [Tilt_Level](./Tilt_Level/README.ko.md) (v0.3.1) | MPU-6050 수평계 — 세우면 막대(화면 4개 유리관), 눕히면 원형 기포, 180° 돌려 두 번 재는 보정, DMP로 덜 튀는 기포 |
+| 21 | [Morse_Trainer](./Morse_Trainer/README.ko.md) (v0.4.1) | 화면을 전신 키로 누르는 모스 부호 연습기, 속도 자동 맞춤, Koch 순서 글자 연습·난이도 5단계 단어 맞추기, 레벨 자동 올리기 |
+| 22 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.4.1) | 4화면을 512x64 한 화면으로 쓰는 데모 |
 
 ## 🚀 시작하기
 

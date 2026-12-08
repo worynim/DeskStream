@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# Screen_To_OLEDs (Screen Streamer) - v2.3.1
+# Screen_To_OLEDs (Screen Streamer) - v2.4.0
 
 PC 화면의 일부를 실시간으로 캡처해 WiFi(UDP)로 DeskStream의 OLED 4개(512x64)에 보내는 프로젝트입니다.
 

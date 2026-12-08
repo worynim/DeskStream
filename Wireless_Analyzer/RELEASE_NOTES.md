@@ -1,5 +1,8 @@
 # Release Notes - Wireless_Analyzer
 
+## [0.6.0] - 2026-12-09
+- 버전 번호를 DeskStream V2와 같게 맞춤. 코드 변경 없음.
+
 ## [0.5.1] - 2026-11-15
 ### 🔔 버튼음
 - 버튼을 누르는 순간 짧게 버튼음(`WA_KEY_BEEP_MS` 20ms · `WA_KEY_BEEP_HZ` 3000Hz)을 낸다. 이전에는 부저를 AP 추적 알림에만 써서 버튼을 눌러도 소리가 없었다.

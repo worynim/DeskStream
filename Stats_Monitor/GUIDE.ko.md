@@ -1,6 +1,6 @@
 [English](GUIDE.md) | **한국어**
 
-# Stats_Monitor 상세 가이드 - v1.6.1
+# Stats_Monitor 상세 가이드 - v1.7.0
 
 [README](README.ko.md)의 자세한 설명입니다.
 

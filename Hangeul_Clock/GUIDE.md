@@ -1,6 +1,6 @@
 **English** | [한국어](GUIDE.ko.md)
 
-# Hangeul Clock Detailed Guide - v2.11.1
+# Hangeul Clock Detailed Guide - v2.12.0
 
 The detailed companion to the [README](README.md).
 

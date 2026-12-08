@@ -1,6 +1,6 @@
 [English](GUIDE.md) | **한국어**
 
-# OLED_Wide_test 상세 가이드 - v1.3.1
+# OLED_Wide_test 상세 가이드 - v1.4.1
 
 [README](README.ko.md)의 자세한 설명입니다.
 

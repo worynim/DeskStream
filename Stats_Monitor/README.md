@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# 🖥️ Stats_Monitor - v1.6.1
+# 🖥️ Stats_Monitor - v1.7.0
 
 A desk gadget that receives PC/Mac system metrics (CPU, GPU, RAM, SSD, temperature, power) over BLE and shows them on the four OLEDs in real time.
 

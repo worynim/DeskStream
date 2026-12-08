@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# ESP32-C3 Ultra-Wide OLED (512x64) Matrix (v3.6.0)
+# ESP32-C3 Ultra-Wide OLED (512x64) Matrix (v3.7.0)
 
 An audio visualizer that shows microphone sound in real time on a **512x64 ultra-wide screen** made of the four OLEDs.
 ESP-DSP integer FFT reaches up to 70+ FPS.

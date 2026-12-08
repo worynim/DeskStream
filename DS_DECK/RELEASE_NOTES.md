@@ -1,5 +1,8 @@
 # Release Notes - DS DECK
 
+## [v1.7.0] - 2026-12-09
+- 버전 번호를 DeskStream V2와 같게 맞춤. 코드 변경 없음.
+
 ## [v1.6.1] - 2026-11-10
 ### 📶 WiFi 설정 포털 교체 (WiFiManager → DeskStreamCore v0.6.0 자체 포털)
 - 저장된 공유기에 연결하지 못하면 여는 설정 포털을 라이브러리 내장 포털로 바꿨다. 열린 AP·캡티브 DNS·주변 SSID 목록·

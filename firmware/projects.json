@@ -30,7 +30,7 @@
     {
       "id": "Hangeul_Clock",
       "name": "한글 시계",
-      "version": "2.11.1",
+      "version": "2.12.0",
       "icon": "🕒",
       "order": 1,
       "sourcePath": "Hangeul_Clock",
@@ -43,7 +43,7 @@
     {
       "id": "ENG_Clock",
       "name": "영어 시계",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "icon": "🔤",
       "order": 2,
       "sourcePath": "ENG_Clock",
@@ -56,7 +56,7 @@
     {
       "id": "Chinese_Clock",
       "name": "중국어 시계",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "icon": "🀄",
       "order": 3,
       "sourcePath": "Chinese_Clock",
@@ -69,7 +69,7 @@
     {
       "id": "World_Clock",
       "name": "세계 시계",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "icon": "🌍",
       "order": 4,
       "sourcePath": "World_Clock",
@@ -82,7 +82,7 @@
     {
       "id": "Universal_Timer",
       "name": "범용 타이머",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "icon": "⏱️",
       "order": 5,
       "sourcePath": "Universal_Timer",
@@ -121,7 +121,7 @@
     {
       "id": "Wireless_Analyzer",
       "name": "무선 환경 분석기",
-      "version": "0.5.1",
+      "version": "0.6.0",
       "icon": "📡",
       "order": 8,
       "sourcePath": "Wireless_Analyzer",
@@ -134,7 +134,7 @@
     {
       "id": "Stats_Monitor",
       "name": "시스템 상태 모니터",
-      "version": "1.6.1",
+      "version": "1.7.0",
       "icon": "📈",
       "order": 9,
       "sourcePath": "Stats_Monitor",
@@ -147,7 +147,7 @@
     {
       "id": "Screen_To_OLEDs",
       "name": "화면 스트리머 (수신 펌웨어)",
-      "version": "2.3.1",
+      "version": "2.4.0",
       "icon": "🖥️",
       "order": 10,
       "sourcePath": "Screen_To_OLEDs/Screen_To_OLEDs",
@@ -160,7 +160,7 @@
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.7.2",
+      "version": "0.8.1",
       "icon": "🤖",
       "order": 11,
       "sourcePath": "Agent_Monitor",
@@ -173,7 +173,7 @@
     {
       "id": "DS_DECK",
       "name": "DS DECK 매크로 패드",
-      "version": "1.6.1",
+      "version": "1.7.0",
       "icon": "⌨️",
       "order": 12,
       "sourcePath": "DS_DECK",
@@ -186,7 +186,7 @@
     {
       "id": "Page_Turner",
       "name": "페이지 터너",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "icon": "📖",
       "order": 13,
       "sourcePath": "Page_Turner",
@@ -212,7 +212,7 @@
     {
       "id": "Sound_Visualizer_4_OLEDs",
       "name": "사운드 비주얼라이저",
-      "version": "3.6.0",
+      "version": "3.7.0",
       "icon": "🎵",
       "order": 15,
       "sourcePath": "Sound_Visualizer_4_OLEDs",
@@ -225,7 +225,7 @@
     {
       "id": "Tune_Tempo",
       "name": "튜너 & 메트로놈",
-      "version": "0.1.5",
+      "version": "0.2.0",
       "icon": "🎸",
       "order": 16,
       "sourcePath": "Tune_Tempo",
@@ -238,7 +238,7 @@
     {
       "id": "Game_Of_Life",
       "name": "게임 오브 라이프",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "icon": "🧬",
       "order": 17,
       "sourcePath": "Game_Of_Life",
@@ -251,7 +251,7 @@
     {
       "id": "Desk_Runner",
       "name": "데스크 러너",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "icon": "🤖",
       "order": 18,
       "sourcePath": "Desk_Runner",
@@ -264,7 +264,7 @@
     {
       "id": "Tilt_Fluid",
       "name": "기울기 유체",
-      "version": "0.1.0",
+      "version": "0.2.1",
       "icon": "💧",
       "order": 19,
       "sourcePath": "Tilt_Fluid",
@@ -277,7 +277,7 @@
     {
       "id": "Tilt_Level",
       "name": "수평계",
-      "version": "0.2.1",
+      "version": "0.3.1",
       "icon": "📐",
       "order": 20,
       "sourcePath": "Tilt_Level",
@@ -290,7 +290,7 @@
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.3.1",
+      "version": "0.4.1",
       "icon": "📟",
       "order": 21,
       "sourcePath": "Morse_Trainer",
@@ -303,7 +303,7 @@
     {
       "id": "OLED_Wide_test",
       "name": "초광폭 OLED 테스트",
-      "version": "1.3.1",
+      "version": "1.4.1",
       "icon": "🧪",
       "order": 22,
       "sourcePath": "OLED_Wide_test",

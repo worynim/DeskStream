@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# 🖥️ Stats_Monitor - v1.6.1
+# 🖥️ Stats_Monitor - v1.7.0
 
 PC/Mac의 시스템 지표(CPU, GPU, RAM, SSD, 온도, 소비전력)를 BLE로 받아 OLED 4개에 실시간으로 보여 주는 데스크 가젯입니다.
 
