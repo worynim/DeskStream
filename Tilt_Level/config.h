@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define TILT_LEVEL_VERSION "0.2.0"
+#define TILT_LEVEL_VERSION "0.2.1"
 
 namespace tl {
 
@@ -27,6 +27,7 @@ constexpr int kWorldCenterX = kWorldW / 2;                ///< 292 — 화면 2�
 
 // ── 시간 ───────────────────────────────────────────────────────
 constexpr uint32_t kFrameMs = 25;       ///< 40fps
+constexpr uint32_t kHintMs = 1500;      ///< 화면 4 짧게 누름 → 보정 안내 표시 시간
 constexpr float kFrameHz = 1000.0f / kFrameMs;
 
 // ── 막대 수평계 (보드를 세웠을 때) ─────────────────────────────

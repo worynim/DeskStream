@@ -32,7 +32,7 @@ Anyone nearby can connect over BLE, so a **fake device** with the same name coul
 
 - Even when the daemon runs BLE-only (the default), if the device key differs it **briefly opens the USB port just to register the key and closes it right away**. If USB is not plugged in, it retries every 30 seconds, so you can plug in the cable later.
 - The device stores **only one** key. If you switch PCs, the key of the last PC that registered remains — to use BLE from several PCs, make `~/.deskstream/device_key` the same file on each.
-- If a device with no (or a different) key is used over BLE, the approval screen shows `PAIR VIA USB` and all button signals (detail screen, CLOSE, approval, PC commands) are rejected. The tray menu then shows `장치 키 없음` with the reason (PC daemon 0.8.5+) → connect the device to the PC once with a USB cable and the daemon registers the key automatically.
+- If a device with no (or a different) key is used over BLE, all button signals (detail screen, CLOSE, approval, PC commands) are rejected. The device then shows `USB로 키 등록 필요` · `보안: 버튼 잠김` at the bottom of screens 1 and 2 (firmware 0.7.2+, only screen 1 on the approval screen), and the tray menu shows `장치 키 없음` with the reason (PC daemon 0.8.5+) → connect the device to the PC once with a USB cable and the daemon registers the key automatically.
 - Reflashing the firmware or erasing NVS also erases the key. If the detail screen shows no last answer and CLOSE does nothing, check for this first.
 - The daemon → device direction (screen display) is not signed. A nearby device could connect and **show a fake screen**, but it cannot trigger anything on the PC.
 

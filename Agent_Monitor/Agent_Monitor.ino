@@ -241,17 +241,22 @@ static const am::Detail& detailFor(int8_t slot) {
     return fallback;
 }
 
+/** 서명 키가 없을 때 화면 1·2 아래 띠 — 키는 보안상 USB 로만 등록된다 (데몬이 USB 연결을 보면 자동 등록) */
+static const char* const KEY_NOTICE[2] = {"USB로 키 등록 필요", "보안: 버튼 잠김"};
+
 static void render(uint32_t now) {
     bool alive = am::linkAlive(model, now, AM_LINK_TIMEOUT_MS);
     bool approval = approvalActive(now);
     if (detailSlot >= 0 && (!model.slots[detailSlot].on || now - detailTouchMs > AM_DETAIL_IDLE_MS)) {
         detailSlot = -1;   // 세션이 끝났거나 오래 안 봄 → 개요로
     }
+    // BLE 로 연결됐는데 서명 키가 없으면 데몬이 버튼·승인 신호를 모두 거부한다 — 화면 1·2 아래에 늘 알린다
+    bool needKey = am::bleConnected() && !am::authHasKey();
     for (uint8_t i = 0; i < ds::kNumScreens; i++) {
         U8G2& u = display.screen(i);
         if (approval) {
             am::drawApproval(u, i, model.perm, now);
-            if (i == 0 && am::bleConnected() && !am::authHasKey()) am::drawNotice(u, "PAIR VIA USB");
+            if (needKey && i == 0) am::drawNotice(u, KEY_NOTICE[0]);   // 승인 화면은 아래 버튼 라벨을 가리지 않게 화면 1만
         } else if (!alive) {
             am::drawOffline(u, i, model.everRx, now);
         } else {
@@ -259,6 +264,7 @@ static void render(uint32_t now) {
             else am::drawSlot(u, model.slots[i], i, am::usageWindowFor(model, i), model.usage, now);
             am::drawToast(u, model.toasts[i], now);
             if (detailSlot < 0 && i == ds::kNumScreens - 1 && settings.muted) am::drawMuteIcon(u);
+            if (needKey && i < 2) am::drawNotice(u, KEY_NOTICE[i]);
         }
     }
     display.push();   // 바뀐 타일만 전송

@@ -160,7 +160,7 @@
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "icon": "🤖",
       "order": 11,
       "sourcePath": "Agent_Monitor",
@@ -277,7 +277,7 @@
     {
       "id": "Tilt_Level",
       "name": "수평계",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "icon": "📐",
       "order": 20,
       "sourcePath": "Tilt_Level",

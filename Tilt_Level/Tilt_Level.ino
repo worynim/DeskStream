@@ -13,6 +13,7 @@
  *          - 화면 2 누르기: HOLD (지금 값 고정 / 풀기)
  *          - 화면 3 누르기: 기준 0 (지금 기울기를 0으로 / 풀기)
  *          - 화면 4 길게: 보정 — 놓고 화면 4 → 180° 돌려 화면 4. 센서 오차를 NVS에 저장한다.
+ *          - 화면 4 짧게: 보정 방법 안내 (1.5초)
  *          HOLD·기준 0은 누르는 손이 기기를 흔들기 전(0.4초 전) 값을 쓴다.
  *
  *          계산은 level_math.cpp(순수 C++, 호스트 테스트 test/)에 있고, 이 파일은 센서·입력·그리기·저장만 한다.
@@ -120,6 +121,7 @@ static Spring tubeSpring, eyeSpringX, eyeSpringY;
 
 static CalibSession calib;
 static uint32_t calDoneUntil = 0;    // 보정 결과 문구를 보여 줄 때까지
+static uint32_t hintUntil = 0;       // 화면 4 짧게 누름 → 보정 안내를 보여 줄 때까지
 static bool calDoneOk = false;
 
 // ---------------------------------------------------------------- 센서
@@ -473,6 +475,10 @@ static void render(uint32_t now) {
     else if (p == Pose::Upright) drawTube(level);
     else drawEye(level);
     drawStatus();
+    if ((int32_t)(hintUntil - now) > 0) {   // 화면 4 짧게: 길게 누르면 보정된다고 알려 준다
+        display.screen(3).clearBuffer();
+        drawLines(3, "Hold 1 sec", "to calibrate");
+    }
     display.push();
 }
 
@@ -527,6 +533,7 @@ static void handleInput(uint32_t now) {
             holding = false;
             calib.start();
             calDoneUntil = 0;
+            hintUntil = 0;
         }
         beep();
         return;
@@ -549,7 +556,10 @@ static void handleInput(uint32_t now) {
         if (relative) ref = holding ? held : history.ago(kLookbackFrames);
         beep();
     }
-    takeFlag(shortFlag, 3);
+    if (takeFlag(shortFlag, 3)) {   // 짧게는 기능이 없어 안내만 (예전엔 아무 반응이 없어 고장처럼 보였다)
+        hintUntil = now + kHintMs;
+        beep();
+    }
     for (int i = 0; i < 3; i++) takeFlag(longFlag, i);
 }
 

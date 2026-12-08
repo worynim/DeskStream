@@ -541,7 +541,7 @@
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "icon": "🤖",
       "order": 11,
       "description": "Claude Code 세션 상태를 4개 OLED에 표시하고, 권한 요청을 장치 버튼으로 승인·거절하는 AI 개발 에이전트 모니터",
@@ -556,9 +556,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-11T09:53:24.705Z",
+      "exportedAt": "2026-12-08T21:19:46.120Z",
       "sourcePath": "Agent_Monitor",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": "a56d92cac53fba323747a4696d66074e486c7597",
       "images": [
         {
           "offset": "0x0",
@@ -581,8 +581,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Agent_Monitor/Agent_Monitor.ino.bin",
-          "size": 906784,
-          "sha256": "e7da8b4e30a36407e75a2dce1eea239d723dd3e640a4e59fe7313969aa148028"
+          "size": 906864,
+          "sha256": "111f253f18367724ba5a2b2d3bc061776179d33c6f9d848de49de87639eb33df"
         }
       ]
     },
@@ -973,7 +973,7 @@
     {
       "id": "Tilt_Level",
       "name": "수평계",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "icon": "📐",
       "order": 20,
       "description": "MPU-6050으로 기울기를 재는 디지털 수평계. 세우면 화면 4개를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포와 X·Y 각도. 0.1° 단위 표시, 180° 돌려 두 번 재는 보정. 자이로·가속도를 칩 안에서 합치는 DMP로 손에 들고 움직여도 기포가 덜 튄다",
@@ -988,9 +988,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-05T18:45:05.091Z",
+      "exportedAt": "2026-12-08T21:20:55.554Z",
       "sourcePath": "Tilt_Level",
-      "sourceCommit": "39391ea87d8887673fc71d50c75bd662494bc6c5",
+      "sourceCommit": "a56d92cac53fba323747a4696d66074e486c7597",
       "images": [
         {
           "offset": "0x0",
@@ -1013,8 +1013,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Tilt_Level/Tilt_Level.ino.bin",
-          "size": 458640,
-          "sha256": "29ddbaa893433b4f2c43d26727ec1e4390d781fd1907d5510630c07efa31ad5c"
+          "size": 458784,
+          "sha256": "1784124cd41b05cecba719d383156cf61c249bc7a04f7951ea0fad4472a7e993"
         }
       ]
     },

@@ -30,6 +30,7 @@ A spirit level that reads the board's tilt from an MPU-6050 and shows it as a bu
 | 2 | HOLD — freeze the current value / release |
 | 3 | Zero here — take the current tilt as 0 and show the difference (`REL`) / release |
 | 4 long | Start calibration |
+| 4 short | Show how to calibrate ("Hold 1 sec / to calibrate", 1.5 s) |
 
 HOLD and zero use the value from 0.4 s earlier, before the pressing hand shook the device.
 
