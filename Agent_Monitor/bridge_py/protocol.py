@@ -18,7 +18,8 @@ PC → 장치
   {"t":"cmds","l0":"Terminal","k0":"focus","l1":"","k1":"",…}   버튼별 길게 누르기 PC 명령 (펌웨어 0.6.3 이하의 빈 슬롯 화면용 — 이후 펌웨어는 무시)
   {"t":"usage","p5":23,"r5":5400,"p7":41,"r7":300000}           Claude Code 사용량 — p = 사용률 %(-1 = 모름), r = 리셋까지 남은 초(0 = 모름),
                                                                 5 = 5시간 · 7 = 주간 (빈 슬롯 화면)
-  {"t":"dev","mute":0,"bright":102}                             장치 설정 — 음소거 · OLED 밝기(contrast 1~255)
+  {"t":"dev","mute":0,"bright":102,"off":10}                    장치 설정 — 음소거 · OLED 밝기(contrast 1~255) ·
+                                                                화면 자동 꺼짐(분, 0 = 끄지 않음 — 펌웨어 0.8.2부터, 이전은 무시)
   {"t":"hb"}                                                    하트비트 (2초)
   {"t":"who"}                                                   USB 연결 시 — 장치가 hello 로 답한다
   {"t":"setkey","key":"<64 hex>"} / {"t":"nonce","n":"<hex>"}    서명 키 등록(USB 만) / BLE 연결마다 nonce (security.py)
@@ -119,10 +120,10 @@ def usage_msg(windows, now: float) -> str:
     return encode(msg)
 
 
-def dev_msg(mute: bool, brightness_pct: int) -> str:
-    """장치 설정. 밝기 %(1~100) → SSD1306 contrast(1~255)."""
-    contrast = max(1, min(255, round(brightness_pct * 255 / 100)))
-    return encode({"t": "dev", "mute": 1 if mute else 0, "bright": contrast})
+def dev_msg(mute: bool, brightness_pct: int, screen_off_min: int) -> str:
+    """장치 설정. 밝기 %(1~100) → SSD1306 contrast(1~255, 1% = 최저 1). screen_off_min = 화면 자동 꺼짐(분, 0 = 끄지 않음)."""
+    contrast = max(1, min(255, 1 + round((brightness_pct - 1) * 254 / 99)))
+    return encode({"t": "dev", "mute": 1 if mute else 0, "bright": contrast, "off": screen_off_min})
 
 
 def alert_msg(kind: str, i: int) -> str:

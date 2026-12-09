@@ -7,7 +7,9 @@
  *          - 개요 화면: 버튼 i 짧게 = 슬롯 i 상세 화면(+완료 확인), 길게 = PC 명령 i+1 (데몬 설정 파일).
  *            빈 슬롯 중 뒤쪽 두 화면에 Claude Code 사용량(5시간 · 주간)과 리셋까지 남은 시간을 보여준다.
  *          - 상세 화면: BTN1 개요로 · BTN2 세션 닫기(슬롯에서 지움) · BTN3 이전 · BTN4 다음 세션.
- *          - 음소거·OLED 밝기는 데몬 설정 파일 [device] 에서 받아(dev 메시지) NVS 에 저장한다 — 데몬이 없어도 유지.
+ *          - 음소거·OLED 밝기·화면 자동 꺼짐(분)은 데몬 설정 파일 [device] 에서 받아(dev 메시지) NVS 에 저장한다 — 데몬이 없어도 유지.
+ *          - 화면 자동 꺼짐: 세션 상태(켜짐·상태 종류)·연결 변화와 버튼 입력이 settings.screenOffMin 분 동안 없으면 OLED 를 끈다.
+ *            변화가 생기거나 버튼을 누르면 다시 켠다 (화면을 켜는 누름은 동작하지 않는다). 번인 방지가 목적이라 승인 화면도 끈다.
  *            AM_DETAIL_IDLE_MS 동안 입력이 없거나 세션이 끝나면 개요로 돌아간다.
  *          - 승인 화면(권한 요청 대기 중): BTN1 승인 · BTN2 다음 요청 · BTN3 거절 · BTN4 나중에(터미널에 맡김).
  *            새 요청이 뜬 직후 AM_PERM_GUARD_MS 동안은 버튼을 무시한다.
@@ -29,17 +31,23 @@ static ds::Buttons buttons;
 static ds::Buzzer buzzer;
 static am::Model model;
 
-// 장치 설정 (NVS) — 음소거
+// 장치 설정 (NVS) — 음소거·밝기·화면 자동 꺼짐
 struct Settings {
     bool muted = false;       // 켜면 버튼음·알림음·부팅음 모두 끔
     uint8_t brightness = 255; // OLED contrast (1~255)
+    uint8_t screenOffMin = 10; // 변화가 없을 때 화면을 끄기까지 분 (0 = 끄지 않음)
 };
 static Settings settings;
 static ds::ConfigStore store;
 static const ds::ConfigField kFields[] = {
     DS_CFG_BOOL(Settings, muted, "muted", "muted", nullptr),
     DS_CFG_U8(Settings, brightness, "brightness", "bright", 1, 255, nullptr),
+    DS_CFG_U8(Settings, screenOffMin, "screenOffMin", "scroff", 0, 255, nullptr),
 };
+
+// 화면 자동 꺼짐
+static bool screenOn = true;
+static uint32_t lastChangeMs = 0;    // 마지막 세션 상태 변화·버튼 입력 시각
 
 // 화면 모드 — 승인 화면이 오면 그것이 우선한다
 static int8_t detailSlot = -1;       // 상세 화면으로 보는 슬롯 (-1 = 개요)
@@ -52,13 +60,29 @@ static const ds::Note MELODY_ATTN[] = {{2637, 70, 50}, {2637, 70, 50}, {2637, 70
 static const ds::Note MELODY_ERROR[] = {{880, 200, 60}, {659, 300, 0}};
 static const ds::Note MELODY_START[] = {{2093, 60, 20}, {2637, 60, 20}, {3136, 60, 0}};
 
-/** 데몬 설정 파일의 음소거·밝기를 적용하고, 바뀌었으면 NVS 에 저장한다 */
-static void applyDeviceSettings(bool mute, uint8_t bright) {
-    if (mute == settings.muted && bright == settings.brightness) return;
-    if (mute && !settings.muted) buzzer.stop();   // 재생 중인 소리도 멈춤
-    settings.muted = mute;
-    settings.brightness = bright;
-    display.setBrightness(bright);
+/** OLED 4장을 켜거나 끈다 (setPowerSave — 화면 내용은 패널에 남아 있다) */
+static void setScreens(bool on) {
+    if (screenOn == on) return;
+    screenOn = on;
+    display.waitIdle();   // HW 전송 태스크가 버스를 쓰는 중이면 기다린다
+    for (uint8_t i = 0; i < ds::kNumScreens; i++) display.screen(i).setPowerSave(on ? 0 : 1);
+}
+
+/** 세션 상태 변화·버튼 입력 — 꺼짐 타이머를 다시 시작하고 꺼진 화면을 켠다 */
+static void markChange(uint32_t now) {
+    lastChangeMs = now;
+    setScreens(true);
+}
+
+/** 데몬 설정 파일의 음소거·밝기·화면 자동 꺼짐을 적용하고, 바뀌었으면 NVS 에 저장한다 */
+static void applyDeviceSettings(const am::DevCfg& d) {
+    if (d.mute == settings.muted && d.bright == settings.brightness && d.offMin == settings.screenOffMin) return;
+    if (d.mute && !settings.muted) buzzer.stop();   // 재생 중인 소리도 멈춤
+    if (d.offMin != settings.screenOffMin) markChange(millis());   // 새 시간으로 다시 센다
+    settings.muted = d.mute;
+    settings.brightness = d.bright;
+    settings.screenOffMin = d.offMin;
+    display.setBrightness(d.bright);
     store.setDirty();
 }
 
@@ -135,9 +159,23 @@ static void handleLine(const char* line, bool fromUsb) {
             return;
         }
     }
-    am::ParseResult r = am::applyLine(model, line, millis());
+    uint32_t now = millis();
+    bool on[am::kSlots];
+    am::State st[am::kSlots];
+    for (int i = 0; i < am::kSlots; i++) {
+        on[i] = model.slots[i].on;
+        st[i] = model.slots[i].st;
+    }
+    am::ParseResult r = am::applyLine(model, line, now);
     if (r.type == am::MsgType::Alert) playAlert(r.alert);
-    if (r.type == am::MsgType::Dev) applyDeviceSettings(model.dev.mute, model.dev.bright);
+    if (r.type == am::MsgType::Dev) applyDeviceSettings(model.dev);
+    // 세션 상태 변화 = 슬롯이 생기거나 없어짐 · 상태 종류가 바뀜 · 알림 · 새 승인 요청
+    bool changed = r.type == am::MsgType::Alert || (r.type == am::MsgType::Perm && r.newPerm);
+    if (r.type == am::MsgType::Slot) {
+        const am::Slot& s = model.slots[r.slot];
+        changed = s.on != on[r.slot] || (s.on && s.st != st[r.slot]);
+    }
+    if (changed) markChange(now);
 }
 
 /** 바이트를 모아 줄 단위로 handleLine 에 넘긴다 (넘치는 줄은 버림) */
@@ -209,8 +247,19 @@ static void onDetailButton(uint8_t i, uint32_t now) {
 static void pollButtons() {
     buttons.update();
     uint32_t now = millis();
+    if (!screenOn) {   // 꺼진 화면을 켜는 누름은 동작하지 않는다 (안 보이는 화면에서 명령·상세가 열리지 않게)
+        for (uint8_t i = 0; i < ds::kNumButtons; i++) {
+            if (buttons.events(i) & (ds::BUTTON_SHORT | ds::BUTTON_LONG)) {
+                click(AM_BEEP_MS, AM_BEEP_HZ);
+                markChange(now);
+                return;
+            }
+        }
+        return;
+    }
     for (uint8_t i = 0; i < ds::kNumButtons; i++) {
         uint8_t ev = buttons.events(i);
+        if (ev & (ds::BUTTON_SHORT | ds::BUTTON_LONG)) lastChangeMs = now;
         if (approvalActive(now)) {
             if (ev & ds::BUTTON_SHORT) onApprovalButton(i, now);
             continue;
@@ -287,6 +336,15 @@ void setup() {
     sendHello();
 }
 
+/** 화면 자동 꺼짐 — 연결이 바뀌면 켜고, screenOffMin 분 동안 변화가 없으면 끈다 (승인 화면도 — 새 요청이 오면 다시 켜짐) */
+static void updateScreenPower(uint32_t now) {
+    static bool wasAlive = false;
+    bool alive = am::linkAlive(model, now, AM_LINK_TIMEOUT_MS);
+    if (alive != wasAlive || settings.screenOffMin == 0) markChange(now);
+    wasAlive = alive;
+    if (screenOn && settings.screenOffMin && now - lastChangeMs >= settings.screenOffMin * 60000UL) setScreens(false);
+}
+
 void loop() {
     pollLinks();
     pollButtons();
@@ -294,6 +352,7 @@ void loop() {
     uint32_t now = millis();
     if (now - lastFrame >= AM_FRAME_MS) {
         lastFrame = now;
-        render(now);
+        updateScreenPower(now);
+        if (screenOn) render(now);   // 꺼져 있는 동안은 그리지 않는다 — 켜면 다음 프레임에 최신 화면
     }
 }

@@ -161,6 +161,15 @@ static void testDev() {
     CHECK(applyLine(m, "{\"t\":\"dev\",\"mute\":0,\"bright\":0}", 0).type == MsgType::Invalid);    // 범위 밖
     CHECK(applyLine(m, "{\"t\":\"dev\",\"mute\":0}", 0).type == MsgType::Invalid);                  // 밝기 없음
     CHECK(m.dev.mute && m.dev.bright == 102);
+    // 화면 자동 꺼짐 (분) — 없으면 지금 값 유지 (옛 데몬), 범위 밖이면 무시
+    CHECK(m.dev.offMin == 10);
+    CHECK(applyLine(m, "{\"t\":\"dev\",\"mute\":0,\"bright\":3,\"off\":0}", 0).type == MsgType::Dev);
+    CHECK(m.dev.offMin == 0 && m.dev.bright == 3);
+    CHECK(applyLine(m, "{\"t\":\"dev\",\"mute\":0,\"bright\":3,\"off\":30}", 0).type == MsgType::Dev);
+    CHECK(applyLine(m, "{\"t\":\"dev\",\"mute\":0,\"bright\":5}", 0).type == MsgType::Dev);
+    CHECK(m.dev.offMin == 30 && m.dev.bright == 5);
+    CHECK(applyLine(m, "{\"t\":\"dev\",\"mute\":0,\"bright\":3,\"off\":256}", 0).type == MsgType::Invalid);
+    CHECK(m.dev.offMin == 30);
 }
 
 static void testFormat() {

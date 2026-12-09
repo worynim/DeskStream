@@ -355,12 +355,12 @@ class TestCommands(unittest.TestCase):
         self.assertEqual(c.commands[1].label, "focus")     # label 없으면 type
 
     def test_parse_device(self):
-        c = commands.parse_config({"device": {"mute": True, "brightness": 25}})
-        self.assertEqual((c.mute, c.brightness), (True, 25))
+        c = commands.parse_config({"device": {"mute": True, "brightness": 25, "screen_off": 0}})
+        self.assertEqual((c.mute, c.brightness, c.screen_off), (True, 25, 0))
         c = commands.parse_config({})
-        self.assertEqual((c.mute, c.brightness), (False, 100))
-        self.assertEqual(protocol.dev_msg(False, 1), '{"t":"dev","mute":0,"bright":3}')
-        self.assertEqual(protocol.dev_msg(True, 100), '{"t":"dev","mute":1,"bright":255}')
+        self.assertEqual((c.mute, c.brightness, c.screen_off), (False, 100, 10))
+        self.assertEqual(protocol.dev_msg(False, 1, 10), '{"t":"dev","mute":0,"bright":1,"off":10}')
+        self.assertEqual(protocol.dev_msg(True, 100, 0), '{"t":"dev","mute":1,"bright":255,"off":0}')
 
     def test_parse_errors(self):
         bad = [
@@ -368,6 +368,9 @@ class TestCommands(unittest.TestCase):
             {"device": {"brightness": 0}},
             {"device": {"brightness": 101}},
             {"device": {"brightness": True}},
+            {"device": {"screen_off": -1}},
+            {"device": {"screen_off": 256}},
+            {"device": {"screen_off": True}},
             {"device": "loud"},
             {"commands": [{"button": 5, "type": "focus", "app": "a"}]},
             {"commands": [{"button": 1, "type": "rm"}]},
@@ -558,10 +561,10 @@ class TestBridgeButtons(unittest.TestCase):
         self.assertEqual((second["l0"], second["k0"], second["l1"]), ("Finder", "focus", ""))
 
     def test_device_settings_line(self):
-        self.assertEqual(json.loads(self.bridge.config_lines()[1]), {"t": "dev", "mute": 0, "bright": 255})
-        self.cfg.write_text('[device]\nmute = true\nbrightness = 40\n')
+        self.assertEqual(json.loads(self.bridge.config_lines()[1]), {"t": "dev", "mute": 0, "bright": 255, "off": 10})
+        self.cfg.write_text('[device]\nmute = true\nbrightness = 40\nscreen_off = 0\n')
         os.utime(self.cfg, (time.time() + 5, time.time() + 5))
-        self.assertEqual(json.loads(self.bridge.config_lines()[1]), {"t": "dev", "mute": 1, "bright": 102})
+        self.assertEqual(json.loads(self.bridge.config_lines()[1]), {"t": "dev", "mute": 1, "bright": 101, "off": 0})
         self.cfg.write_text('[device]\nbrightness = 0\n')                       # 범위 밖 → 설정 오류
         os.utime(self.cfg, (time.time() + 10, time.time() + 10))
         cmds, dev = self.bridge.config_lines()

@@ -77,10 +77,11 @@ struct CmdToast {
     uint32_t rxMs = 0;
 };
 
-/** 데몬 설정 파일 [device] — 음소거·OLED 밝기 */
+/** 데몬 설정 파일 [device] — 음소거·OLED 밝기·화면 자동 꺼짐 */
 struct DevCfg {
     bool mute = false;
     uint8_t bright = 255;    ///< SSD1306 contrast 1~255
+    uint8_t offMin = 10;     ///< 세션 상태 변화·버튼 입력이 이만큼(분) 없으면 화면을 끈다 (0 = 끄지 않음)
 };
 
 struct Model {

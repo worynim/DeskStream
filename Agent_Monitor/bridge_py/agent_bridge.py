@@ -245,7 +245,7 @@ class Bridge:
         if self._cfg[1] is None or mtime != self._cfg[0]:
             try:
                 cfg = commands.load_config(self.config_path)
-                lines = (protocol.cmds_msg(commands.labels_of(cfg)), protocol.dev_msg(cfg.mute, cfg.brightness))
+                lines = (protocol.cmds_msg(commands.labels_of(cfg)), protocol.dev_msg(cfg.mute, cfg.brightness, cfg.screen_off))
             except commands.ConfigError as e:
                 log(f"[config] {e}")
                 lines = (protocol.cmds_msg(commands.CONFIG_ERROR_LABELS), None)

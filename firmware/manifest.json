@@ -541,7 +541,7 @@
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "icon": "🤖",
       "order": 11,
       "description": "Claude Code 세션 상태를 4개 OLED에 표시하고, 권한 요청을 장치 버튼으로 승인·거절하는 AI 개발 에이전트 모니터",
@@ -556,9 +556,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:20:36.798Z",
+      "exportedAt": "2026-12-09T01:41:02.776Z",
       "sourcePath": "Agent_Monitor",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": "5658f1d703890a07e6d53508456754296fda55d4",
       "images": [
         {
           "offset": "0x0",
@@ -581,8 +581,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Agent_Monitor/Agent_Monitor.ino.bin",
-          "size": 906864,
-          "sha256": "f151d1b53e262c100c8bdc22567e41599afb5a06a45d776db7cb9060cb478701"
+          "size": 907504,
+          "sha256": "7c3775b156e6d6f2802cf804696d349b3cbb84e30bd4e30d09d6f5fcbe1287da"
         }
       ]
     },

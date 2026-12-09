@@ -141,8 +141,11 @@ ParseResult applyLine(Model& m, const char* line, uint32_t nowMs) {
         long mute, bright;
         if (!ds::jsonGetInt(line, "mute", &mute) || !ds::jsonGetInt(line, "bright", &bright) || bright < 1 ||
             bright > 255) return r;
+        long offMin = m.dev.offMin;   // 옛 데몬(0.8.6 이하)은 off 를 보내지 않는다 — 지금 값 유지
+        if (ds::jsonGetInt(line, "off", &offMin) && (offMin < 0 || offMin > 255)) return r;
         m.dev.mute = mute != 0;
         m.dev.bright = (uint8_t)bright;
+        m.dev.offMin = (uint8_t)offMin;
         r.type = MsgType::Dev;
     } else if (strcmp(type, "usage") == 0) {
         static const char* const pk[kUsageWindows] = {"p5", "p7"};

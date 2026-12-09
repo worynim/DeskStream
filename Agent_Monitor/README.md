@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# 🤖 Agent_Monitor — AI Development Agent Monitor (v0.8.6)
+# 🤖 Agent_Monitor — AI Development Agent Monitor (v0.8.7)
 
 A desk monitor that shows the work status of Claude Code sessions on the DeskStream 4-OLED in real time.
 Each OLED handles one session and shows **thinking / running / waiting for approval / waiting for input / done / error**, with a buzzer alert when the state changes.
@@ -44,4 +44,4 @@ Claude Code ──HTTP hook──▶ PC daemon (bridge_py) ──USB or BLE─�
 
 ## 📖 More
 
-Screens, BLE security, the settings file (mute, brightness, usage polling, PC commands), Windows notes, files and tests are in [GUIDE.md](GUIDE.md).
+Screens, BLE security, the settings file (mute, brightness, screen auto-off, usage polling, PC commands), Windows notes, files and tests are in [GUIDE.md](GUIDE.md).

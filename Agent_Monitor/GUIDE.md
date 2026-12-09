@@ -77,7 +77,7 @@ Anyone nearby can connect over BLE, so a **fake device** with the same name coul
   - Usage is a value Claude Code passes only to the **statusLine command**, so installing hooks also registers a command in `statusLine` of `~/.claude/settings.json` that forwards it to the daemon (it prints nothing, so the terminal status line stays empty). **If you already use a statusLine, it is not overwritten**, and usage is not shown in that case.
   - Usage arrives only when you are **logged in with a Claude subscription account (Pro/Max)**. If you run with API billing (`API Usage Billing` on the start screen) or another model server via `ANTHROPIC_API_KEY` · `ANTHROPIC_AUTH_TOKEN` · `ANTHROPIC_BASE_URL`, there is no value and it stays `--`. If your shell config sets these variables, run `env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL claude`.
   - The value changes only when the status line updates (when a Claude Code session exchanges replies). After restarting the daemon it shows `--` until the next update, and after the reset time passes it shows 0% until a new value arrives.
-  - **If you use only the Claude desktop app (Code tab), the status line never runs and the value freezes.** In that case add `[usage] poll = true` to the config file and the daemon queries usage itself every 5 minutes (see [config file](#4-config-file--mute--brightness--usage-polling--pc-commands-optional) below).
+  - **If you use only the Claude desktop app (Code tab), the status line never runs and the value freezes.** In that case add `[usage] poll = true` to the config file and the daemon queries usage itself every 5 minutes (see [config file](#4-config-file--mute--brightness--screen-off--usage-polling--pc-commands-optional) below).
 
 ## Buttons
 
@@ -153,7 +153,7 @@ python3 agent_bridge.py install-hooks
 python3 agent_bridge.py uninstall-hooks   # removes only the added entries
 ```
 
-### 4. Config File — Mute · Brightness · Usage Polling · PC Commands (optional)
+### 4. Config File — Mute · Brightness · Screen Off · Usage Polling · PC Commands (optional)
 
 ```bash
 python3 agent_bridge.py init-config     # example → ~/.deskstream/agent_monitor.toml (mode 600)
@@ -163,6 +163,7 @@ python3 agent_bridge.py init-config     # example → ~/.deskstream/agent_monito
 [device]
 mute = false            # true = turn off all alert and button sounds
 brightness = 40         # OLED brightness % (1–100) — lower reduces burn-in (image retention)
+screen_off = 10         # turn the screens off after this many minutes without changes (0 = never)
 
 [usage]
 poll = false            # true = query Claude usage directly every 5 minutes
@@ -176,7 +177,8 @@ cwd = "~/work/web-app"
 timeout = 300
 ```
 
-- Mute and brightness in `[device]` are stored on the device and persist while the daemon is off (if a value is out of range, the device keeps the previous value — the error is recorded in the daemon log).
+- `[device] screen_off` (default 10 minutes, firmware 0.8.2 / PC app 0.8.7 and later): when no session appears or ends, no session changes state (thinking, running, done …) and no button is pressed for this long, all four OLEDs turn off. A state change, an alert or approval request, a PC link change or a button press turns them back on. The press that wakes the screens does nothing else (so no detail view or PC command opens on a dark screen). To prevent burn-in the approval screen also turns off after this time; a new approval request turns the screens back on. `brightness = 1` is the panel's lowest level (contrast 1).
+- Mute, brightness and screen off in `[device]` are stored on the device and persist while the daemon is off (if a value is out of range, the device keeps the previous value — the error is recorded in the daemon log).
 - `[usage] poll = true` (off by default): the daemon queries the usage endpoint Claude Code uses (`api.anthropic.com/api/oauth/usage`) with Claude Code's login token every 5 minutes.
   - Token location: the Keychain (`Claude Code-credentials`) on macOS, `~/.claude/.credentials.json` on Windows/Linux (or that folder if you use `CLAUDE_CONFIG_DIR`). The token exists only after you **log in to a subscription account once with the terminal `claude`** — logging in to the desktop app alone may not create it, in which case the log says `[usage] Claude Code 로그인 토큰 없음·만료` (login token missing/expired).
   - The token is **read only** — never refreshed, stored or logged. If it has expired, polling pauses and resumes once you use Claude Code again (which refreshes the token).

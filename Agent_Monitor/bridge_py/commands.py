@@ -54,6 +54,7 @@ class Config:
     commands: dict           # button(1~4) → Command
     mute: bool = False       # [device] mute — 장치 알림음·버튼음 모두 끔
     brightness: int = 100    # [device] brightness — OLED 밝기 % (1~100, 낮출수록 번인 감소)
+    screen_off: int = 10     # [device] screen_off — 세션 상태 변화·버튼 입력이 이만큼(분) 없으면 화면 끔 (0 = 끄지 않음)
     usage_poll: bool = False # [usage] poll — 데몬이 Claude 사용량을 직접 조회 (usage_poll.py)
     auto_update: bool = True # [update] auto — 웹 플래셔에 새 버전이 올라오면 받아서 바꾸고 다시 시작 (updater.py)
 
@@ -95,6 +96,9 @@ def parse_config(data: dict) -> Config:
     brightness = dev.get("brightness", 100)
     if isinstance(brightness, bool) or not isinstance(brightness, int) or not 1 <= brightness <= 100:
         raise ConfigError("device.brightness 는 1~100 (%)")
+    screen_off = dev.get("screen_off", 10)
+    if isinstance(screen_off, bool) or not isinstance(screen_off, int) or not 0 <= screen_off <= 255:
+        raise ConfigError("device.screen_off 는 0~255 (분, 0 = 끄지 않음)")
     usage = data.get("usage", {})
     if not isinstance(usage, dict):
         raise ConfigError("[usage] 는 표(table)여야 합니다")
@@ -107,7 +111,7 @@ def parse_config(data: dict) -> Config:
     auto_update = update.get("auto", True)
     if not isinstance(auto_update, bool):
         raise ConfigError("update.auto 는 true / false")
-    return Config(commands, mute, brightness, usage_poll, auto_update)
+    return Config(commands, mute, brightness, screen_off, usage_poll, auto_update)
 
 
 def ensure_config(path: Path = CONFIG_PATH):
