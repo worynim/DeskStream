@@ -199,7 +199,7 @@
     {
       "id": "Air_Mouse",
       "name": "에어 마우스",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "icon": "🖱️",
       "order": 14,
       "sourcePath": "Air_Mouse",

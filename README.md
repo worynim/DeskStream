@@ -40,7 +40,7 @@ Click a name to open that project's README.
 | | **Bluetooth input** | |
 | 12 | [DS_DECK](./DS_DECK/) (v1.7.0) | Four-button BLE macro pad |
 | 13 | [Page_Turner](./Page_Turner/) (v1.2.0) | BLE page turner for web novels, webtoons, Shorts and slides |
-| 14 | [Air_Mouse](./Air_Mouse/) (v0.3.0) | BLE air mouse: wave the board to move the cursor (MPU-6050 gyro), clicks on screens 1–2 without cursor jiggle |
+| 14 | [Air_Mouse](./Air_Mouse/) (v0.4.0) | BLE air mouse: wave the board to move the cursor (MPU-6050 gyro), clicks on screens 1–2 without cursor jiggle |
 | | **Graphics & demos** | |
 | 15 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/) (v3.7.0) | 128-band audio visualizer from a microphone |
 | 16 | [Tune_Tempo](./Tune_Tempo/) (v0.2.0) | Microphone instrument tuner (with string number) and metronome |

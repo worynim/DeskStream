@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define AIR_MOUSE_VERSION "0.3.0"
+#define AIR_MOUSE_VERSION "0.4.0"
 #define AM_BLE_NAME "DS Air Mouse"
 
 namespace am {
@@ -46,8 +46,15 @@ constexpr float kRestAccelG = 0.02f;         ///< 가속도 변화가 이보다 
 constexpr uint32_t kRestMs = 800;            ///< 이만큼 이어지면 가만히 있음 → 커서 멈춤, 바이어스 갱신
 constexpr float kBiasBlend = 0.01f;          ///< 가만히 있을 때 샘플마다 바이어스를 따라가는 비율
 
-// ── 커서 가운데로 ─────────────────────────────────────────────
+// ── 가상 커서 (CURSOR=ABS) ─────────────────────────────────────
+// 장치 쪽에서 커서 위치를 직접 계산해 절대 좌표로 보낸다. 커서가 화면 끝에 닿아도 가상 위치는 화면 밖으로
+// kOvershootPx까지 계속 따라가므로, 되돌아올 때 손 방향과 커서가 다시 맞는다 (레이저 포인터처럼).
+// 이보다 더 나가면 끝에 붙잡혀 있다가 — 화면 끝으로 밀면 손 방향과 커서를 다시 맞출 수 있다.
+constexpr int kVirtW = 1920;                 ///< 가상 화면 (실제 해상도와 상관없이 화면 전체 = 이 폭)
+constexpr int kVirtH = 1080;
+constexpr int kOvershootPx = 480;            ///< 화면 밖으로 따라가는 최대 거리 (가상 px, 폭의 1/4)
 constexpr uint16_t kAbsMax = 32767;          ///< 절대 좌표 리포트 범위 (0~32767, 가운데 16384)
+// ── 커서 가운데로 (CURSOR=REL: 모서리 방식) ─────────────────────
 constexpr int kEdgePushReports = 40;         ///< 모서리 방식: (-127,-127)을 이만큼 보내 왼쪽 위 끝으로
 constexpr int kEdgeStepPx = 6;               ///< 그다음 한 리포트에 이만큼씩 (느리게 보내 OS 가속을 줄인다)
 constexpr int kEdgeScreenW = 1920;           ///< 모서리 방식이 가정하는 화면 크기 (OS 가속 때문에 대략 가운데)
@@ -68,6 +75,7 @@ constexpr int kGyroCalTries = 3;
 constexpr uint8_t kSpeedMin = 1, kSpeedMax = 10, kSpeedDefault = 5;
 constexpr uint8_t kAccelDefault = 2;   ///< MID
 enum class Grip : uint8_t { End1 = 0, End4 = 1, Back = 2, Count = 3 };
+/// CURSOR 방식: Abs = 가상 커서 + 절대 좌표(가운데 = 절대 좌표), Rel = 상대 이동(가운데 = 모서리 방식). NVS 키는 "center" 그대로
 enum class CenterMode : uint8_t { Abs = 0, Edge = 1, Count = 2 };
 
 }  // namespace am

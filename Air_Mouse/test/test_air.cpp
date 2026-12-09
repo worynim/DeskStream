@@ -168,7 +168,37 @@ static void testEdgeCenter() {
     CHECK(!e.active());
 }
 
+static void testVirtualCursor() {
+    printf("virtual cursor\n");
+    VirtualCursor v;
+    v.center();
+    CHECK(v.move(0, 0));                        // 가운데로 한 번은 보낸다
+    CHECK(abs((int)v.absX() - 16384) < 20);
+    CHECK(!v.move(0, 0));                       // 안 바뀌면 안 보낸다
+    // 오른쪽 끝을 넘어 300px 더 → 커서는 끝, 가상 위치는 밖
+    for (int i = 0; i < 100; i++) v.move(10, 0);   // +1000: 960+1000 = 1960 (화면 끝 1919을 넘음)
+    CHECK(v.absX() == kAbsMax);
+    CHECK(v.x() > kVirtW);
+    // 되돌아올 때: 넘친 만큼(약 41px) 돌아오는 동안 커서는 끝에 그대로
+    bool moved = false;
+    for (int i = 0; i < 4; i++) moved |= v.move(-10, 0);
+    CHECK(!moved);
+    CHECK(v.absX() == kAbsMax);
+    v.move(-10, 0);
+    v.move(-10, 0);
+    CHECK(v.absX() < kAbsMax);
+    // 아주 멀리 나가도 kOvershootPx까지만 → 화면 끝에 밀어 다시 맞출 수 있다
+    for (int i = 0; i < 500; i++) v.move(-100, -100);
+    CHECK(v.x() == -kOvershootPx && v.y() == -kOvershootPx);
+    CHECK(v.absX() == 0 && v.absY() == 0);
+    for (int i = 0; i < 48; i++) v.move(10, 0);    // 480px 돌아오면 다시 화면 왼쪽 끝
+    CHECK(v.absX() == 0);
+    v.move(10, 0);
+    CHECK(v.absX() > 0);
+}
+
 int main() {
+    testVirtualCursor();
     testSpeedCurve();
     testDirectionsFlat();
     testDirectionsRolled();

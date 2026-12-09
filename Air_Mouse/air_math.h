@@ -120,6 +120,25 @@ private:
     float _yaw = 0, _pitch = 0;
 };
 
+/**
+ * 가상 커서 (CURSOR=ABS): 위치를 가상 화면(kVirtW×kVirtH) 좌표로 직접 들고, 절대 좌표 리포트(0~kAbsMax)로 보낸다.
+ * 화면 밖으로 kOvershootPx까지 계속 따라가고, 보내는 좌표만 화면 안으로 자른다.
+ */
+class VirtualCursor {
+public:
+    void center();
+    /** 이동을 더한다. 보낼 절대 좌표가 바뀌었으면 true */
+    bool move(int dx, int dy);
+    uint16_t absX() const;
+    uint16_t absY() const;
+    float x() const { return _x; }
+    float y() const { return _y; }
+
+private:
+    float _x = kVirtW / 2.0f, _y = kVirtH / 2.0f;
+    uint16_t _lastX = 0xFFFF, _lastY = 0xFFFF;
+};
+
 /** 모서리 방식 가운데로: 리포트 순서를 만든다 */
 class EdgeCenter {
 public:

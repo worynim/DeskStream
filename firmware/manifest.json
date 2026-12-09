@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T23:29:17.814Z",
+  "generatedAt": "2026-12-09T00:03:24.443Z",
   "chip": "ESP32-C3",
   "board": "DeskStream (ESP32-C3 SuperMini · 4× OLED)",
   "flashDefaults": {
@@ -685,7 +685,7 @@
     {
       "id": "Air_Mouse",
       "name": "에어 마우스",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "icon": "🖱️",
       "order": 14,
       "description": "보드를 손에 쥐고 흔들어 PC 커서를 움직이는 블루투스 마우스. MPU-6050 자이로로 손 회전을 읽고, 중력을 추적해 비틀어 쥐어도 좌우가 수평. 클릭할 때 커서가 흔들리지 않게 막고, 내려놓으면 멈춘다",
@@ -700,9 +700,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-06T15:34:37.738Z",
+      "exportedAt": "2026-12-09T00:03:13.378Z",
       "sourcePath": "Air_Mouse",
-      "sourceCommit": "4b87b17bc9a28031246372104fbefb49ca0e330f",
+      "sourceCommit": "81ab0eccbb8d8a8f3d3a5382ebe369a7735a50fd",
       "images": [
         {
           "offset": "0x0",
@@ -725,8 +725,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Air_Mouse/Air_Mouse.ino.bin",
-          "size": 728464,
-          "sha256": "386eef12127b85546d48cb8e0bc8da27fd5951896ad1a9c8fa546360c83f65f0"
+          "size": 729552,
+          "sha256": "06c2d6971c9f51104cc65516003b8766054e21637a4125d2e287996140b354fa"
         }
       ]
     },

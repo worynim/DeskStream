@@ -7,7 +7,7 @@
  *   BTN2(화면 2): 오른쪽 클릭
  *   BTN3(화면 3): 커서를 화면 가운데로
  *   BTN4(화면 4): 설정 — 화면 1 −, 화면 2 +, 화면 3 다음 항목, 화면 4 저장하고 나가기
- *                 항목: 속도(1~10), 가속(OFF/LOW/MID/HIGH), 쥐는 방향(END 1/END 4/BACK), 가운데 방식(ABS/EDGE)
+ *                 항목: 속도(1~10), 가속(OFF/LOW/MID/HIGH), 쥐는 방향(END 1/END 4/BACK), 커서 방식(ABS 가상 커서 / REL 상대 이동)
  *
  *   쥐는 방향 END 1: 화면 1 쪽 끝을 PC로 향하게 (리모컨처럼). END 4: 화면 4 쪽 끝. BACK: 화면이 나를 보고 뒷면이 PC.
  *   좌우는 늘 수직축 회전이라 손목을 비틀어 쥐어도 커서가 기울어 움직이지 않는다 (air_math.h).
@@ -51,10 +51,10 @@ static const ds::ConfigField kFields[] = {
 };
 
 enum Item : uint8_t { ItemSpeed, ItemAccel, ItemGrip, ItemCenter, ItemCount };
-static const char* const kItemNames[ItemCount] = {"SPEED", "ACCEL", "GRIP", "CENTER"};
+static const char* const kItemNames[ItemCount] = {"SPEED", "ACCEL", "GRIP", "CURSOR"};
 static const char* const kAccelNames[] = {"OFF", "LOW", "MID", "HIGH"};
 static const char* const kGripNames[] = {"END 1", "END 4", "BACK"};
-static const char* const kCenterNames[] = {"ABS", "EDGE"};
+static const char* const kCenterNames[] = {"ABS", "REL"};
 
 static uint8_t* itemPtr(uint8_t item) {
     switch (item) {
@@ -88,6 +88,7 @@ static uint8_t mpuWho = 0;
 static GyroCal gyroCal = {};
 static Pointer pointer;
 static EdgeCenter edgeCenter;
+static VirtualCursor vcursor;   // CURSOR=ABS: 장치가 계산하는 커서 위치
 static ImuRaw lastRaw = {};
 static uint32_t mpuFails = 0;
 
@@ -182,31 +183,41 @@ static void setScreens(bool on) {
 }
 
 // ---------------------------------------------------------------- 커서 가운데로
+static bool absMode() { return (CenterMode)settings.center == CenterMode::Abs; }
+
 static void centerCursor() {
     pointer.guard().clear();
-    if ((CenterMode)settings.center == CenterMode::Edge) {
-        edgeCenter.start();
+    if (absMode()) {
+        vcursor.center();
+        vcursor.move(0, 0);
+        hidm::moveAbs(mouseButtons, vcursor.absX(), vcursor.absY());
     } else {
-        hidm::moveAbs(mouseButtons, (kAbsMax + 1) / 2, (kAbsMax + 1) / 2);
+        edgeCenter.start();
     }
+}
+
+// 버튼 상태만 보낸다. ABS 방식은 절대 좌표 리포트로 보내야 드래그가 같은 포인터로 이어진다
+static void sendButtons() {
+    if (absMode()) hidm::moveAbs(mouseButtons, vcursor.absX(), vcursor.absY());
+    else hidm::move(mouseButtons, 0, 0);
 }
 
 // ---------------------------------------------------------------- 버튼
 static void releaseMouseButtons() {
     if (!mouseButtons) return;
     mouseButtons = 0;
-    hidm::move(0, 0, 0);
+    sendButtons();
 }
 
 static void onPressNormal(int b, uint32_t now) {
     switch (b) {
         case 0:
             mouseButtons |= hidm::BTN_LEFT;
-            hidm::move(mouseButtons, 0, 0);
+            sendButtons();
             break;
         case 1:
             mouseButtons |= hidm::BTN_RIGHT;
-            hidm::move(mouseButtons, 0, 0);
+            sendButtons();
             break;
         case 2:
             centerCursor();
@@ -226,7 +237,7 @@ static void onReleaseNormal(int b) {
     const uint8_t bit = b == 0 ? hidm::BTN_LEFT : b == 1 ? hidm::BTN_RIGHT : 0;
     if (bit && (mouseButtons & bit)) {
         mouseButtons &= ~bit;
-        hidm::move(mouseButtons, 0, 0);
+        sendButtons();
     }
 }
 
@@ -295,7 +306,11 @@ static void sendReport(uint32_t now) {
     }
     pointer.guard().take(now, dx, dy);
     if (dx || dy) {
-        hidm::move(mouseButtons, dx, dy);
+        if (absMode()) {
+            if (vcursor.move(dx, dy)) hidm::moveAbs(mouseButtons, vcursor.absX(), vcursor.absY());
+        } else {
+            hidm::move(mouseButtons, dx, dy);
+        }
         statReports++;
         statSumX += dx;
         statSumY += dy;
@@ -366,6 +381,7 @@ void loop() {
     if (hidm::takeStateChanged()) {
         dirty = true;
         if (!hidm::connected()) mouseButtons = 0;
+        else vcursor.center();   // 새로 붙으면 가운데에서 시작 (첫 움직임 때 커서가 가운데 근처로 온다)
     }
     if (screenOn && (uint32_t)(now - lastButtonMs) > kScreenOffMs) setScreens(false);
     if (dirty && screenOn) {
@@ -385,6 +401,7 @@ void loop() {
                       statSumX, statSumY, (unsigned long)pointer.guard().dropped(), lastRaw.accel[0],
                       lastRaw.accel[1], lastRaw.accel[2], lastRaw.gyro[0], lastRaw.gyro[1], lastRaw.gyro[2],
                       (unsigned long)mpuFails);
+        if (absMode()) Serial.printf("[CUR] virtual %.0f %.0f (screen %dx%d, overshoot %d)\n", vcursor.x(), vcursor.y(), kVirtW, kVirtH, kOvershootPx);
         statStart = now;
         statSamples = statReports = 0;
         statSumX = statSumY = 0;

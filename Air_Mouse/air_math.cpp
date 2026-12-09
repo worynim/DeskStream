@@ -145,6 +145,32 @@ void Pointer::sample(Vec3 rawGyroDps, Vec3 accelG, uint32_t nowMs, float dt, con
     _guard.push(dx, dy, nowMs);
 }
 
+// ---------------------------------------------------------------- VirtualCursor
+void VirtualCursor::center() {
+    _x = kVirtW / 2.0f;
+    _y = kVirtH / 2.0f;
+    _lastX = _lastY = 0xFFFF;   // 다음 move()가 꼭 보내게
+}
+
+static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+bool VirtualCursor::move(int dx, int dy) {
+    _x = clampf(_x + dx, -kOvershootPx, kVirtW - 1 + kOvershootPx);
+    _y = clampf(_y + dy, -kOvershootPx, kVirtH - 1 + kOvershootPx);
+    const uint16_t ax = absX(), ay = absY();
+    if (ax == _lastX && ay == _lastY) return false;
+    _lastX = ax;
+    _lastY = ay;
+    return true;
+}
+
+uint16_t VirtualCursor::absX() const {
+    return (uint16_t)lroundf(clampf(_x, 0, kVirtW - 1) * kAbsMax / (kVirtW - 1));
+}
+uint16_t VirtualCursor::absY() const {
+    return (uint16_t)lroundf(clampf(_y, 0, kVirtH - 1) * kAbsMax / (kVirtH - 1));
+}
+
 // ---------------------------------------------------------------- EdgeCenter
 void EdgeCenter::start() {
     _step = 0;
