@@ -430,6 +430,25 @@ class TestCommands(unittest.TestCase):
                 commands.set_mute(p, True)
             self.assertEqual(p.read_text(encoding="utf-8"), "[device]\nmute = false\nnot = [toml\n")
 
+    def test_set_screen_off(self):
+        """트레이 "화면 자동 꺼짐" — [device] screen_off 만 바꾸고, 줄이 없으면 넣는다"""
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "c.toml"
+            p.write_text("[device]\nmute = false\nbrightness = 1     # 밝기\n\n[usage]\npoll = true\n", encoding="utf-8")
+            commands.set_screen_off(p, 30)                   # 줄이 없으면 머리줄 바로 아래에
+            self.assertEqual(p.read_text(encoding="utf-8"),
+                             "[device]\nscreen_off = 30\nmute = false\nbrightness = 1     # 밝기\n\n[usage]\npoll = true\n")
+            commands.set_screen_off(p, 0)                    # 있으면 값만
+            cfg = commands.load_config(p)
+            self.assertEqual((cfg.screen_off, cfg.brightness, cfg.usage_poll), (0, 1, True))
+            commands.set_screen_off(p, 10)
+            commands.set_mute(p, True)                       # 다른 키와 섞여도 각자 줄만
+            cfg = commands.load_config(p)
+            self.assertEqual((cfg.screen_off, cfg.mute), (10, True))
+            with self.assertRaises(commands.ConfigError):    # 범위 밖이면 되돌린다
+                commands.set_screen_off(p, 300)
+            self.assertEqual(commands.load_config(p).screen_off, 10)
+
     @unittest.skipIf(os.name == "nt", "Windows 는 st_mode 권한 검사를 하지 않음")
     def test_load_rejects_group_writable(self):
         with tempfile.TemporaryDirectory() as d:

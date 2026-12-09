@@ -122,41 +122,53 @@ def ensure_config(path: Path = CONFIG_PATH):
         path.chmod(0o600)
 
 
+SCREEN_OFF_CHOICES = (0, 5, 10, 30, 60)   # 트레이 메뉴 "화면 자동 꺼짐" 선택지 (분, 0 = 끄지 않음)
+
+
 def set_mute(path: Path, mute: bool):
-    """설정 파일의 [device] mute 만 고쳐 쓴다 (주석·다른 값은 그대로). 데몬은 수정 시각을 보고 장치에 다시 보낸다.
-    고친 결과가 읽히지 않거나 값이 안 바뀌면 원래 내용으로 되돌리고 ConfigError."""
+    """설정 파일의 [device] mute 만 고쳐 쓴다 (주석·다른 값은 그대로). 데몬은 수정 시각을 보고 장치에 다시 보낸다."""
+    _set_device_value(path, "mute", "true" if mute else "false", lambda cfg: cfg.mute == mute)
+
+
+def set_screen_off(path: Path, minutes: int):
+    """설정 파일의 [device] screen_off 만 고쳐 쓴다 (줄이 없으면 넣는다). 데몬은 수정 시각을 보고 장치에 다시 보낸다."""
+    _set_device_value(path, "screen_off", str(minutes), lambda cfg: cfg.screen_off == minutes)
+
+
+def _set_device_value(path: Path, key_name: str, value: str, applied):
+    """설정 파일 [device] 의 key_name 줄 값만 value 로 바꾼다 (주석·다른 값은 그대로, 줄·표가 없으면 넣는다).
+    고친 결과가 읽히지 않거나 applied(Config) 가 거짓이면 원래 내용으로 되돌리고 ConfigError."""
     ensure_config(path)
     old = path.read_bytes().decode("utf-8")   # read_text 는 줄바꿈(CRLF)을 바꿔 버림
     lines = old.splitlines(keepends=True)
-    value = "true" if mute else "false"
     header = re.compile(r"^\s*\[\s*device\s*\]\s*(#.*)?$")
     start = next((i for i, ln in enumerate(lines) if header.match(ln.rstrip("\r\n"))), None)
     if start is None:                      # [device] 표가 없으면 끝에 추가
         sep = "" if not old or old.endswith("\n") else "\n"
-        new = old + f"{sep}\n[device]\nmute = {value}\n"
+        new = old + f"{sep}\n[device]\n{key_name} = {value}\n"
     else:
         end = next((i for i in range(start + 1, len(lines)) if re.match(r"^\s*\[", lines[i])), len(lines))
-        key = re.compile(r"^(\s*mute\s*=\s*)([^#\r\n]*?)(\s*(#.*)?)(\r?\n)?$")
+        key = re.compile(rf"^(\s*{key_name}\s*=\s*)([^#\r\n]*?)(\s*(#.*)?)(\r?\n)?$")
         for i in range(start + 1, end):
             m = key.match(lines[i])
             if m:
                 lines[i] = m.group(1) + value + (m.group(3) or "") + (m.group(5) or "")
                 break
-        else:                              # 표는 있는데 mute 줄이 없으면 머리줄 바로 아래에
+        else:                              # 표는 있는데 그 줄이 없으면 머리줄 바로 아래에
             nl = "\r\n" if lines[start].endswith("\r\n") else "\n"
             if not lines[start].endswith("\n"):
                 lines[start] += nl
-            lines.insert(start + 1, f"mute = {value}{nl}")
+            lines.insert(start + 1, f"{key_name} = {value}{nl}")
         new = "".join(lines)
     path.write_text(new, encoding="utf-8", newline="")
     try:
-        ok = load_config(path).mute == mute
+        ok = applied(load_config(path))
     except ConfigError as e:
         path.write_text(old, encoding="utf-8", newline="")
         raise ConfigError(f"설정 파일을 고치지 못했습니다: {e}") from e
     if not ok:
         path.write_text(old, encoding="utf-8", newline="")
-        raise ConfigError("설정 파일의 mute 를 바꾸지 못했습니다 — 직접 고쳐 주세요")
+        raise ConfigError(f"설정 파일의 {key_name} 를 바꾸지 못했습니다 — 직접 고쳐 주세요")
 
 
 def load_config(path: Path = CONFIG_PATH) -> Config:
