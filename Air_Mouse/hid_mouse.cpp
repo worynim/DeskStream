@@ -84,11 +84,11 @@ bool takeStateChanged() {
     return c;
 }
 
-void move(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel) {
-    if (!isConnected) return;
+bool move(uint8_t buttons, int8_t dx, int8_t dy, int8_t wheel) {
+    if (!isConnected) return false;
     uint8_t r[4] = {buttons, (uint8_t)dx, (uint8_t)dy, (uint8_t)wheel};
     inMouse->setValue(r, 4);
-    inMouse->notify();
+    return inMouse->notify();
 }
 
 void moveAbs(uint8_t buttons, uint16_t x, uint16_t y) {

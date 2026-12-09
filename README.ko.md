@@ -40,7 +40,7 @@ DeskStream 보드용 22가지 프로그램입니다. 번호는 웹 플래셔·�
 | | **블루투스 입력** | |
 | 12 | [DS_DECK](./DS_DECK/README.ko.md) (v1.7.0) | 버튼 4개 BLE 매크로 패드 |
 | 13 | [Page_Turner](./Page_Turner/README.ko.md) (v1.2.0) | 웹소설·웹툰·쇼츠·발표용 BLE 페이지 터너 |
-| 14 | [Air_Mouse](./Air_Mouse/README.ko.md) (v0.4.0) | 보드를 흔들어 커서를 움직이는 BLE 에어 마우스(MPU-6050 자이로), 화면 1·2 클릭 때 커서 흔들림 막기 |
+| 14 | [Air_Mouse](./Air_Mouse/README.ko.md) (v0.5.0) | 보드를 흔들어 커서를 움직이는 BLE 에어 마우스(MPU-6050 자이로), 화면 1·2 클릭 때 커서 흔들림 막기 |
 | | **그래픽·데모** | |
 | 15 | [Sound_Visualizer_4_OLEDs](./Sound_Visualizer_4_OLEDs/README.ko.md) (v3.7.0) | 마이크 입력 128밴드 오디오 비주얼라이저 |
 | 16 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.2.0) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |

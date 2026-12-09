@@ -121,28 +121,28 @@ private:
 };
 
 /**
- * 가상 커서 (CURSOR=ABS): 위치를 가상 화면(kVirtW×kVirtH) 좌표로 직접 들고, 절대 좌표 리포트(0~kAbsMax)로 보낸다.
- * 화면 밖으로 kOvershootPx까지 계속 따라가고, 보내는 좌표만 화면 안으로 자른다.
+ * 커서 위치 추정: 바탕화면(w×h) 위 커서 위치를 들고, 보낼 이동량을 정한다.
+ * 화면 끝을 넘은 만큼은 보내지 않고 추정 위치에만 쌓는다(제한 없음). 되돌아올 때 넘친 만큼 지난 뒤부터 보낸다.
  */
-class VirtualCursor {
+class CursorEstimate {
 public:
+    void setDesktop(int w, int h);   ///< 바탕화면 크기. 추정 위치는 가운데로
     void center();
-    /** 이동을 더한다. 보낼 절대 좌표가 바뀌었으면 true */
-    bool move(int dx, int dy);
-    uint16_t absX() const;
-    uint16_t absY() const;
-    float x() const { return _x; }
-    float y() const { return _y; }
+    /** 이동(dx, dy)을 더하고, 실제로 보낼 이동을 outX·outY에 준다. 보낼 게 있으면 true */
+    bool move(int dx, int dy, int& outX, int& outY);
+    long x() const { return _x; }
+    long y() const { return _y; }
 
 private:
-    float _x = kVirtW / 2.0f, _y = kVirtH / 2.0f;
-    uint16_t _lastX = 0xFFFF, _lastY = 0xFFFF;
+    int _w = kScreenW * kScreensDefault, _h = kScreenH;
+    long _x = _w / 2, _y = _h / 2;
 };
 
 /** 모서리 방식 가운데로: 리포트 순서를 만든다 */
 class EdgeCenter {
 public:
-    void start();
+    /** 바탕화면(w×h) 왼쪽 위 끝으로 민 뒤 가운데(w/2, h/2)까지 되돌린다 */
+    void start(int w, int h);
     bool active() const { return _step < _total; }
     /** 다음 리포트 이동. active()가 아니면 false */
     bool next(int8_t& dx, int8_t& dy);

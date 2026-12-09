@@ -7,9 +7,12 @@
  *   BTN2(화면 2): 오른쪽 클릭
  *   BTN3(화면 3): 커서를 화면 가운데로
  *   BTN4(화면 4): 설정 — 화면 1 −, 화면 2 +, 화면 3 다음 항목, 화면 4 저장하고 나가기
- *                 항목: 속도(1~10), 가속(OFF/LOW/MID/HIGH), 쥐는 방향(END 1/END 4/BACK), 커서 방식(ABS 가상 커서 / REL 상대 이동)
+ *                 항목: 속도(1~20), 가속(OFF/LOW/MID/HIGH), 모니터 수(1~3, 가로로 나란히)
  *
- *   쥐는 방향 END 1: 화면 1 쪽 끝을 PC로 향하게 (리모컨처럼). END 4: 화면 4 쪽 끝. BACK: 화면이 나를 보고 뒷면이 PC.
+ *   커서는 이동량으로 보내고, 장치가 바탕화면 위 커서 위치를 추정한다. 화면 끝을 넘은 만큼은 보내지 않고 쌓아 두었다가
+ *   되돌아올 때 그만큼 지난 뒤부터 움직인다 (air_math.h CursorEstimate). 추정이 틀어지면 화면 3으로 다시 맞춘다.
+ *
+ *   쥐는 방향: 화면 1 쪽 끝을 PC로 향하게 (리모컨처럼).
  *   좌우는 늘 수직축 회전이라 손목을 비틀어 쥐어도 커서가 기울어 움직이지 않는다 (air_math.h).
  *   클릭 흔들림: 움직임을 50ms 모았다 보내고, 버튼이 눌리거나 떼지면 안 보낸 움직임을 버리고 150ms 멈춘다.
  *   켤 때 약 1초 가만히 두면 자이로를 맞추고, 책상에 내려놓으면 커서가 멈추고 바이어스를 다시 맞춘다.
@@ -38,38 +41,33 @@ static ds::ConfigStore store;
 struct Settings {
     uint8_t speed = kSpeedDefault;
     uint8_t accel = kAccelDefault;
-    uint8_t grip = (uint8_t)Grip::End1;
-    uint8_t center = (uint8_t)CenterMode::Abs;
+    uint8_t screens = kScreensDefault;
 };
 static Settings settings;
 
 static const ds::ConfigField kFields[] = {
     DS_CFG_U8(Settings, speed, "speed", "speed", kSpeedMin, kSpeedMax, nullptr),
-    DS_CFG_U8(Settings, accel, "accel", "accel", 0, 3, nullptr),
-    DS_CFG_U8(Settings, grip, "grip", "grip", 0, (uint8_t)Grip::Count - 1, nullptr),
-    DS_CFG_U8(Settings, center, "center", "center", 0, (uint8_t)CenterMode::Count - 1, nullptr),
+    // 0.5.0에서 기본값을 OFF로 바꾸며 키를 새로 했다 — 이전에 저장된 "accel"은 읽지 않는다. 이전 "grip" 키도 쓰지 않는다
+    DS_CFG_U8(Settings, accel, "accel2", "accel2", 0, 3, nullptr),
+    DS_CFG_U8(Settings, screens, "screens", "screens", kScreensMin, kScreensMax, nullptr),   // 이전 "center" 키는 쓰지 않는다
 };
 
-enum Item : uint8_t { ItemSpeed, ItemAccel, ItemGrip, ItemCenter, ItemCount };
-static const char* const kItemNames[ItemCount] = {"SPEED", "ACCEL", "GRIP", "CURSOR"};
+enum Item : uint8_t { ItemSpeed, ItemAccel, ItemScreens, ItemCount };
+static const char* const kItemNames[ItemCount] = {"SPEED", "ACCEL", "SCREENS"};
 static const char* const kAccelNames[] = {"OFF", "LOW", "MID", "HIGH"};
-static const char* const kGripNames[] = {"END 1", "END 4", "BACK"};
-static const char* const kCenterNames[] = {"ABS", "REL"};
 
 static uint8_t* itemPtr(uint8_t item) {
     switch (item) {
         case ItemSpeed: return &settings.speed;
         case ItemAccel: return &settings.accel;
-        case ItemGrip: return &settings.grip;
-        default: return &settings.center;
+        default: return &settings.screens;
     }
 }
 static void itemRange(uint8_t item, uint8_t& lo, uint8_t& hi) {
     switch (item) {
         case ItemSpeed: lo = kSpeedMin; hi = kSpeedMax; break;
         case ItemAccel: lo = 0; hi = 3; break;
-        case ItemGrip: lo = 0; hi = (uint8_t)Grip::Count - 1; break;
-        default: lo = 0; hi = (uint8_t)CenterMode::Count - 1; break;
+        default: lo = kScreensMin; hi = kScreensMax; break;
     }
 }
 static void itemValueText(uint8_t item, char* out, size_t n) {
@@ -77,8 +75,7 @@ static void itemValueText(uint8_t item, char* out, size_t n) {
     switch (item) {
         case ItemSpeed: snprintf(out, n, "%u", v); break;
         case ItemAccel: snprintf(out, n, "%s", kAccelNames[v]); break;
-        case ItemGrip: snprintf(out, n, "%s", kGripNames[v]); break;
-        default: snprintf(out, n, "%s", kCenterNames[v]); break;
+        default: snprintf(out, n, "%u", v); break;
     }
 }
 
@@ -88,12 +85,13 @@ static uint8_t mpuWho = 0;
 static GyroCal gyroCal = {};
 static Pointer pointer;
 static EdgeCenter edgeCenter;
-static VirtualCursor vcursor;   // CURSOR=ABS: 장치가 계산하는 커서 위치
+static CursorEstimate cursorEst;   // 장치가 추정하는 커서 위치 (바탕화면 좌표)
 static ImuRaw lastRaw = {};
 static uint32_t mpuFails = 0;
 
 static bool inSetup = false;     // 설정 화면
 static uint8_t setupItem = 0;
+static uint8_t screensAtSetup = 0;   // 설정에 들어갈 때 모니터 수
 static uint8_t mouseButtons = 0;
 static bool wasPressed[ds::kNumButtons] = {};
 static bool dirty = true;
@@ -108,7 +106,7 @@ static Pointer::Settings pointerSettings() {
     Pointer::Settings s;
     s.speed = settings.speed;
     s.accel = settings.accel;
-    s.grip = (Grip)settings.grip;
+    s.grip = Grip::End1;
     return s;
 }
 
@@ -183,23 +181,22 @@ static void setScreens(bool on) {
 }
 
 // ---------------------------------------------------------------- 커서 가운데로
-static bool absMode() { return (CenterMode)settings.center == CenterMode::Abs; }
+static int desktopW() { return kScreenW * settings.screens; }
 
+// 왼쪽 위 끝으로 민 뒤 바탕화면 가운데까지 되돌리고, 추정 위치도 가운데로 맞춘다
 static void centerCursor() {
     pointer.guard().clear();
-    if (absMode()) {
-        vcursor.center();
-        vcursor.move(0, 0);
-        hidm::moveAbs(mouseButtons, vcursor.absX(), vcursor.absY());
-    } else {
-        edgeCenter.start();
-    }
+    edgeCenter.start(desktopW(), kScreenH);
+    cursorEst.setDesktop(desktopW(), kScreenH);
 }
 
-// 버튼 상태만 보낸다. ABS 방식은 절대 좌표 리포트로 보내야 드래그가 같은 포인터로 이어진다
+// 버튼 상태도 이동과 같은 상대 리포트로 보낸다 — 누른 동안의 이동 리포트에도 버튼 비트가 실려 드래그가 된다
+static uint32_t dragReports = 0;   // 버튼을 누른 채 보낸 이동 리포트 수 (시리얼 확인용)
 static void sendButtons() {
-    if (absMode()) hidm::moveAbs(mouseButtons, vcursor.absX(), vcursor.absY());
-    else hidm::move(mouseButtons, 0, 0);
+    const bool ok = hidm::move(mouseButtons, 0, 0);
+    Serial.printf("[BTN] buttons=0x%02X %s (drag reports %lu)\n", mouseButtons, ok ? "sent" : "not sent",
+                  (unsigned long)dragReports);
+    dragReports = 0;
 }
 
 // ---------------------------------------------------------------- 버튼
@@ -226,6 +223,7 @@ static void onPressNormal(int b, uint32_t now) {
             releaseMouseButtons();
             inSetup = true;
             setupItem = 0;
+            screensAtSetup = settings.screens;
             beep();
             dirty = true;
             break;
@@ -253,6 +251,7 @@ static void onPressSetup(int b) {
             inSetup = false;
             store.saveNow();
             pointer.guard().clear();
+            if (settings.screens != screensAtSetup) cursorEst.setDesktop(desktopW(), kScreenH);   // 모니터 수가 바뀌면 다시 가운데로 본다
             break;
     }
     beep();
@@ -306,10 +305,10 @@ static void sendReport(uint32_t now) {
     }
     pointer.guard().take(now, dx, dy);
     if (dx || dy) {
-        if (absMode()) {
-            if (vcursor.move(dx, dy)) hidm::moveAbs(mouseButtons, vcursor.absX(), vcursor.absY());
-        } else {
-            hidm::move(mouseButtons, dx, dy);
+        int ox, oy;
+        if (cursorEst.move(dx, dy, ox, oy)) {
+            hidm::move(mouseButtons, (int8_t)ox, (int8_t)oy);
+            if (mouseButtons) dragReports++;
         }
         statReports++;
         statSumX += dx;
@@ -326,6 +325,7 @@ void setup() {
     Serial.printf("Air_Mouse %s\n", AIR_MOUSE_VERSION);
 
     store.begin("airmouse", &settings, kFields, sizeof(kFields) / sizeof(kFields[0]), 1000);
+    cursorEst.setDesktop(desktopW(), kScreenH);
 
     ds::DisplayConfig cfg;
     cfg.rotation = U8G2_R1;   // 기본 R2(가로)에서 90° 돌려 세로로 쥐었을 때 화면 1 쪽이 위 (Page_Turner와 같다)
@@ -381,7 +381,7 @@ void loop() {
     if (hidm::takeStateChanged()) {
         dirty = true;
         if (!hidm::connected()) mouseButtons = 0;
-        else vcursor.center();   // 새로 붙으면 가운데에서 시작 (첫 움직임 때 커서가 가운데 근처로 온다)
+        else cursorEst.setDesktop(desktopW(), kScreenH);   // 새로 붙으면 커서 위치를 모른다 — 가운데로 본다 (화면 3으로 맞춘다)
     }
     if (screenOn && (uint32_t)(now - lastButtonMs) > kScreenOffMs) setScreens(false);
     if (dirty && screenOn) {
@@ -401,7 +401,7 @@ void loop() {
                       statSumX, statSumY, (unsigned long)pointer.guard().dropped(), lastRaw.accel[0],
                       lastRaw.accel[1], lastRaw.accel[2], lastRaw.gyro[0], lastRaw.gyro[1], lastRaw.gyro[2],
                       (unsigned long)mpuFails);
-        if (absMode()) Serial.printf("[CUR] virtual %.0f %.0f (screen %dx%d, overshoot %d)\n", vcursor.x(), vcursor.y(), kVirtW, kVirtH, kOvershootPx);
+        Serial.printf("[CUR] estimate %ld %ld (desktop %dx%d)\n", cursorEst.x(), cursorEst.y(), desktopW(), kScreenH);
         statStart = now;
         statSamples = statReports = 0;
         statSumX = statSumY = 0;

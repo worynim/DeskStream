@@ -46,6 +46,9 @@ static void testSpeedCurve() {
     CHECK(speedToPx(-11.0f, 5, 0) < 0);                     // 부호 유지
     CHECK(speedToPx(11.0f, 6, 0) > speedToPx(11.0f, 5, 0)); // 속도 단계
     CHECK(speedToPx(101.0f, 5, 3) > speedToPx(101.0f, 5, 0) * 2);   // 가속
+    CHECK(speedToPx(11.0f, 11, 0) > speedToPx(11.0f, 10, 0));        // 11~20도 단계마다 빨라진다
+    CHECK(fabsf(speedToPx(11.0f, 20, 0) / 10.0f - 12.0f * powf(1.25f, 5) * powf(1.15f, 10)) < 0.5f);   // 20단계 ≈ 1° = 148px
+    CHECK(speedToPx(11.0f, 25, 0) == speedToPx(11.0f, 20, 0));        // 최대 20
     // 단조 증가
     float prev = 0;
     bool mono = true;
@@ -154,7 +157,7 @@ static void testRemainder() {
 static void testEdgeCenter() {
     printf("edge center\n");
     EdgeCenter e;
-    e.start();
+    e.start(kScreenW * 2, kScreenH);
     long sx = 0, sy = 0;
     int pushes = 0, n = 0;
     int8_t dx, dy;
@@ -163,42 +166,37 @@ static void testEdgeCenter() {
         else { sx += dx; sy += dy; }
         n++;
     }
-    CHECK(pushes == kEdgePushReports);
-    CHECK(sx == kEdgeScreenW / 2 && sy == kEdgeScreenH / 2);
+    CHECK(pushes == kEdgePushReports * 2);
+    CHECK(sx == kScreenW && sy == kScreenH / 2);
     CHECK(!e.active());
 }
 
-static void testVirtualCursor() {
-    printf("virtual cursor\n");
-    VirtualCursor v;
-    v.center();
-    CHECK(v.move(0, 0));                        // 가운데로 한 번은 보낸다
-    CHECK(abs((int)v.absX() - 16384) < 20);
-    CHECK(!v.move(0, 0));                       // 안 바뀌면 안 보낸다
-    // 오른쪽 끝을 넘어 300px 더 → 커서는 끝, 가상 위치는 밖
-    for (int i = 0; i < 100; i++) v.move(10, 0);   // +1000: 960+1000 = 1960 (화면 끝 1919을 넘음)
-    CHECK(v.absX() == kAbsMax);
-    CHECK(v.x() > kVirtW);
-    // 되돌아올 때: 넘친 만큼(약 41px) 돌아오는 동안 커서는 끝에 그대로
-    bool moved = false;
-    for (int i = 0; i < 4; i++) moved |= v.move(-10, 0);
-    CHECK(!moved);
-    CHECK(v.absX() == kAbsMax);
-    v.move(-10, 0);
-    v.move(-10, 0);
-    CHECK(v.absX() < kAbsMax);
-    // 아주 멀리 나가도 kOvershootPx까지만 → 화면 끝에 밀어 다시 맞출 수 있다
-    for (int i = 0; i < 500; i++) v.move(-100, -100);
-    CHECK(v.x() == -kOvershootPx && v.y() == -kOvershootPx);
-    CHECK(v.absX() == 0 && v.absY() == 0);
-    for (int i = 0; i < 48; i++) v.move(10, 0);    // 480px 돌아오면 다시 화면 왼쪽 끝
-    CHECK(v.absX() == 0);
-    v.move(10, 0);
-    CHECK(v.absX() > 0);
+static void testCursorEstimate() {
+    printf("cursor estimate\n");
+    CursorEstimate c;
+    c.setDesktop(1000, 500);
+    CHECK(c.x() == 500 && c.y() == 250);
+    int ox, oy;
+    CHECK(c.move(10, -5, ox, oy) && ox == 10 && oy == -5);   // 화면 안: 그대로 보낸다
+    // 오른쪽 끝(999)을 넘어: 510 → 1050 — 끝까지 489만 보내고 나머지는 쌓는다
+    c.move(540, 0, ox, oy);
+    CHECK(ox == 489 && c.x() == 1050);
+    CHECK(!c.move(30, 0, ox, oy) && ox == 0);                  // 더 나가도 안 보낸다
+    CHECK(!c.move(-80, 0, ox, oy) && ox == 0);                 // 1080 → 1000: 아직 화면 밖
+    CHECK(c.move(-11, 0, ox, oy) && ox == -10);                // 1000 → 989: 끝(999)에서 10만 보낸다
+    // 아주 멀리 나가도 제한 없이 따라가고, 나간 만큼 돌아와야 다시 움직인다
+    c.center();
+    long sent = 0;
+    for (int i = 0; i < 500; i++) { c.move(-100, 0, ox, oy); sent += ox; }
+    CHECK(sent == -500 && c.x() == 500 - 50000);
+    for (int i = 0; i < 495; i++) { c.move(100, 0, ox, oy); sent += ox; }
+    CHECK(sent == -500 && c.x() == 0);                          // 49500 돌아와 이제 화면 왼쪽 끝
+    for (int i = 0; i < 5; i++) { c.move(100, 0, ox, oy); sent += ox; }
+    CHECK(sent == 0 && c.x() == 500);                           // 다 돌아오면 처음 자리
 }
 
 int main() {
-    testVirtualCursor();
+    testCursorEstimate();
     testSpeedCurve();
     testDirectionsFlat();
     testDirectionsRolled();

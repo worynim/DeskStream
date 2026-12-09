@@ -38,7 +38,8 @@ float speedToPx(float dps, uint8_t speed, uint8_t accel) {
     if (speed > kSpeedMax) speed = kSpeedMax;
     const uint8_t nAccel = sizeof(kAccelLevels) / sizeof(kAccelLevels[0]);
     if (accel >= nAccel) accel = nAccel - 1;
-    float gain = kBaseGainPxPerDeg * powf(kGainStep, (float)speed - 5.0f);
+    float gain = speed <= 10 ? kBaseGainPxPerDeg * powf(kGainStep, (float)speed - 5.0f)
+                             : kBaseGainPxPerDeg * powf(kGainStep, 5.0f) * powf(kGainStepHigh, (float)speed - 10.0f);
     const float capped = v < kAccelCapDps ? v : kAccelCapDps;
     gain *= 1.0f + kAccelLevels[accel] * capped / kAccelRefDps;
     const float px = v * gain;
@@ -145,38 +146,35 @@ void Pointer::sample(Vec3 rawGyroDps, Vec3 accelG, uint32_t nowMs, float dt, con
     _guard.push(dx, dy, nowMs);
 }
 
-// ---------------------------------------------------------------- VirtualCursor
-void VirtualCursor::center() {
-    _x = kVirtW / 2.0f;
-    _y = kVirtH / 2.0f;
-    _lastX = _lastY = 0xFFFF;   // 다음 move()가 꼭 보내게
+// ---------------------------------------------------------------- CursorEstimate
+void CursorEstimate::setDesktop(int w, int h) {
+    _w = w;
+    _h = h;
+    center();
 }
 
-static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
-
-bool VirtualCursor::move(int dx, int dy) {
-    _x = clampf(_x + dx, -kOvershootPx, kVirtW - 1 + kOvershootPx);
-    _y = clampf(_y + dy, -kOvershootPx, kVirtH - 1 + kOvershootPx);
-    const uint16_t ax = absX(), ay = absY();
-    if (ax == _lastX && ay == _lastY) return false;
-    _lastX = ax;
-    _lastY = ay;
-    return true;
+void CursorEstimate::center() {
+    _x = _w / 2;
+    _y = _h / 2;
 }
 
-uint16_t VirtualCursor::absX() const {
-    return (uint16_t)lroundf(clampf(_x, 0, kVirtW - 1) * kAbsMax / (kVirtW - 1));
-}
-uint16_t VirtualCursor::absY() const {
-    return (uint16_t)lroundf(clampf(_y, 0, kVirtH - 1) * kAbsMax / (kVirtH - 1));
+static long clampl(long v, long lo, long hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+bool CursorEstimate::move(int dx, int dy, int& outX, int& outY) {
+    const long nx = _x + dx, ny = _y + dy;   // 화면 밖으로도 제한 없이 따라간다
+    outX = (int)(clampl(nx, 0, _w - 1) - clampl(_x, 0, _w - 1));   // 화면 안에서 움직인 만큼만 보낸다
+    outY = (int)(clampl(ny, 0, _h - 1) - clampl(_y, 0, _h - 1));
+    _x = nx;
+    _y = ny;
+    return outX || outY;
 }
 
 // ---------------------------------------------------------------- EdgeCenter
-void EdgeCenter::start() {
+void EdgeCenter::start(int w, int h) {
     _step = 0;
-    _push = kEdgePushReports;
-    _remX = kEdgeScreenW / 2;
-    _remY = kEdgeScreenH / 2;
+    _push = kEdgePushReports * ((w + kScreenW - 1) / kScreenW);
+    _remX = w / 2;
+    _remY = h / 2;
     const int moveX = (_remX + kEdgeStepPx - 1) / kEdgeStepPx;
     const int moveY = (_remY + kEdgeStepPx - 1) / kEdgeStepPx;
     _total = _push + (moveX > moveY ? moveX : moveY);
