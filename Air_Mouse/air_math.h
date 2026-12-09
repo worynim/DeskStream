@@ -120,37 +120,46 @@ private:
     float _yaw = 0, _pitch = 0;
 };
 
+/** 모니터 한 대 (바탕화면 좌표) */
+struct MonRect {
+    long x, y, w, h;
+    bool contains(long px, long py) const { return px >= x && px < x + w && py >= y && py < y + h; }
+};
+
 /**
- * 커서 위치 추정: 바탕화면(w×h) 위 커서 위치를 들고, 보낼 이동량을 정한다.
- * 화면 끝을 넘은 만큼은 보내지 않고 추정 위치에만 쌓는다(제한 없음). 되돌아올 때 넘친 만큼 지난 뒤부터 보낸다.
+ * 커서 위치 추정: 바탕화면(왼쪽·오른쪽 모니터, 가로로 나란히) 위 커서 위치를 들고, 보낼 이동량을 정한다.
+ * 손이 가리키는 위치(추정 위치)는 제한 없이 따라가고, 커서는 그 아래(가로 위치가 같은) 모니터 안으로 자른 점으로 보낸다.
+ * 다른 모니터로 넘어갈 때는 두 모니터가 세로로 겹치는 구간에서 가로로 넘어가게 나눠 보낸다 (맥은 그 구간에서만 넘어간다).
  */
 class CursorEstimate {
 public:
-    void setDesktop(int w, int h);   ///< 바탕화면 크기. 추정 위치는 가운데로
+    /** 왼쪽·오른쪽 모니터 크기(w·h 0이면 없음), 세로 정렬, 주 모니터(0 왼쪽 / 1 오른쪽). 추정 위치는 주 모니터 가운데로 */
+    void setLayout(int lw, int lh, int rw, int rh, MonAlign align, uint8_t mainIdx);
+    /** 주 모니터 가운데로 (커서를 절대 좌표로 거기에 보냈을 때) */
     void center();
-    /** 이동(dx, dy)을 더하고, 실제로 보낼 이동을 outX·outY에 준다. 보낼 게 있으면 true */
-    bool move(int dx, int dy, int& outX, int& outY);
-    long x() const { return _x; }
-    long y() const { return _y; }
-
-private:
-    int _w = kScreenW * kScreensDefault, _h = kScreenH;
-    long _x = _w / 2, _y = _h / 2;
-};
-
-/** 모서리 방식 가운데로: 리포트 순서를 만든다 */
-class EdgeCenter {
-public:
-    /** 바탕화면(w×h) 왼쪽 위 끝으로 민 뒤 가운데(w/2, h/2)까지 되돌린다 */
-    void start(int w, int h);
-    bool active() const { return _step < _total; }
-    /** 다음 리포트 이동. active()가 아니면 false */
+    /** 이동을 더하고 커서가 갈 위치를 다시 정한다 */
+    void move(int dx, int dy);
+    /** 보낼 이동을 한 리포트(축마다 ±127)씩 꺼낸다. 없으면 false */
     bool next(int8_t& dx, int8_t& dy);
 
+    long x() const { return _x; }          ///< 추정 위치 (손이 가리키는 곳)
+    long y() const { return _y; }
+    long cursorX() const { return _sx; }   ///< 커서에 보낸 위치
+    long cursorY() const { return _sy; }
+    int monitorCount() const { return _n; }
+    const MonRect& monitor(int i) const { return _mon[i]; }
+
 private:
-    int _step = 0, _total = 0;
-    int _push = 0;
-    int _remX = 0, _remY = 0;
+    int monitorAt(long px, long py) const;   ///< 이 점이 있는 모니터, 없으면 -1
+    void project(long px, long py, long& ox, long& oy) const;
+    void plan(long tx, long ty);
+
+    MonRect _mon[2] = {{0, 0, 1920, 1080}, {0, 0, 0, 0}};
+    int _n = 1, _main = 0;
+    long _x = 960, _y = 540;     // 추정 위치
+    long _sx = 960, _sy = 540;   // 커서에 보낸 위치
+    long _wpX[3] = {}, _wpY[3] = {};
+    int _wpN = 0, _wpI = 0;
 };
 
 }  // namespace am

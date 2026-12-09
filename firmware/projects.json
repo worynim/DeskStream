@@ -199,15 +199,15 @@
     {
       "id": "Air_Mouse",
       "name": "에어 마우스",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "icon": "🖱️",
       "order": 14,
       "sourcePath": "Air_Mouse",
       "description": "보드를 손에 쥐고 흔들어 PC 커서를 움직이는 블루투스 마우스. MPU-6050 자이로로 손 회전을 읽고, 중력을 추적해 비틀어 쥐어도 좌우가 수평. 클릭할 때 커서가 흔들리지 않게 막고, 내려놓으면 멈춘다",
-      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. PC·폰 블루투스에서 \"DS Air Mouse\"를 연결하세요. 화면 1: 왼쪽 클릭(누른 채 움직이면 드래그), 화면 2: 오른쪽 클릭, 화면 3: 커서 가운데로, 화면 4: 설정(속도·가속·모니터 수). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정은 NVS(airmouse)에 저장됩니다.",
+      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. PC·폰 블루투스에서 \"DS Air Mouse\"를 연결하세요. 화면 1: 왼쪽 클릭(누른 채 움직이면 드래그), 화면 2: 오른쪽 클릭, 화면 3: 커서 가운데로, 화면 4: 설정(속도·가속·왼쪽·오른쪽 모니터 해상도·주 모니터·정렬). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정은 NVS(airmouse)에 저장됩니다.",
       "nameEn": "Air Mouse",
       "descriptionEn": "A Bluetooth mouse you wave in the air: an MPU-6050 gyro reads your hand's rotation, gravity tracking keeps left-right level even when you hold it twisted, clicks don't jiggle the cursor, and it stops when you put it down",
-      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Pair \"DS Air Mouse\" in your PC or phone Bluetooth settings. Screen 1: left click (hold and move to drag), screen 2: right click, screen 3: center the cursor, screen 4: settings (speed, acceleration, number of monitors). Keep it still for about 1 s at power-on (gyro calibration). Settings are stored in NVS (airmouse)."
+      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Pair \"DS Air Mouse\" in your PC or phone Bluetooth settings. Screen 1: left click (hold and move to drag), screen 2: right click, screen 3: center the cursor, screen 4: settings (speed, acceleration, left/right monitor resolution, main monitor, alignment). Keep it still for about 1 s at power-on (gyro calibration). Settings are stored in NVS (airmouse)."
     },
     {
       "id": "Sound_Visualizer_4_OLEDs",

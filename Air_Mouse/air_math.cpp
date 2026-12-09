@@ -147,53 +147,94 @@ void Pointer::sample(Vec3 rawGyroDps, Vec3 accelG, uint32_t nowMs, float dt, con
 }
 
 // ---------------------------------------------------------------- CursorEstimate
-void CursorEstimate::setDesktop(int w, int h) {
-    _w = w;
-    _h = h;
+static long clampl(long v, long lo, long hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+void CursorEstimate::setLayout(int lw, int lh, int rw, int rh, MonAlign align, uint8_t mainIdx) {
+    const bool hasL = lw > 0 && lh > 0, hasR = rw > 0 && rh > 0;
+    if (!hasL && !hasR) {   // 둘 다 없으면 FHD 한 대로 본다
+        lw = 1920;
+        lh = 1080;
+    }
+    _n = 0;
+    long x = 0;
+    if (hasL || !hasR) {
+        _mon[_n++] = {x, 0, lw, lh};
+        x += lw;
+    }
+    if (hasR) _mon[_n++] = {x, 0, rw, rh};
+    long maxH = 0;
+    for (int i = 0; i < _n; i++) maxH = _mon[i].h > maxH ? _mon[i].h : maxH;
+    for (int i = 0; i < _n; i++) {
+        const long gap = maxH - _mon[i].h;
+        _mon[i].y = align == MonAlign::Top ? 0 : align == MonAlign::Mid ? gap / 2 : gap;
+    }
+    _main = (_n == 2 && mainIdx == 1) ? 1 : 0;   // 고른 쪽이 없으면 남은 한 대
     center();
 }
 
 void CursorEstimate::center() {
-    _x = _w / 2;
-    _y = _h / 2;
+    const MonRect& m = _mon[_main];
+    _x = _sx = m.x + m.w / 2;
+    _y = _sy = m.y + m.h / 2;
+    _wpN = _wpI = 0;
 }
 
-static long clampl(long v, long lo, long hi) { return v < lo ? lo : v > hi ? hi : v; }
-
-bool CursorEstimate::move(int dx, int dy, int& outX, int& outY) {
-    const long nx = _x + dx, ny = _y + dy;   // 화면 밖으로도 제한 없이 따라간다
-    outX = (int)(clampl(nx, 0, _w - 1) - clampl(_x, 0, _w - 1));   // 화면 안에서 움직인 만큼만 보낸다
-    outY = (int)(clampl(ny, 0, _h - 1) - clampl(_y, 0, _h - 1));
-    _x = nx;
-    _y = ny;
-    return outX || outY;
+int CursorEstimate::monitorAt(long px, long py) const {
+    for (int i = 0; i < _n; i++)
+        if (_mon[i].contains(px, py)) return i;
+    return -1;
 }
 
-// ---------------------------------------------------------------- EdgeCenter
-void EdgeCenter::start(int w, int h) {
-    _step = 0;
-    _push = kEdgePushReports * ((w + kScreenW - 1) / kScreenW);
-    _remX = w / 2;
-    _remY = h / 2;
-    const int moveX = (_remX + kEdgeStepPx - 1) / kEdgeStepPx;
-    const int moveY = (_remY + kEdgeStepPx - 1) / kEdgeStepPx;
-    _total = _push + (moveX > moveY ? moveX : moveY);
+// 가로는 바탕화면 안으로 잘라 그 아래 모니터를 고르고, 세로는 그 모니터 안으로 자른다
+void CursorEstimate::project(long px, long py, long& ox, long& oy) const {
+    const MonRect& last = _mon[_n - 1];
+    ox = clampl(px, 0, last.x + last.w - 1);
+    int i = 0;
+    while (i < _n - 1 && ox >= _mon[i].x + _mon[i].w) i++;
+    oy = clampl(py, _mon[i].y, _mon[i].y + _mon[i].h - 1);
 }
 
-bool EdgeCenter::next(int8_t& dx, int8_t& dy) {
-    if (!active()) return false;
-    _step++;
-    if (_push > 0) {
-        _push--;
-        dx = dy = -127;
-        return true;
+void CursorEstimate::move(int dx, int dy) {
+    _x += dx;   // 화면 밖으로도 제한 없이 따라간다
+    _y += dy;
+    long tx, ty;
+    project(_x, _y, tx, ty);
+    plan(tx, ty);
+}
+
+// 지금 커서 위치에서 (tx, ty)까지 가는 길. 다른 모니터로 넘어가면 세로로 겹치는 구간으로 먼저 옮긴 뒤 가로로 넘어간다
+void CursorEstimate::plan(long tx, long ty) {
+    _wpN = _wpI = 0;
+    if (tx == _sx && ty == _sy) return;
+    const int from = monitorAt(_sx, _sy), to = monitorAt(tx, ty);
+    if (from >= 0 && to >= 0 && from != to) {
+        const MonRect &a = _mon[from], &b = _mon[to];
+        const long lo = a.y > b.y ? a.y : b.y;
+        const long hi = (a.y + a.h < b.y + b.h ? a.y + a.h : b.y + b.h) - 1;
+        if (lo <= hi) {
+            const long cy = clampl(_sy, lo, hi);
+            if (cy != _sy) {
+                _wpX[_wpN] = _sx;
+                _wpY[_wpN++] = cy;
+            }
+            if (tx != _sx) {
+                _wpX[_wpN] = tx;
+                _wpY[_wpN++] = cy;
+            }
+        }
     }
-    const int sx = _remX < kEdgeStepPx ? _remX : kEdgeStepPx;
-    const int sy = _remY < kEdgeStepPx ? _remY : kEdgeStepPx;
-    _remX -= sx;
-    _remY -= sy;
-    dx = (int8_t)sx;
-    dy = (int8_t)sy;
+    _wpX[_wpN] = tx;
+    _wpY[_wpN++] = ty;
+}
+
+bool CursorEstimate::next(int8_t& dx, int8_t& dy) {
+    while (_wpI < _wpN && _sx == _wpX[_wpI] && _sy == _wpY[_wpI]) _wpI++;
+    if (_wpI >= _wpN) return false;
+    const long ddx = clampl(_wpX[_wpI] - _sx, -127, 127), ddy = clampl(_wpY[_wpI] - _sy, -127, 127);
+    _sx += ddx;
+    _sy += ddy;
+    dx = (int8_t)ddx;
+    dy = (int8_t)ddy;
     return true;
 }
 

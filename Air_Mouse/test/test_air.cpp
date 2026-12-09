@@ -154,45 +154,77 @@ static void testRemainder() {
     CHECK(dx >= 45 && dx <= 46);
 }
 
-static void testEdgeCenter() {
-    printf("edge center\n");
-    EdgeCenter e;
-    e.start(kScreenW * 2, kScreenH);
-    long sx = 0, sy = 0;
-    int pushes = 0, n = 0;
+// 다 보낸 이동을 더한다
+static void drain(CursorEstimate& c, long& sx, long& sy, int& reports) {
     int8_t dx, dy;
-    while (e.next(dx, dy)) {
-        if (dx == -127) pushes++;
-        else { sx += dx; sy += dy; }
-        n++;
+    while (c.next(dx, dy)) {
+        CHECK(dx >= -127 && dx <= 127 && dy >= -127 && dy <= 127);
+        sx += dx;
+        sy += dy;
+        reports++;
     }
-    CHECK(pushes == kEdgePushReports * 2);
-    CHECK(sx == kScreenW && sy == kScreenH / 2);
-    CHECK(!e.active());
 }
 
 static void testCursorEstimate() {
     printf("cursor estimate\n");
     CursorEstimate c;
-    c.setDesktop(1000, 500);
-    CHECK(c.x() == 500 && c.y() == 250);
-    int ox, oy;
-    CHECK(c.move(10, -5, ox, oy) && ox == 10 && oy == -5);   // 화면 안: 그대로 보낸다
-    // 오른쪽 끝(999)을 넘어: 510 → 1050 — 끝까지 489만 보내고 나머지는 쌓는다
-    c.move(540, 0, ox, oy);
-    CHECK(ox == 489 && c.x() == 1050);
-    CHECK(!c.move(30, 0, ox, oy) && ox == 0);                  // 더 나가도 안 보낸다
-    CHECK(!c.move(-80, 0, ox, oy) && ox == 0);                 // 1080 → 1000: 아직 화면 밖
-    CHECK(c.move(-11, 0, ox, oy) && ox == -10);                // 1000 → 989: 끝(999)에서 10만 보낸다
-    // 아주 멀리 나가도 제한 없이 따라가고, 나간 만큼 돌아와야 다시 움직인다
+    // 왼쪽 FHD 세로(1080×1920), 오른쪽 2K(2560×1440), 가운데 정렬 → 오른쪽은 y 240~1679
+    c.setLayout(1080, 1920, 2560, 1440, MonAlign::Mid, 1);
+    CHECK(c.monitorCount() == 2);
+    CHECK(c.monitor(1).x == 1080 && c.monitor(1).y == 240);
+    CHECK(c.cursorX() == 1080 + 1280 && c.cursorY() == 240 + 720);   // 주 모니터(오른쪽) 가운데
+    long sx = c.cursorX(), sy = c.cursorY();
+    int n = 0;
+    // 화면 안: 그대로 보낸다
+    c.move(10, -5);
+    drain(c, sx, sy, n);
+    CHECK(sx == 2370 && sy == 955 && n == 1);
+    // 오른쪽 끝(3639)을 넘어 쌓고, 되돌아올 때 넘친 만큼 지난 뒤부터 보낸다
+    for (int i = 0; i < 20; i++) c.move(100, 0);   // 2370 → 4370
+    drain(c, sx, sy, n);
+    CHECK(sx == 3639 && c.x() == 4370);
+    n = 0;
+    for (int i = 0; i < 7; i++) c.move(-100, 0);   // 3670: 아직 밖
+    drain(c, sx, sy, n);
+    CHECK(n == 0 && sx == 3639);
+    c.move(-100, 0);                                // 3570
+    drain(c, sx, sy, n);
+    CHECK(sx == 3570);
+    // 아주 멀리(위로 50000) 나가도 제한 없이 따라가고, 다 돌아오면 제자리
+    for (int i = 0; i < 500; i++) c.move(0, -100);
+    drain(c, sx, sy, n);
+    CHECK(sy == 240 && c.y() == 955 - 50000);
+    for (int i = 0; i < 500; i++) c.move(0, 100);
+    drain(c, sx, sy, n);
+    CHECK(sy == 955);
+    // 왼쪽 모니터로: 겹치는 높이(240~1679)에서 그대로 넘어간다
+    c.move(-3000, 0);                               // 570, 955
+    drain(c, sx, sy, n);
+    CHECK(sx == 570 && sy == 955);
+    // 왼쪽 모니터 아래쪽(오른쪽에 없는 높이)으로
+    c.move(0, 800);                                 // 570, 1755
+    drain(c, sx, sy, n);
+    CHECK(sy == 1755);
+    // 오른쪽으로: 오른쪽 모니터 아래 끝보다 아래를 가리키면 오른쪽 모니터 아래 끝으로,
+    // 가는 길은 겹치는 높이로 먼저 올라간 뒤 가로로 넘어간다
+    c.move(1500, 0);                                // 손: 2070, 1755
+    int8_t dx, dy;
+    CHECK(c.next(dx, dy) && dx == 0 && dy < 0);     // 먼저 위로
+    sy += dy;
+    drain(c, sx, sy, n);
+    CHECK(sx == 2070 && sy == 1679);
+    // 주 모니터 가운데로
     c.center();
-    long sent = 0;
-    for (int i = 0; i < 500; i++) { c.move(-100, 0, ox, oy); sent += ox; }
-    CHECK(sent == -500 && c.x() == 500 - 50000);
-    for (int i = 0; i < 495; i++) { c.move(100, 0, ox, oy); sent += ox; }
-    CHECK(sent == -500 && c.x() == 0);                          // 49500 돌아와 이제 화면 왼쪽 끝
-    for (int i = 0; i < 5; i++) { c.move(100, 0, ox, oy); sent += ox; }
-    CHECK(sent == 0 && c.x() == 500);                           // 다 돌아오면 처음 자리
+    CHECK(c.cursorX() == 2360 && c.cursorY() == 960 && !c.next(dx, dy));
+    // 한 대만 (오른쪽 없음), 주 모니터를 오른쪽으로 골라도 왼쪽
+    c.setLayout(1920, 1080, 0, 0, MonAlign::Top, 1);
+    CHECK(c.monitorCount() == 1 && c.cursorX() == 960 && c.cursorY() == 540);
+    // 왼쪽 없음 → 오른쪽 모니터가 x 0부터
+    c.setLayout(0, 0, 2560, 1440, MonAlign::Bottom, 0);
+    CHECK(c.monitorCount() == 1 && c.monitor(0).x == 0 && c.cursorX() == 1280);
+    // 위 정렬: 짧은 쪽이 위에 붙는다
+    c.setLayout(1080, 1920, 2560, 1440, MonAlign::Top, 0);
+    CHECK(c.monitor(1).y == 0 && c.cursorX() == 540 && c.cursorY() == 960);
 }
 
 int main() {
@@ -204,7 +236,6 @@ int main() {
     testClickGuard();
     testRestBias();
     testRemainder();
-    testEdgeCenter();
     if (fails) printf("%d failed\n", fails);
     return fails ? 1 : 0;
 }

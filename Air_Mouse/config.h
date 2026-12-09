@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define AIR_MOUSE_VERSION "0.5.0"
+#define AIR_MOUSE_VERSION "0.6.0"
 #define AM_BLE_NAME "DS Air Mouse"
 
 namespace am {
@@ -48,16 +48,28 @@ constexpr uint32_t kRestMs = 800;            ///< 이만큼 이어지면 가만�
 constexpr float kBiasBlend = 0.01f;          ///< 가만히 있을 때 샘플마다 바이어스를 따라가는 비율
 
 // ── 커서 위치 추정 ─────────────────────────────────────────────
-// 커서는 이동량(상대 리포트)으로 움직이고, 장치는 바탕화면(모니터 SCREENS대 가로로 나란히, 각 1920×1080 가정)
-// 위 커서 위치를 추정한다. 화면 끝을 넘은 이동은 보내지 않고 추정 위치에만 쌓아 두었다가(제한 없음),
-// 되돌아올 때 넘친 만큼 지난 뒤부터 다시 보낸다 — 손 방향과 커서가 어긋나지 않게.
-// OS 마우스 가속 때문에 추정이 조금씩 틀어지면 화면 3(가운데로)으로 다시 맞춘다.
-constexpr int kScreenW = 1920;               ///< 모니터 한 대 크기 가정
-constexpr int kScreenH = 1080;
-constexpr uint8_t kScreensMin = 1, kScreensMax = 3, kScreensDefault = 2;
-// ── 커서 가운데로 (모서리 방식) ────────────────────────────────
-constexpr int kEdgePushReports = 40;         ///< 모니터 한 대마다 (-127,-127)을 이만큼 보내 왼쪽 위 끝으로
-constexpr int kEdgeStepPx = 6;               ///< 그다음 한 리포트에 이만큼씩 바탕화면 가운데까지 (느리게 보내 OS 가속을 줄인다)
+// 커서는 이동량(상대 리포트)으로 움직이고, 장치는 바탕화면(왼쪽·오른쪽 모니터 두 직사각형) 위 커서 위치를 추정한다.
+// 커서가 갈 수 없는 곳(모니터 밖, 높이가 다른 모니터의 빈 곳)으로 가는 이동은 보내지 않고 추정 위치에만 쌓아 두었다가
+// (제한 없음) 되돌아올 때 넘친 만큼 지난 뒤부터 다시 보낸다 — 손 방향과 커서가 어긋나지 않게.
+// 화면 3(가운데로)은 절대 좌표 리포트로 주 모니터 가운데에 보내고 추정 위치도 거기로 맞춘다.
+struct MonitorPreset {
+    const char* name;   ///< 설정 화면 표시 (세로 64px 폭에 맞게 짧게)
+    uint16_t w, h;      ///< 해상도 (맥은 논리 해상도). 0이면 모니터 없음
+};
+constexpr MonitorPreset kMonitorPresets[] = {
+    {"NONE", 0, 0},      {"FHD", 1920, 1080}, {"FHD V", 1080, 1920}, {"2K", 2560, 1440},
+    {"2K V", 1440, 2560}, {"4K", 3840, 2160}, {"4K V", 2160, 3840},
+};
+constexpr uint8_t kMonitorPresetCount = sizeof(kMonitorPresets) / sizeof(kMonitorPresets[0]);
+/// 두 모니터의 세로 정렬 (높이가 다를 때 작은 쪽이 큰 쪽의 위·가운데·아래에 붙는다)
+enum class MonAlign : uint8_t { Top = 0, Mid = 1, Bottom = 2, Count = 3 };
+// 기본: FHD 한 대 (오른쪽 칸에 두고 왼쪽은 없음)
+constexpr uint8_t kMonLeftDefault = 0;    ///< NONE
+constexpr uint8_t kMonRightDefault = 1;   ///< FHD
+constexpr uint8_t kMainDefault = 1;       ///< 주 모니터(맥: 메뉴 막대가 있는 쪽) 0 왼쪽 / 1 오른쪽
+constexpr uint8_t kAlignDefault = (uint8_t)MonAlign::Mid;
+constexpr uint16_t kAbsCenter = 16384;   ///< 절대 좌표 리포트(0~32767)의 가운데
+constexpr int kMaxReportsPerTick = 4;     ///< 한 번에 큰 이동(모니터 넘어가기)은 리포트 여러 개로 나눠 이만큼씩 보낸다
 
 // ── 센서 (MPU-6050, HW I2C 0x68) ──────────────────────────────
 constexpr uint8_t kMpuAddr = 0x68;
