@@ -6,9 +6,10 @@ Hold the board and wave it to move the PC cursor — a BLE HID mouse driven by t
 
 - Left/right = yaw around the vertical axis, up/down = pitch. Gravity is tracked, so a twisted grip still moves the cursor level.
 - Click shake guard: motion is delayed 50 ms; when a button is pressed or released, unsent motion is dropped and the cursor freezes for 150 ms.
-- Drift: gyro calibrated at boot (hold still ~1 s), soft deadzone below 1°/s, and when laid on the desk (still 0.8 s) the cursor stops and gyro bias is re-learned.
+- Drift: gyro calibrated at boot (hold still ~1 s), soft deadzone below 1°/s, and when laid on the desk (still 0.8 s) the cursor stops and gyro bias is re-learned. If it was moved during the boot calibration, screen 4 shows `MOVED` for 5 s — lay it on the desk to re-learn.
 - Screen text is portrait (screen 1 end is the top when held).
 - Screens turn off after 1 minute without a button press (burn-in). OLED contrast 10.
+- Pairing uses its own static random BLE address and its own bond store, so pairing the same PC with Page Turner on the same board does not mix them up. **Upgrading from 0.6.0 or earlier**: remove the old DS Air Mouse on the PC/phone and pair again (address and report map changed in 0.6.1).
 
 | Screen | Normal | Setup |
 |:--|:--|:--|

@@ -5,10 +5,7 @@
  * @details BLE HID 또는 커스텀 GATT 프로필을 통해 PC로부터 CPU, RAM, 네트워크 상태를 수신하여 OLED에 렌더링
  */
 #include <Arduino.h>
-#include <BLEDevice.h>
-#include <BLEServer.h>
-#include <BLEUtils.h>
-#include <BLE2902.h>
+#include <NimBLEDevice.h>   // NimBLE-Arduino 2.x (Bluedroid보다 작고 다른 BLE 앱과 같은 스택)
 #include <ArduinoJson.h>
 #include <Preferences.h>      // 비휘발성 설정 저장용
 #include <DeskStreamCore.h>   // 화면 엔진·버튼·부저 (libraries/DeskStreamCore)
@@ -209,7 +206,9 @@ void smartSendBuffer(int s_idx) {
 #define SERVICE_UUID "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
 #define CHARACTERISTIC_UUID_RX "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
 
-BLEServer *pServer = NULL;
+#define BLE_DEVICE_NAME "DeskStream_Stats"   // PC 클라이언트가 이 이름으로 찾는다
+
+NimBLEServer *pServer = NULL;
 volatile bool deviceConnected = false; 
 volatile bool dataReceived = false; 
 
@@ -219,7 +218,23 @@ struct SysStats {
   float gpu_u = 0, gpu_t = 0;
   float ram_u = 0, disk_u = 0;
   float net_i = 0, net_o = 0;  // Download, Upload (KB/s)
-} stats;
+};
+SysStats stats;      // 메인 루프가 그리는 값 (메인 루프만 쓴다)
+SysStats rxStats;    // BLE 콜백(NimBLE 호스트 태스크)이 받은 값 — statsMux 안에서만 주고받는다
+portMUX_TYPE statsMux = portMUX_INITIALIZER_UNLOCKED;
+
+/** 새로 받은 값이 있으면 stats로 복사한다 (메인 루프) */
+bool takeReceivedStats() {
+  bool got = false;
+  taskENTER_CRITICAL(&statsMux);
+  if (dataReceived) {
+    stats = rxStats;
+    dataReceived = false;
+    got = true;
+  }
+  taskEXIT_CRITICAL(&statsMux);
+  return got;
+}
 
 // --- [6] UI 그리기 헬퍼 함수 ---
 
@@ -328,29 +343,33 @@ void drawNetwork(U8G2 &u, int physIdx) {
 
 // --- [8] BLE 콜백 정의 ---
 
-class MyServerCallbacks : public BLEServerCallbacks {
-  void onConnect(BLEServer *p) {
+// NimBLE 콜백은 호스트 태스크에서 돈다 — 받은 값은 rxStats에 잠금으로 넘기고, 그리기는 메인 루프가 한다.
+class MyServerCallbacks : public NimBLEServerCallbacks {
+  void onConnect(NimBLEServer *p, NimBLEConnInfo &info) override {
     deviceConnected = true;
   }
-  void onDisconnect(BLEServer *p) {
-    deviceConnected = false;
-    pServer->getAdvertising()->start();  // 연결 끊기면 다시 광고 시작
+  void onDisconnect(NimBLEServer *p, NimBLEConnInfo &info, int reason) override {
+    deviceConnected = false;   // 다시 광고는 advertiseOnDisconnect(true)가 한다
   }
 };
 
-class MyCallbacks : public BLECharacteristicCallbacks {
-  void onWrite(BLECharacteristic *pChar) {
-    String val = pChar->getValue();
+class MyCallbacks : public NimBLECharacteristicCallbacks {
+  void onWrite(NimBLECharacteristic *pChar, NimBLEConnInfo &info) override {
+    std::string val = pChar->getValue();
     StaticJsonDocument<256> doc;
     if (deserializeJson(doc, val.c_str()) == DeserializationError::Ok) {
-      if (doc.containsKey("c_u")) stats.cpu_u = doc["c_u"];
-      if (doc.containsKey("c_t")) stats.cpu_t = doc["c_t"];
-      if (doc.containsKey("g_u")) stats.gpu_u = doc["g_u"];
-      if (doc.containsKey("r_u")) stats.ram_u = doc["r_u"];
-      if (doc.containsKey("d_u")) stats.disk_u = doc["d_u"];
-      if (doc.containsKey("n_i")) stats.net_i = doc["n_i"];
-      if (doc.containsKey("n_o")) stats.net_o = doc["n_o"];
+      SysStats s = rxStats;   // rxStats는 이 태스크만 쓰므로 읽기는 잠그지 않아도 된다
+      if (doc.containsKey("c_u")) s.cpu_u = doc["c_u"];
+      if (doc.containsKey("c_t")) s.cpu_t = doc["c_t"];
+      if (doc.containsKey("g_u")) s.gpu_u = doc["g_u"];
+      if (doc.containsKey("r_u")) s.ram_u = doc["r_u"];
+      if (doc.containsKey("d_u")) s.disk_u = doc["d_u"];
+      if (doc.containsKey("n_i")) s.net_i = doc["n_i"];
+      if (doc.containsKey("n_o")) s.net_o = doc["n_o"];
+      taskENTER_CRITICAL(&statsMux);
+      rxStats = s;
       dataReceived = true;
+      taskEXIT_CRITICAL(&statsMux);
     }
   }
 };
@@ -392,15 +411,18 @@ void setup() {
   // 설정 로드 (화면 회전 등)
   loadSettings();
 
-  // BLE 서버 및 서비스 초기화
-  BLEDevice::init("DeskStream_Stats");
-  pServer = BLEDevice::createServer();
+  // BLE 서버 및 서비스 초기화 (서비스·특성 UUID와 이름은 예전과 같다 — PC 클라이언트 그대로)
+  NimBLEDevice::init(BLE_DEVICE_NAME);
+  pServer = NimBLEDevice::createServer();
   pServer->setCallbacks(new MyServerCallbacks());
-  BLEService *pSvc = pServer->createService(SERVICE_UUID);
-  BLECharacteristic *pRx = pSvc->createCharacteristic(CHARACTERISTIC_UUID_RX, BLECharacteristic::PROPERTY_WRITE);
+  pServer->advertiseOnDisconnect(true);   // NimBLE 2.x 기본값은 false — 끊긴 뒤 다시 찾을 수 있게
+  NimBLEService *pSvc = pServer->createService(SERVICE_UUID);
+  NimBLECharacteristic *pRx = pSvc->createCharacteristic(CHARACTERISTIC_UUID_RX, NIMBLE_PROPERTY::WRITE);
   pRx->setCallbacks(new MyCallbacks());
   pSvc->start();
-  pServer->getAdvertising()->start();
+  NimBLEAdvertising *adv = NimBLEDevice::getAdvertising();
+  adv->setName(BLE_DEVICE_NAME);   // NimBLE는 광고에 이름을 저절로 넣지 않는다 (클라이언트가 이름으로 찾는다)
+  adv->start();
   Serial.println("[SYSTEM] Stats Monitor Ready.");
 
   // 부팅 멜로디 (ds::Buzzer가 타이머로 재생하므로 loop() 진입 시점과 무관하게 박자가 지켜진다)
@@ -444,7 +466,7 @@ void loop() {
       lastHelpMode = isHelpMode;
       lastBrightness = currentBrightness;
     }
-  } else if (dataReceived || (stateChanged && hasFirstData)) {
+  } else if (takeReceivedStats() || (stateChanged && hasFirstData)) {
     // [버그 수정]: U8G2 객체가 메모리를 아끼고자 하나의 전역 1024바이트 버퍼를 돌려막기함.
     // 다 그린 뒤 한꺼번에 반영하려 하면 결국 마지막에 그려진 "네트워크 화면"만 덮어쓰기되어 4개 화면 모두 네트웍만 뜸!
     // 따라서 그리는 즉시! 바로 매핑된 물리 패널로 날려버려야(smartSendBuffer) 합니다.
@@ -453,10 +475,7 @@ void loop() {
     drawStorage(*screens[m[2]], m[2]);
     drawNetwork(*screens[m[3]], m[3]);
     
-    if (dataReceived) {
-      dataReceived = false;
-      hasFirstData = true;
-    }
+    hasFirstData = true;   // 받은 값으로 그렸거나, 이미 받은 뒤 다시 그렸다
     
     lastState = currentState;
     lastFlipMode = currentFlipMode;

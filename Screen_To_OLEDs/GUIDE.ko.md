@@ -42,6 +42,7 @@
 - **고속 UDP 수신**: 프레임을 1024바이트 청크로 분할 수신하여 4096바이트 1-bit 비트맵 복원.
 - **Dirty-Tile 렌더링**: 변경된 타일만 HW·SW 버스 병렬로 전송 — DeskStreamCore `ds::DisplayCore::pushCanvas()` (v2.3.0~).
 - **WiFi 설정 포털**: 저장된 공유기가 없으면 설정용 AP(`ESP_SCREEN_OLED`)를 열어 휴대폰으로 SSID·비밀번호를 입력받습니다 (DeskStreamCore 내장).
+- **WiFi 끊김**: 재부팅하지 않고 화면에 `WiFi lost / Reconnecting...`을 띄운 채 10초마다 다시 붙고, 붙으면 IP 화면으로 돌아갑니다 (v2.5.0~).
 - **비차단 부저**: 동작 상태를 부드러운 소리로 안내.
 
 ## 🛠 설치 및 사용 방법

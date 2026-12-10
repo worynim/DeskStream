@@ -53,8 +53,10 @@ The 4 cities, 12/24-hour format, brightness and display language are saved and k
 ## WiFi
 
 The time is received via NTP (the board has no RTC or battery, so WiFi is needed at every power-on).
-If it cannot connect to the saved WiFi within 10 seconds, a setup portal opens — connect your phone to WiFi `World_Clock_Setup`
+If no WiFi is saved, a setup portal opens — connect your phone to WiFi `World_Clock_Setup`
 and enter the SSID and password at `192.168.4.1`. If it is not set up within 2 minutes, it reboots and tries again.
+If it cannot reach the saved WiFi (for example the router comes up late after a power cut), it tries 3 times for 10 seconds each, starts offline, and retries every minute.
+To change WiFi, save the new router on the launcher's Wi-Fi screen.
 WiFi information is shared with other DeskStream projects, so a board that already ran another project connects right away without the portal.
 There is no web page for choosing cities (no web server is started).
 

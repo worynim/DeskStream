@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define AIR_MOUSE_VERSION "0.6.0"
+#define AIR_MOUSE_VERSION "0.6.2"
 #define AM_BLE_NAME "DS Air Mouse"
 
 namespace am {
@@ -81,12 +81,11 @@ constexpr int kGyroCalSamples = 100;
 constexpr uint32_t kGyroCalIntervalMs = 10;
 constexpr int kGyroCalMaxRangeLsb = 100;
 constexpr int kGyroCalTries = 3;
+constexpr uint32_t kCalWarnMs = 5000;   ///< 켤 때 흔들려 못 맞췄으면 화면 4에 이만큼 알린다
 
 // ── 설정 범위 ──────────────────────────────────────────────────
 constexpr uint8_t kSpeedMin = 1, kSpeedMax = 20, kSpeedDefault = 5;
 constexpr uint8_t kAccelDefault = 0;   ///< OFF
-/// 쥐는 방향. 앱은 End1(화면 1 쪽 끝을 PC로)만 쓴다 — 나머지는 축 계산·호스트 테스트용
-enum class Grip : uint8_t { End1 = 0, End4 = 1, Back = 2, Count = 3 };
 
 }  // namespace am
 

@@ -36,7 +36,28 @@ bool I2CPlatform::createBus() {
         dev_cfg.scl_speed_hz = _cfg.hwI2cHz;
         if (i2c_master_bus_add_device(_i2c_bus_handle, &dev_cfg, &_i2c_dev_handle[i]) != ESP_OK) return false;
     }
+    for (int i = 0; i < _extraCount; i++) attachExtra(i);   // 복구 때 화면 외 장치도 다시 붙인다
     return true;
+}
+
+bool I2CPlatform::attachExtra(int id) {
+    ExtraDevice& d = _extra[id];
+    d.handle = nullptr;
+    if (!_i2c_bus_handle) return false;
+    i2c_device_config_t cfg = {};
+    cfg.dev_addr_length = I2C_ADDR_BIT_LEN_7;
+    cfg.device_address = d.addr;
+    cfg.scl_speed_hz = d.hz;
+    return i2c_master_bus_add_device(_i2c_bus_handle, &cfg, &d.handle) == ESP_OK;
+}
+
+int I2CPlatform::addExtraDevice(uint8_t addr, uint32_t hz) {
+    if (_extraCount >= kMaxExtraDevices) return -1;
+    const int id = _extraCount;
+    _extra[id] = {addr, hz, nullptr};
+    if (!attachExtra(id)) return -1;
+    _extraCount++;
+    return id;
 }
 
 void I2CPlatform::begin(const DisplayConfig& cfg) {
@@ -173,7 +194,13 @@ void I2CPlatform::i2c_hw_task(void* arg) {
 void I2CPlatform::recoverBus() {
     Serial.println("[I2C] Physical Bus Recovery Sequence Started...");
 
-    // 1. 기존 I2C 리소스 해제
+    // 1. 기존 I2C 리소스 해제 (화면 외 장치가 붙어 있으면 버스를 지우지 못한다)
+    for (int i = 0; i < _extraCount; i++) {
+        if (_extra[i].handle) {
+            i2c_master_bus_rm_device(_extra[i].handle);
+            _extra[i].handle = nullptr;
+        }
+    }
     for (int i = 0; i < 2; i++) {
         if (_i2c_dev_handle[i]) {
             i2c_master_bus_rm_device(_i2c_dev_handle[i]);

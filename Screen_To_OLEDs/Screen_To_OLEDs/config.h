@@ -1,7 +1,7 @@
 // worynim@gmail.com
 /**
  * @file config.h
- * @brief 스트리밍 성능 및 네트워크 설정 구성을 위한 상방 정의 헤더
+ * @brief 스트리밍 성능 및 네트워크 설정 구성을 위한 상수 정의 헤더
  * @details WiFi 설정, I2C 속도, 디스플레이 해상도 및 스트리밍 프로토콜 관련 상수 관리
  */
 #ifndef CONFIG_H
@@ -51,6 +51,7 @@
 
 // WiFi 체크 주기
 #define WIFI_CHECK_INTERVAL    2000     // WiFi 상태 체크 주기 (ms)
+#define WIFI_RECONNECT_INTERVAL 10000   // 끊긴 동안 다시 붙기를 시도하는 간격 (ms)
 
 // ==========================================
 // [3] 버튼 및 부저 설정

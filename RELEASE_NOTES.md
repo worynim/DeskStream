@@ -1,3 +1,35 @@
+## [v4.76.0] - 2026-12-11
+### 🛠️ 코드 리뷰 반영 2 — DeskStreamCore 0.9.0, 화면 자동 꺼짐, MPU-6050 공용 드라이버
+- **DeskStreamCore 0.9.0** (이력은 `libraries/DeskStreamCore/RELEASE_NOTES.md`)
+  - 화면 자동 꺼짐 `ds::ScreenSleep` + `DisplayCore::setPower()`: 활동이 5분 동안 없으면 패널을 끄고, 꺼진 화면을 깨우는 첫 누름은 깨우기만 합니다. 호스트 테스트 `test_screen_sleep`.
+  - MPU-6050 공용 드라이버 `ds::Mpu6050`: Tilt_Level·Air_Mouse·Tilt_Fluid의 드라이버를 합쳤습니다. 장치를 화면 HW 버스에 한 번 붙여 두고, 버스가 복구될 때 함께 다시 붙입니다(`I2CPlatform::addExtraDevice()`).
+  - 쓰는 앱이 없던 `ds::returnToLauncher()`를 지웠습니다 (런처 진입은 BTN1을 누른 채 리셋할 때만).
+- **화면 자동 꺼짐 5분**: 수평계 0.4.0(기울기도 활동), 유체 0.3.0(기울기도 활동), 모스 연습기 0.5.0(키 입력도 활동, 깨우는 누름엔 소리 없음), 범용 타이머 1.5.0(카운트다운·알람 중에는 끄지 않음).
+- **수평계 0.4.0**: 자세(세움·눕힘)가 바뀌면 기준 0(REL)을 저절로 풉니다.
+- **유체 0.3.0**: 부팅 디버그(USB 시리얼 2초 대기, MPU 속도 시험, 물리 속도 측정)를 뺐습니다.
+- **범용 타이머 1.5.0**: 00:00:00이 되는 그 틱에 바로 알람, 일시정지 뒤 재개 때 그 초의 남은 시간 유지. `TimerLogic` 호스트 테스트 추가.
+- **Game of Life 1.3.0**: 패턴이 멈추면(고정·2세대 주기) 3분 뒤 화면을 끕니다(자동 재시작 없음, 버튼으로 켬). 세대 버퍼 메모리 부족 검사.
+- **에어 마우스 0.6.2**: 켤 때 흔들려 자이로를 못 맞추면 화면 4에 MOVED 안내. 쓰지 않던 쥐는 방향(END 4·뒷면) 코드 정리.
+- **Screen_To_OLEDs 펌웨어 2.5.0**: WiFi가 끊겨도 재부팅하지 않고 화면에 알린 채 다시 붙습니다. 범위를 벗어난 청크 번호의 UDP 패킷을 버립니다. 주석 오타 수정.
+- **Stats_Monitor 펌웨어 1.8.0**: BLE를 Bluedroid에서 NimBLE로 바꿨습니다(UUID·이름 그대로 — PC 클라이언트 변경 없음, 펌웨어 약 42KB 감소). BLE 콜백과 그리기 사이에 잠금.
+- **기본 밝기 10**: World_Clock 0.2.2(예전 128), Wireless_Analyzer 0.6.2(예전 255). 이미 저장된 밝기는 그대로입니다. Wireless_Analyzer는 `test/run_all.sh` 추가.
+- 나머지 프로젝트는 DeskStreamCore 0.9.0으로 다시 빌드했습니다(버전은 v4.75.0 것 그대로). 시계 3종·Smart_Info_Station·GPS_DASH의 리뷰 항목과 DS_DECK는 이번에 고치지 않았습니다.
+- 웹 플래셔·런처 배포본 21종을 다시 export 해 `firmware/`를 갱신했습니다.
+
+## [v4.75.0] - 2026-12-10
+### 🛠️ 코드 리뷰 반영 — DeskStreamCore 0.8.0, AI 에이전트 모니터 PC 앱 0.8.9, 에어 마우스 0.6.1, 페이지 터너 1.2.1
+- **DeskStreamCore 0.8.0** (이력은 `libraries/DeskStreamCore/RELEASE_NOTES.md`)
+  - 기본 밝기 10: `DisplayCore::begin()`이 대비 10으로 켠다. 밝기를 정하지 않던 Tune_Tempo·Universal_Timer·Game_Of_Life·GPS_DASH·Sound_Visualizer_4_OLEDs·OLED_Wide_test(·DS_DECK)가 더는 최대 밝기로 켜지지 않습니다.
+  - `ds::Buzzer` 스레드 안전: 다른 태스크(Morse_Trainer 키 태스크 사이드톤, Tune_Tempo esp_timer 메트로놈)에서 불러도 상태가 깨지지 않게 뮤텍스로 보호하고, 오래된 타이머 만료가 새 소리를 끊지 않게 했습니다.
+  - `ds::WifiService`: 저장된 WiFi가 있으면 접속에 실패해도 설정 포털을 열지 않고 10초씩 3번 시도한 뒤 오프라인으로 시작해 1분마다 재접속합니다 (정전 뒤 공유기가 늦게 켜질 때 시계가 포털에 머물거나 재부팅을 반복하던 문제). 포털은 저장된 WiFi가 없을 때만 열립니다.
+  - `ds::selectBleBondStore()`·`ds::bleStaticRandomAddr()`: 앱별 BLE 본딩 저장소와 고정 랜덤 주소. 호스트 테스트 9종 통과.
+- **AI 에이전트 모니터 PC 앱 0.8.9**: USB 로 hello 를 받아 확인된 장치의 USB 시리얼 번호를 기억해 그 장치만 엽니다. 기억된 장치가 없고 ESP32 보드가 여럿이면 열지 않고 트레이 상태로 알립니다(설정 `[device] serial_port`). auto 모드 USB 전환·USB 키 등록에도 같은 규칙, 포트는 DTR/RTS 를 내린 채 열어 보드가 리셋되지 않습니다. `firmware/clients.json` 0.8.9(자동 업데이트 대상). 파이썬 테스트 105건 통과.
+- **에어 마우스 0.6.1**: 맥 클릭 수정(절대 리포트에서 버튼 제거, PnP 0x8003), notify 실패 시 버튼·가운데로·이동 다시 보내기(실패한 이동은 위치 추정에 반영하지 않음), 가운데로 좌표 번갈아 보내기, 앱 전용 고정 랜덤 주소·본딩 저장소 — **다시 페어링 필요**.
+- **페이지 터너 1.2.1**: 에어 마우스와 본딩 저장소를 나눠 서로의 페어링을 가져가거나 덮어쓰지 않습니다. 기존 페어링은 이어받습니다(연결이 안 되면 한 번 다시 페어링).
+- 나머지 프로젝트는 DeskStreamCore 0.8.0으로 다시 빌드하고 패치 버전을 올렸습니다 (시계 3종·World_Clock·Smart_Info_Station·Screen_To_OLEDs는 WiFi 동작 변경 포함). DS_DECK는 고치지 않았습니다(대규모 개편 예정 — 배포본도 그대로).
+- Chinese_Clock 호스트 테스트의 인자 계산 순서 버그 수정.
+- 웹 플래셔·런처 배포본 21종을 다시 export 해 `firmware/`를 갱신했습니다.
+
 ## [v4.74.0] - 2026-12-09
 ### 🖱️ AI 에이전트 모니터 0.8.8 — 트레이 메뉴에서 화면 자동 꺼짐 시간 고르기 (PC 클라이언트, 펌웨어 0.8.2 그대로)
 - 트레이 메뉴 **화면 자동 꺼짐**(끄지 않음·5·10·30·60분)으로 설정 파일을 열지 않고 시간을 고릅니다. 고르면 설정 파일 `[device] screen_off` 줄을 고쳐 쓰고 장치에 바로 반영합니다.

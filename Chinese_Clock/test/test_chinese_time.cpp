@@ -305,7 +305,9 @@ int main() {
         memset(buf, 0xAA, sizeof(buf));
         expectRejected("cap=12 (부족) 거부", minuteToChars(45, CHT_SCRIPT_SIMPLIFIED, buf, 12), buf, sizeof(buf));
         memset(buf, 0xAA, sizeof(buf));
-        checkCall("cap=13 (최소) 수용", minuteToChars(45, CHT_SCRIPT_SIMPLIFIED, buf, 13), std::string(buf), "四十五分");
+        // 인자 계산 순서는 정해져 있지 않다 — 호출 결과를 먼저 받아야 std::string(buf)가 채워진 버퍼를 읽는다
+        const bool ok = minuteToChars(45, CHT_SCRIPT_SIMPLIFIED, buf, 13);
+        checkCall("cap=13 (최소) 수용", ok, std::string(buf), "四十五分");
     }
 
     // === 7. 번체 치환표 완전성 — 빠진 글자 0건 ===

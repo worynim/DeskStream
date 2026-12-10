@@ -11,21 +11,22 @@
  *          - 책상에 눕히면 **원형 수평계**: 화면 2에 원형 기포, 화면 3에 X·Y 각도.
  *          - 화면 1 누르기: 보기 바꾸기 (기포 ↔ 큰 숫자)
  *          - 화면 2 누르기: HOLD (지금 값 고정 / 풀기)
- *          - 화면 3 누르기: 기준 0 (지금 기울기를 0으로 / 풀기)
+ *          - 화면 3 누르기: 기준 0 (지금 기울기를 0으로 / 풀기). 자세(세움·눕힘)가 바뀌면 저절로 풀린다.
  *          - 화면 4 길게: 보정 — 놓고 화면 4 → 180° 돌려 화면 4. 센서 오차를 NVS에 저장한다.
  *          - 화면 4 짧게: 보정 방법 안내 (1.5초)
  *          HOLD·기준 0은 누르는 손이 기기를 흔들기 전(0.4초 전) 값을 쓴다.
+ *          버튼이나 기울기 변화가 5분 동안 없으면 화면을 끈다. 꺼진 화면을 깨우는 첫 누름은 깨우기만 한다.
  *
  *          계산은 level_math.cpp(순수 C++, 호스트 테스트 test/)에 있고, 이 파일은 센서·입력·그리기·저장만 한다.
  *          화면·버튼·부저·설정 저장은 DeskStreamCore를 쓴다.
- *          MPU-6050(0x68)은 화면 1·2와 같은 HW I2C 버스(GPIO 5/6)에 400kHz로 붙는다 (mpu6050.h, Tilt_Fluid와 같은 방식).
+ *          MPU-6050(0x68)은 화면 1·2와 같은 HW I2C 버스(GPIO 5/6)에 400kHz로 붙는다 (DeskStreamCore ds::Mpu6050).
  */
 #include <Arduino.h>
 #include <DeskStreamCore.h>
 #include <math.h>
 #include "config.h"
+#include "dmp_image.h"
 #include "level_math.h"
-#include "mpu6050.h"
 
 using namespace tl;
 
@@ -34,6 +35,9 @@ static ds::DisplayCore display;
 static ds::Buttons buttons;
 static ds::Buzzer buzzer;
 static ds::ConfigStore store;
+static ds::Mpu6050 mpu;
+static ds::ScreenSleep screenSleep;   // 기본 5분
+using DmpErr = ds::Mpu6050::DmpErr;
 
 // ---------------------------------------------------------------- 설정 (NVS "tiltlevel")
 enum class View : uint8_t { Bubble = 0, Number = 1, Count = 2 };
@@ -85,15 +89,28 @@ static bool takeFlag(volatile bool* flags, uint8_t idx) {
     return true;
 }
 
+static bool anyFlag() {
+    for (uint8_t i = 0; i < ds::kNumButtons; i++)
+        if (shortFlag[i] || longFlag[i]) return true;
+    return false;
+}
+
+/** 활동 — 꺼진 화면이면 켜고 true (그 입력은 동작시키지 않는다) */
+static bool wakeScreen(uint32_t now) {
+    if (!screenSleep.touch(now)) return false;
+    display.setPower(true);
+    return true;
+}
+
 // ---------------------------------------------------------------- 상태
 static bool mpuOk = false;
 static uint32_t mpuFails = 0;
-static AccelRaw lastRaw = {{0, 0, 0}};
+static int16_t lastRaw[3] = {0, 0, 0};   // ax, ay, az (±2g, 16384 LSB/g)
 static bool lastReadOk = false;
 
 static bool dmpOk = false;
 static DmpErr dmpErr = DmpErr::Ok;
-static GyroCal gyroCal = {};
+static ds::Mpu6050::GyroCal gyroCal = {};
 static SourceSwitch source;          // 시작 때 가속도 필터 → DMP
 static float dmpQ[4] = {1, 0, 0, 0};
 static Vec3 dmpG = {0, 1, 0};        // DMP 중력 방향 (월드 축, 보정값 반영)
@@ -108,6 +125,7 @@ static uint32_t stepN = 0;
 static TiltFilter filter;
 static Pose pose = Pose::Upright;
 static Angles live = {};        // 지금 각도 (보정 반영, 기준 0 전)
+static Angles wakeRef = {};     // 마지막으로 활동으로 친 각도 (화면 자동 꺼짐)
 static AngleHistory history;
 
 static bool holding = false;
@@ -135,7 +153,7 @@ static void resetRawRange() {
 /** DMP 패킷을 읽어 중력 방향을 갱신한다. 새 값이 오래 없으면 false (가속도 필터 값을 쓴다) */
 static bool readDmp(uint32_t now) {
     if (!dmpOk) return false;
-    const int n = mpuDmpRead(dmpQ);
+    const int n = mpu.dmpRead(dmpQ);
     if (n < 0) dmpFails++;
     if (n > 0) {
         float gs[3];
@@ -152,13 +170,13 @@ static void readSensor(uint32_t now) {
     if (!mpuOk) return;
     display.waitIdle();        // HW 버스를 화면 전송과 나눠 쓴다
     // 가속도: 보정 세션(원시값), 시작 때와 DMP가 없을 때 쓰는 필터
-    lastReadOk = mpuReadAccel(lastRaw);
+    lastReadOk = mpu.readAccel(lastRaw);
     if (lastReadOk) {
-        calib.feed(now, lastRaw.v, true);
-        filter.feed(toWorld(lastRaw.v, bias));
+        calib.feed(now, lastRaw, true);
+        filter.feed(toWorld(lastRaw, bias));
         for (int i = 0; i < 3; i++) {
-            if (lastRaw.v[i] < rawMin[i]) rawMin[i] = lastRaw.v[i];
-            if (lastRaw.v[i] > rawMax[i]) rawMax[i] = lastRaw.v[i];
+            if (lastRaw[i] < rawMin[i]) rawMin[i] = lastRaw[i];
+            if (lastRaw[i] > rawMax[i]) rawMax[i] = lastRaw[i];
         }
     } else {
         mpuFails++;
@@ -171,7 +189,9 @@ static void readSensor(uint32_t now) {
         g = blendDir(g, dmpG, source.weight(now));
     }
     shownG = g;
+    const Pose prevPose = pose;
     pose = updatePose(g, pose);
+    if (pose != prevPose) relative = false;   // 다른 자세의 기준 0은 뜻이 없다 — 저절로 푼다
     static float prevRoll = 0, prevAccRoll = 0;
     const float accRoll = computeAngles(filter.value()).roll;
     live = computeAngles(g);
@@ -181,6 +201,12 @@ static void readSensor(uint32_t now) {
     prevRoll = live.roll;
     prevAccRoll = accRoll;
     history.push(live);
+    // 기울기가 kWakeDeg 넘게 바뀌면 활동으로 친다 (화면 자동 꺼짐)
+    if (fabsf(live.roll - wakeRef.roll) > kWakeDeg || fabsf(live.pitch - wakeRef.pitch) > kWakeDeg ||
+        fabsf(live.tiltX - wakeRef.tiltX) > kWakeDeg || fabsf(live.tiltY - wakeRef.tiltY) > kWakeDeg) {
+        wakeRef = live;
+        wakeScreen(now);
+    }
 }
 
 /** 화면에 보일 각도 (HOLD·기준 0 반영) */
@@ -523,6 +549,10 @@ static void finishCalib(uint32_t now) {
 }
 
 static void handleInput(uint32_t now) {
+    if (anyFlag() && wakeScreen(now)) {   // 꺼진 화면: 첫 누름은 깨우기만
+        for (uint8_t i = 0; i < ds::kNumButtons; i++) shortFlag[i] = longFlag[i] = false;
+        return;
+    }
     if (calib.active()) {
         handleCalibInput(now);
         return;
@@ -586,7 +616,9 @@ void setup() {
 
     uint8_t who = 0;
     display.waitIdle();
-    mpuOk = mpuBegin(kMpuAddr, kMpuI2cHz, &who);
+    // 리셋 → 깨우기 → 저역 필터 10Hz(수평계는 느려도 잡음이 적은 쪽)·±2g
+    mpuOk = mpu.begin(display.bus(), kMpuAddr, kMpuI2cHz, &who) &&
+            mpu.writeReg(ds::Mpu6050::kRegConfig, 0x05) && mpu.writeReg(ds::Mpu6050::kRegAccelConfig, 0x00);
     Serial.printf("[MPU] %s (WHO_AM_I 0x%02X), bias %d %d %d\n", mpuOk ? "OK" : "NOT FOUND", who, bias[0], bias[1],
                   bias[2]);
     if (mpuOk) {
@@ -595,12 +627,18 @@ void setup() {
         drawLines(1, "Hold still", "gyro check");
         display.push();
         display.waitIdle();
-        gyroCal = mpuCalibrateGyro();
+        ds::Mpu6050::GyroCalConfig cc;
+        cc.samples = kGyroCalSamples;
+        cc.intervalMs = kGyroCalIntervalMs;
+        cc.maxRangeLsb = kGyroCalMaxRangeLsb;
+        cc.tries = kGyroCalTries;
+        cc.measureResidual = true;
+        gyroCal = mpu.calibrateGyro(cc);
         Serial.printf("[GYRO] offset %d %d %d, range %d LSB, residual %d LSB, %u tries, %s\n", gyroCal.offset[0],
                       gyroCal.offset[1], gyroCal.offset[2], gyroCal.range, gyroCal.residual, gyroCal.tries,
                       gyroCal.still ? "still" : "MOVED (used least moving try)");
         const uint32_t t0 = millis();
-        dmpErr = mpuDmpBegin(kDmpRateDiv);
+        dmpErr = mpu.dmpBegin(kDmpImage, kDmpImageSize, kDmpRateDiv, 0x05);   // 실패하면 저역 필터 10Hz로
         dmpOk = dmpErr == DmpErr::Ok;
         Serial.printf("[DMP] %s (%lu ms)\n",
                       dmpOk ? "OK, firmware verified" : (dmpErr == DmpErr::Verify ? "VERIFY FAILED" : "BUS ERROR"),
@@ -611,7 +649,9 @@ void setup() {
         readSensor(millis());
         pose = updatePose(filter.value(), pose);
         tubeSpring.snap(bubbleOffset(live.roll, kTubeMaxOffset, kTubeScaleDeg));
+        wakeRef = live;
     }
+    screenSleep.touch(millis());
     Serial.printf("[BOOT] ready at %lu ms\n", (unsigned long)millis());
 }
 
@@ -636,7 +676,8 @@ void loop() {
         using S = CalibSession::Step;
         if (calib.step() == S::Done || calib.step() == S::Failed) finishCalib(now);
     }
-    render(now);
+    if (screenSleep.tick(now, calib.active())) display.setPower(false);   // 보정 중에는 끄지 않는다
+    if (screenSleep.isOn()) render(now);
 
     // 5초마다 fps·센서 원시값·각도 (축 방향 확인용)·DMP 상태
     fpsFrames++;
@@ -647,11 +688,11 @@ void loop() {
         Serial.printf("[STAT] %.1f fps | raw %d %d %d (range %d %d %d) | g %.3f %.3f %.3f | %s roll %.2f pitch %.2f"
                       " x %.2f y %.2f | acc roll %.2f pitch %.2f | dmp %.1f/s w %.2f diff %.2f resets %lu fail %lu"
                       " | step rms %.3f (acc %.3f) | mpu fail %lu\n",
-                      fpsFrames / sec, lastRaw.v[0], lastRaw.v[1], lastRaw.v[2], rawMax[0] - rawMin[0],
+                      fpsFrames / sec, lastRaw[0], lastRaw[1], lastRaw[2], rawMax[0] - rawMin[0],
                       rawMax[1] - rawMin[1], rawMax[2] - rawMin[2], g.x, g.y, g.z,
                       pose == Pose::Upright ? "STAND" : "FLAT", live.roll, live.pitch, live.tiltX, live.tiltY, acc.roll,
                       acc.pitch, dmpPackets / sec, source.weight(millis()), angleBetweenDeg(filter.value(), dmpG),
-                      (unsigned long)mpuDmpResets(), (unsigned long)dmpFails,
+                      (unsigned long)mpu.dmpResets(), (unsigned long)dmpFails,
                       stepN ? sqrtf(stepSq / stepN) : 0.0f, stepN ? sqrtf(accStepSq / stepN) : 0.0f,
                       (unsigned long)mpuFails);
         fpsFrames = 0;

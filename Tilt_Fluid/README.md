@@ -9,7 +9,7 @@ Uses DeskStream's four screens as one long tank and reads the board's tilt from 
 - Three modes: **WATER** (FLIP pressure solve, sloshes as one body) · **SAND** (piles on a slope) · **HONEY** (slow and sticky).
 - Integer (Q8 fixed-point) math only — the ESP32-C3 has no FPU. Targets 40fps with 4 physics steps per frame (2 for water).
 - Water uses FLIP/PIC (Matthias Müller's Ten Minute Physics): particle velocities go to a 4px grid, pressure is solved, and the change comes back.
-- OLED contrast is kept low at 10 (less burn-in).
+- OLED contrast is kept low at 10 (less burn-in). With no button press and no tilt change for 5 minutes the screens turn off — tilt or press to wake them (the waking press only wakes).
 
 ## Controls (pressing a screen presses its button)
 
@@ -27,10 +27,9 @@ Mode, count and the tilt calibration are saved in NVS `tiltfluid`. If particles 
 
 The MPU-6050 (address 0x68) shares the HW I2C bus with screens 1 and 2 (SDA GPIO 5, SCL GPIO 6). The screens run at 1.1MHz,
 but the ESP-IDF I2C driver uses a per-device clock, so the MPU is read at 400kHz (`kMpuI2cHz` in `config.h`).
-The bus is borrowed from DeskStreamCore and read only after the screens' HW transfer finishes (`mpu6050.h`).
+The bus is borrowed from DeskStreamCore and read only after the screens' HW transfer finishes (DeskStreamCore `ds::Mpu6050`).
 
-At boot the MPU is read 200 times each at 400k/800k/1M/1.1MHz and the failures are reported on serial (115200).
-While running, fps, physics/draw time, raw sensor values and read failures are printed every 5 seconds.
+While running, fps, physics/draw time, raw sensor values and read failures are printed to serial (115200) every 5 seconds.
 If the sensor axes don't match the tank, change `kWorldXAxis/Sign` and `kWorldYAxis/Sign` in `config.h`.
 
 ## Files
@@ -40,7 +39,6 @@ If the sensor axes don't match the tank, change `kWorldXAxis/Sign` and `kWorldYA
 | `Tilt_Fluid.ino` | Sensor, input, drawing, settings |
 | `fluid.h/.cpp` | Simulation (pure C++, no Arduino dependency) |
 | `flip.h/.cpp` | Water-mode pressure grid (FLIP) |
-| `mpu6050.h/.cpp` | MPU-6050 accelerometer reads |
 | `config.h` | Tank size, counts, per-mode physics, sensor constants |
 | `test/` | Host tests (`bash test/run_all.sh`) |
 

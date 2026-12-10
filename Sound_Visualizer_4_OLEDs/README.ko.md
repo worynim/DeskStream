@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# ESP32-C3 Ultra-Wide OLED (512x64) Matrix (v3.7.0)
+# ESP32-C3 Ultra-Wide OLED (512x64) Matrix (v3.7.1)
 
 마이크 소리를 OLED 4개를 이은 **512x64 초광폭 화면**에 실시간으로 보여 주는 오디오 비주얼라이저입니다.
 ESP-DSP 정수형 FFT로 최대 70+ FPS를 냅니다.

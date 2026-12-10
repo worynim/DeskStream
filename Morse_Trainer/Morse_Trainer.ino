@@ -21,6 +21,8 @@
  *            SETUP    키 = 다음 항목, 화면 2 = −, 화면 3 = + (누르고 있으면 반복).
  *                     SPEED(AUTO/5~40 WPM) · TONE · SOUND · LEVEL · AUTO LV · WORD LV · HINT · HAND
  *
+ *          버튼이나 키 입력이 5분 동안 없으면 화면을 끈다. 꺼진 화면을 깨우는 첫 누름(키 포함)은 깨우기만 하고 소리도 내지 않는다.
+ *
  *          런처 진입은 USB를 뺐다가 BTN1을 누른 채 연결하거나 리셋하고, BTN1을 2초 더 누르고 있기뿐이다 (앱 안에서는 가지 않는다).
  *
  *          속도 AUTO: 최근 누름 길이로 점·선 길이를 스스로 맞춘다 (keyer.h).
@@ -54,6 +56,7 @@ static ds::DisplayCore display;
 static ds::Buttons buttons;
 static ds::Buzzer buzzer;
 static ds::ConfigStore store;
+static ds::ScreenSleep screenSleep;   // 기본 5분
 
 // ---------------------------------------------------------------- 설정 (NVS "morse")
 struct Settings {
@@ -120,9 +123,11 @@ struct KeyEdge {
 static QueueHandle_t keyQueue;
 static volatile bool keyEnabled = true;    ///< SETUP에서는 키를 치기로 쓰지 않는다
 static volatile uint8_t keyPin = 9;
+static volatile bool keyMuted = false;     ///< 화면이 꺼진 동안: 깨우는 누름에 사이드톤을 내지 않는다
 
 static void sidetone(bool on) {
     if (!cfg.sound) return;
+    if (on && keyMuted) return;
     if (on) buzzer.beep(60000, toneHz());
     else buzzer.stop();
 }
@@ -182,6 +187,29 @@ static bool takeFlag(volatile bool* flags, uint8_t idx) {
 
 static void clearFlags() {
     for (int i = 0; i < ds::kNumButtons; i++) shortFlag[i] = longFlag[i] = repeatFlag[i] = false;
+}
+
+// ---------------------------------------------------------------- 화면 자동 꺼짐
+static bool wakeHold = false;   ///< 화면을 깨운 누름 — 모든 버튼·키를 뗄 때까지 입력을 버린다
+
+static bool anyPressed() {
+    for (int i = 0; i < ds::kNumButtons; i++)
+        if (buttons.isPressed(i)) return true;
+    return false;
+}
+
+static bool anyFlag() {
+    for (int i = 0; i < ds::kNumButtons; i++)
+        if (shortFlag[i] || longFlag[i] || repeatFlag[i]) return true;
+    return false;
+}
+
+/** 활동 — 꺼진 화면이면 켜고, 그 누름은 뗄 때까지 버린다 */
+static void wakeScreen(uint32_t now) {
+    if (!screenSleep.touch(now)) return;
+    display.setPower(true);
+    keyMuted = false;
+    wakeHold = true;
 }
 
 // ---------------------------------------------------------------- 소리
@@ -756,6 +784,11 @@ static void onKeyEvent(const KeyEvent& e, uint32_t now) {
 static void handleKey(uint32_t now) {
     KeyEdge edge;
     while (xQueueReceive(keyQueue, &edge, 0) == pdTRUE) {
+        if (!screenSleep.isOn() || wakeHold) {   // 깨우는 누름은 치기로 쓰지 않는다
+            if (edge.down) wakeScreen(now);
+            continue;
+        }
+        screenSleep.touch(now);
         if (mode == Mode::Setup) continue;   // SETUP: 키는 버튼(다음 항목)으로 처리
         if (edge.down) {
             keyer.down(edge.t);
@@ -815,6 +848,20 @@ static void changeSetting(int dir) {
 }
 
 static void handleButtons(uint32_t now) {
+    if (!screenSleep.isOn()) {
+        if (anyPressed()) wakeScreen(now);
+        clearFlags();
+        return;
+    }
+    if (wakeHold) {   // 깨운 누름을 뗄 때까지 버린다
+        clearFlags();
+        if (!anyPressed()) {
+            wakeHold = false;
+            dirty = true;
+        }
+        return;
+    }
+    if (anyFlag()) screenSleep.touch(now);
     const uint8_t key = keyIdx(), p1 = pos(1), p2 = pos(2), p3 = pos(3);
     // 키 화면은 치기에 쓰므로 버튼 이벤트를 버린다 (SETUP만 다음 항목)
     const bool keyShort = takeFlag(shortFlag, key);
@@ -933,6 +980,7 @@ void setup() {
     xTaskCreate(keyTask, "key", 2048, nullptr, 3, nullptr);
     xTaskCreate(buttonTask, "btn", 3072, nullptr, 2, nullptr);
 
+    screenSleep.touch(millis());
     setMode(cfg.mode == (uint8_t)Mode::Practice || cfg.mode == (uint8_t)Mode::Words ? (Mode)cfg.mode : Mode::Free);
     Serial.printf("# Morse_Trainer %s  %s  wpm %s%u  tone %u Hz  level %u  words %u  %s\n", MORSE_TRAINER_VERSION,
                   modeName(mode), cfg.wpm ? "" : "auto ", cfg.wpm ? cfg.wpm : keyer.wpm(), toneHz(), cfg.level, cfg.wordLevel,
@@ -968,6 +1016,14 @@ void loop() {
             lastPressed[i] = p;
             dirty = true;
         }
+    }
+    if (screenSleep.tick(now, keyer.isDown())) {
+        keyMuted = true;
+        display.setPower(false);
+    }
+    if (!screenSleep.isOn()) {
+        delay(1);
+        return;
     }
     const bool animating = keyer.isDown() || keyer.patternLen() > 0;
     const uint32_t interval = animating ? 30 : 250;

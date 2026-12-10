@@ -47,6 +47,7 @@ void DisplayCore::begin(const DisplayConfig& cfg) {
     _u8g2_3.setI2CAddress(kOledAddr[1] * 2);
     _u8g2_3.begin();
 
+    setBrightness(cfg.brightness);   // U8g2 초기값(0xCF) 대신 낮은 기본 밝기
     for (int i = 0; i < kNumScreens; i++) _screens[i]->clearBuffer();
     push();
 }
@@ -121,6 +122,11 @@ void DisplayCore::setBrightness(uint8_t contrast) {
 
 void DisplayCore::setInversion(bool invert) {
     for (int i = 0; i < kNumScreens; i++) _screens[i]->sendF("c", invert ? 0xA7 : 0xA6);
+}
+
+void DisplayCore::setPower(bool on) {
+    waitIdle();   // HW 전송 태스크가 버스를 쓰는 중이면 기다린다
+    for (int i = 0; i < kNumScreens; i++) _screens[i]->setPowerSave(on ? 0 : 1);
 }
 
 void DisplayCore::setFlip(bool flip) {

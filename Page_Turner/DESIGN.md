@@ -38,6 +38,8 @@ DeskStream 보드를 손에 쥐는 **BLE 페이지 터너**로 만든다. 웹소
 - 저장소 규칙: [AI_GUIDE.md](../AI_GUIDE.md) — 화면·버튼·부저·설정 저장은 `DeskStreamCore`를 쓰고 복사하지 않는다. `display.push()`로만 전송한다.
 - BLE 라이브러리: **NimBLE-Arduino 2.5.0** (설치됨). DS_DECK의 `HijelHID_BLEKeyboard`는 마우스 휠을 지원하지 않아 쓰지 않는다.
 - NimBLE 본딩 최대 3개 (`CONFIG_BT_NIMBLE_MAX_BONDS` 기본값).
+- 본딩 저장소(NVS `nimble_bond`)는 같은 보드의 에어 마우스와 이름이 같다. NimBLE를 켜기 전에 `ds::selectBleBondStore("pt", "pt")`로
+  이 앱 것으로 바꾼다 (다른 앱 것은 NVS `bk_<앱>`으로 백업, 주인은 `ds_ble/owner`). 1.2.1 전 저장소는 페이지 터너 것으로 이어받는다.
 - 빌드 크기: 약 742KB. 웹 플래셔 프로젝트 공통 레이아웃에 맞춰 DeskStream 공통 `partitions.csv`(Huge APP, app0 2.5MB)를 쓴다 — 다른 프로젝트로 바꿔 올려도 LittleFS·NVS 위치가 같다.
 
 ## 4. 시험으로 확정한 입력 방식 (Android)

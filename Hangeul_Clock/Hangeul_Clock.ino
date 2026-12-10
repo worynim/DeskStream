@@ -200,8 +200,9 @@ void setup() {
     display.loadBitmapCache();
     display.setYieldCallback(on_yield);
 
-    // WiFi 연결 시퀀스 — 저장된 AP에 비차단으로 10초 시도 → 실패 시 곧바로 설정 포털(120초)
-    //   → 그래도 실패하면 재부팅. autoConnect()의 60초 블로킹을 피하는 이유는 ds_wifi.h 참조.
+    // WiFi 연결 시퀀스 — 저장된 AP에 비차단으로 10초씩 3번 시도 → 그래도 안 되면 오프라인으로 시작하고
+    //   wifi.loop()가 백그라운드로 재접속한다 (정전 뒤 공유기가 늦게 켜지는 경우). 설정 포털(120초)은
+    //   저장된 AP가 없을 때만(공장 초기화 뒤 등) 열리고, 실패하면 재부팅한다 (ds_wifi.h 참조).
     logger.addLog("WiFi Connecting");
     ds::WifiConfig wifiCfg;
     wifiCfg.apName = WIFI_SSID_AP;
@@ -210,9 +211,7 @@ void setup() {
     wifiCfg.restartOnFail = true;
     wifiCfg.onConnecting = onWifiConnecting;
     wifiCfg.onPortal = onWifiPortal;
-    wifi.begin(wifiCfg);
-
-    logger.addLog("WiFi Connected!");
+    logger.addLog(wifi.begin(wifiCfg) ? "WiFi Connected!" : "WiFi Offline");
     webManager.begin();
 
     // 5. 시간 동기화 (NTP + POSIX TZ)

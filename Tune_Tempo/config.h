@@ -5,7 +5,7 @@
  */
 #pragma once
 
-#define TT_VERSION "0.2.0"
+#define TT_VERSION "0.2.1"
 
 // ── 오디오 입력 ─────────────────────────────────────────────
 // ADC를 32kHz로 받아 FIR 저역 통과(2kHz) 후 16kHz로 솎아낸다.

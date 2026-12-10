@@ -2,6 +2,8 @@
 /**
  * @file Game_Of_Life.ino
  * @brief 512x64 Conway's Game of Life — 화면 전송·버튼·부저는 DeskStreamCore
+ * @details 패턴이 멈추면(고정되거나 2세대 주기로 반복) 3분 뒤 화면을 끈다. 다시 시작하지는 않는다.
+ *          꺼진 화면은 아무 버튼이나 누르면 켜진다 (그 누름은 깨우기만).
  */
 #include <Arduino.h>
 #include <DeskStreamCore.h>
@@ -19,6 +21,11 @@ int fpsMode = 1; // 0=5fps, 1=10fps, 2=20fps
 int frameDelay = 100; // approx 10fps
 
 volatile bool btnFlag[4] = {false, false, false, false};
+
+static bool engineOk = false;               // 세대 버퍼를 잡았는가
+static const uint32_t STAGNANT_OFF_MS = 3UL * 60UL * 1000UL;   // 패턴이 멈춘 뒤 화면을 끄기까지
+static uint32_t stagnantSince = 0;          // 멈춘 패턴을 처음 본 때 (0 = 움직이는 중)
+static bool screenOn = true;
 
 // 시작 멜로디 Do-Mi-Sol-Do (100ms 음 + 20ms 쉼) — ds::Buzzer가 타이머로 재생한다
 static const ds::Note STARTUP_MELODY[] = {{2093, 100, 20}, {2637, 100, 20}, {3136, 100, 20}, {4186, 100, 20}};
@@ -42,9 +49,27 @@ void buttonTask(void* parameter) {
 }
 
 void processButtonFlags() {
+    if (!screenOn) {   // 꺼진 화면: 첫 누름은 깨우기만
+        bool any = false;
+        for (int i = 0; i < 4; i++) {
+            any |= btnFlag[i];
+            btnFlag[i] = false;
+        }
+        if (any) {
+            screenOn = true;
+            stagnantSince = 0;   // 다시 3분을 센다
+            display.setPower(true);
+        }
+        return;
+    }
+    if (!engineOk) {   // 메모리가 없어 할 수 있는 일이 없다
+        for (int i = 0; i < 4; i++) btnFlag[i] = false;
+        return;
+    }
     if (btnFlag[0]) { // BTN1: Play/Pause
         btnFlag[0] = false;
         isPlaying = !isPlaying;
+        stagnantSince = 0;   // 멈춘 동안은 세지 않는다
         buzzer.beep(50, isPlaying ? 2000 : 1000);
     }
     if (btnFlag[1]) { // BTN2: Step
@@ -144,7 +169,14 @@ void setup() {
     delay(2000); // 스플래시 화면 2초 대기 (멜로디는 그동안 백그라운드로 재생된다)
 
     Serial.println("[System] Initializing Game Engine...");
-    engine.init();
+    engineOk = engine.init();
+    if (!engineOk) {
+        Serial.println("[System] Game Engine: out of memory!");
+        for (int i = 0; i < ds::kNumScreens; i++) screens[i]->clearBuffer();
+        screens[1]->setFont(u8g2_font_ncenB14_tr);
+        screens[1]->drawStr(4, 40, "NO MEMORY");
+        pushParallel();
+    }
 
     Serial.println("[System] Setup Complete!");
 }
@@ -154,7 +186,7 @@ void loop() {
 
     processButtonFlags();
 
-    if (isPlaying) {
+    if (engineOk && isPlaying && screenOn) {
         // unsigned long start_time = micros();
         
         engine.computeNextGeneration();
@@ -165,6 +197,15 @@ void loop() {
         // Serial.print("Generation & Render in: ");
         // Serial.print(duration);
         // Serial.println(" us");
+
+        // 패턴이 멈춘 채 3분이면 화면을 끈다 (계산도 쉰다)
+        if (!engine.isStagnant()) stagnantSince = 0;
+        else if (!stagnantSince) stagnantSince = loop_start ? loop_start : 1;
+        else if (millis() - stagnantSince >= STAGNANT_OFF_MS) {
+            Serial.println("[System] Pattern stopped for 3 min - screen off");
+            screenOn = false;
+            display.setPower(false);
+        }
     }
     
     // FPS 조절 대기 로직 (버튼 반응성을 위해 짧게 나눠서 대기)

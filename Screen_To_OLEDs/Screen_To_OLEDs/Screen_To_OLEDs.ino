@@ -2,7 +2,8 @@
 /**
  * @file Screen_To_OLEDs.ino
  * @brief PC 화면 스트리밍 수신 및 4분할 OLED 출력용 펌웨어
- * @details PC로부터 전송된 비트맵 데이터를 수신하여 4개의 OLED 디스플레이에 분할 및 실시간 렌더링 처리
+ * @details PC로부터 전송된 비트맵 데이터를 수신하여 4개의 OLED 디스플레이에 분할 및 실시간 렌더링 처리.
+ *          WiFi가 끊기면 재부팅하지 않고 화면에 알린 채 뒤에서 다시 붙는다 (ds::WifiService::loop).
  */
 
 #include <Arduino.h>
@@ -37,9 +38,9 @@ bool is_streaming = false;
 // pushCanvas() 32ms 블로킹 중에도 recv_buf는 새 프레임을 받을 수 있음
 uint8_t  frameBufferA[CANVAS_BYTES];   // 수신 조립 버퍼 A
 uint8_t  frameBufferB[CANVAS_BYTES];   // 수신 조립 버퍼 B
-uint8_t* recv_buf     = frameBufferA;  // 현재 조립 중인 버퍼 (스왜 전환)
+uint8_t* recv_buf     = frameBufferA;  // 현재 조립 중인 버퍼 (스왑 전환)
 uint8_t* ready_buf    = frameBufferB;  // 렌더링 대기 중인 버퍼
-volatile bool frame_ready = false;     // 컨버스 갱신 요청 플래그
+volatile bool frame_ready = false;     // 캔버스 갱신 요청 플래그
 
 WiFiUDP udp;
 WiFiUDP discoveryUDP;
@@ -55,6 +56,7 @@ uint16_t current_data_len       = 0;
 unsigned long last_packet_time   = 0;
 unsigned long last_discovery_time = 0;
 unsigned long last_wifi_check_time = 0;
+bool wifi_up = false;                  // 마지막으로 본 WiFi 연결 상태
 
 // 도움말 모드
 bool is_help_mode = false;
@@ -123,6 +125,7 @@ void toggleFlip() {
     applyFlipState(is_flipped);
     // 스트리밍 중이 아닐 때 즉시 현재 UI 화면을 다시 그려서 순서 변경 반영
     if (is_help_mode) drawHelpScreen();
+    else if (!wifi_up) drawOfflineScreen();
     else if (!is_streaming) drawWaitingScreen();
     
     prefs.begin("sto_set", false);
@@ -232,6 +235,19 @@ void drawWaitingScreen() {
     display.pushCanvas();
 }
 
+/**
+ * @brief WiFi가 끊긴 동안 화면 — 재부팅하지 않고 뒤에서 다시 붙는다
+ */
+void drawOfflineScreen() {
+    LGFX_Sprite& canvas = display.getCanvas();
+    canvas.clear();
+    canvas.setFont(&fonts::FreeSansBold12pt7b);
+    canvas.drawCenterString("WiFi lost", CANVAS_WIDTH / 2, 10);
+    canvas.setFont(&fonts::Font0);
+    canvas.drawCenterString("Reconnecting...", CANVAS_WIDTH / 2, 40);
+    display.pushCanvas();
+}
+
 // ==========================================
 // [UDP 네트워크 함수]
 // ==========================================
@@ -254,21 +270,35 @@ void reset_assembly() {
  * @brief UDP 패킷 처리 루프 (큐에 있는 모든 패킷 묶음 처리)
  * 
  * [F1+F2 개선] 핵심 변경사항:
- *   이전: while 루프 내부에서 pushCanvas() 호용 → 32ms 블로킹 중 UDP 누락
- *   이후: 모든 UDP 패킷 소진 시까지 recv_buf에 조립 → 완성 시 스왜 → while 끝에서 pushCanvas()
+ *   이전: while 루프 내부에서 pushCanvas() 호출 → 32ms 블로킹 중 UDP 누락
+ *   이후: 모든 UDP 패킷 소진 시까지 recv_buf에 조립 → 완성 시 스왑 → while 끝에서 pushCanvas()
  *   → pushCanvas() 32ms 동안 lwIP 버퍼에 쌓인 다음 프레임 패킷들을 다음 호출에서 모두 획득
  */
 void processUDP() {
     unsigned long currentMillis = millis();
 
-    // WiFi 상태 체크 (2초 주기)
+    // WiFi 상태 체크 (2초 주기) — 끊기면 화면에 알리고 기다린다 (재접속은 loop()의 wifi.loop())
     if (currentMillis - last_wifi_check_time >= WIFI_CHECK_INTERVAL) {
         last_wifi_check_time = currentMillis;
-        if (WiFi.status() != WL_CONNECTED) {
-            Serial.println("[WIFI] Disconnected. Restarting...");
-            ESP.restart();
+        const bool up = WiFi.status() == WL_CONNECTED;
+        if (up != wifi_up) {
+            wifi_up = up;
+            is_streaming = false;
+            reset_assembly();
+            if (up) {   // 다시 붙음 — IP가 바뀌었을 수 있어 소켓을 다시 열고 IP를 보여 준다
+                Serial.println("[WIFI] Connected: " + WiFi.localIP().toString());
+                udp.stop();
+                discoveryUDP.stop();
+                udp.begin(UDP_PORT);
+                discoveryUDP.begin(DISCOVERY_PORT);
+                if (!is_help_mode) drawWaitingScreen();
+            } else {
+                Serial.println("[WIFI] Disconnected. Reconnecting...");
+                if (!is_help_mode) drawOfflineScreen();
+            }
         }
     }
+    if (!wifi_up) return;
 
     int packetSize = udp.parsePacket();
 
@@ -306,6 +336,12 @@ void processUDP() {
         uint8_t total_chunks = packet_buffer[1];
         uint8_t chunk_index  = packet_buffer[2];
 
+        // 청크 번호 검사 — 마스크가 8비트라 청크는 8개까지. 범위를 벗어난 패킷은 버린다
+        if (total_chunks == 0 || total_chunks > 8 || chunk_index >= total_chunks) {
+            packetSize = udp.parsePacket();
+            continue;
+        }
+
         // 새 프레임 시작 감지
         if (current_frame_id != frame_id) {
             current_frame_id        = frame_id;
@@ -321,7 +357,7 @@ void processUDP() {
                 int data_len = len - HEADER_SIZE;
                 int offset   = chunk_index * CHUNK_PAYLOAD_SIZE;
                 if (offset + data_len <= (int)sizeof(frameBufferA)) {
-                    // recv_buf(조립 중 버퍼)에 첨부
+                    // recv_buf(조립 중 버퍼)에 복사
                     memcpy(&recv_buf[offset], &packet_buffer[HEADER_SIZE], data_len);
                     if (offset + data_len > current_data_len)
                         current_data_len = offset + data_len;
@@ -336,7 +372,7 @@ void processUDP() {
                     is_assembling = false;
 
                     if (!is_help_mode && current_data_len == CANVAS_BYTES) {
-                        // 순쉘: recv_buf 스왜 → ready_buf로 이동
+                        // 스왑: 완성된 recv_buf를 ready_buf로
                         // recv_buf는 즉시 다음 프레임 조립에 사용 가능
                         uint8_t* tmp = recv_buf;
                         recv_buf  = ready_buf;
@@ -451,17 +487,24 @@ void setup() {
     canvas.drawCenterString("AP: ESP_SCREEN_OLED", CANVAS_WIDTH / 2, 48);
     display.pushCanvas();
 
-    // WiFi 연결 — 저장된 AP 10초 비차단 시도 → 설정 포털 120초 → 실패하면 재부팅
+    // WiFi 연결 — 저장된 AP 10초씩 3번 시도 → 안 되면 오프라인으로 반환(loop()의 wifi.loop()가 10초마다 다시 붙는다).
+    //   저장된 AP가 없을 때만 설정 포털 120초 → 실패하면 재부팅
     ds::WifiConfig wifiCfg;
     wifiCfg.apName = "ESP_SCREEN_OLED";
     wifiCfg.portalTimeoutS = 120;
     wifiCfg.restartOnFail = true;
-    wifi.begin(wifiCfg);
+    wifiCfg.reconnectIntervalMs = WIFI_RECONNECT_INTERVAL;
+    wifi_up = wifi.begin(wifiCfg);
     WiFi.setSleep(false);
 
-    // 연결 성공 후 IP 주소 표시 (함수로 통일)
-    drawWaitingScreen();
-    Serial.println("[WIFI] Connected: " + WiFi.localIP().toString());
+    // 연결됐으면 IP 주소, 아니면 다시 붙는 중 안내
+    if (wifi_up) {
+        drawWaitingScreen();
+        Serial.println("[WIFI] Connected: " + WiFi.localIP().toString());
+    } else {
+        drawOfflineScreen();
+        Serial.println("[WIFI] Offline. Reconnecting...");
+    }
 
     // UDP 시작
     udp.begin(UDP_PORT);
@@ -478,6 +521,9 @@ void setup() {
 void loop() {
     // 버튼 처리
     processButtons();
+
+    // 끊겨 있으면 뒤에서 다시 붙는다
+    wifi.loop();
 
     // UDP 수신 및 화면 갱신
     processUDP();

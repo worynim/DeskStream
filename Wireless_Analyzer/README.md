@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# 📡 Wireless_Analyzer: 2.4GHz Wireless Environment Analyzer (v0.6.0)
+# 📡 Wireless_Analyzer: 2.4GHz Wireless Environment Analyzer (v0.6.2)
 
 A standalone device that uses the ESP32-C3's own WiFi/BLE radio as a measuring tool and shows the surrounding 2.4GHz environment on the 512x64 screen.
 It never joins a router and needs no PC or internet connection. The on-device UI is in Korean (Galmuri7 font).

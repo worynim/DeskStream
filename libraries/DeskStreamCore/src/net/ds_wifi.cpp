@@ -8,6 +8,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <DNSServer.h>
+#include <esp_wifi.h>
 
 namespace ds {
 
@@ -87,23 +88,45 @@ static const char* failReason(wl_status_t st) {
     }
 }
 
+bool WifiService::hasSavedSsid() {
+    wifi_config_t conf = {};
+    if (esp_wifi_get_config(WIFI_IF_STA, &conf) != ESP_OK) return false;
+    return conf.sta.ssid[0] != 0;
+}
+
 bool WifiService::begin(const WifiConfig& cfg) {
     _cfg = cfg;
 
     // WiFi.begin()(무인자)은 NVS에 저장된 AP로 연결만 걸고 즉시 반환한다.
     WiFi.mode(WIFI_STA);
-    WiFi.begin();
-    const uint32_t start = millis();
+    const bool saved = hasSavedSsid();
     uint32_t tick = 0;
-    while (WiFi.status() != WL_CONNECTED && (millis() - start) < _cfg.connectTimeoutMs) {
-        if (_cfg.onConnecting) _cfg.onConnecting(tick);
-        delay(500);
-        tick++;
-    }
+    bool ok = false;
+    for (uint8_t attempt = 1;; attempt++) {
+        if (attempt > 1) WiFi.disconnect(false, false);   // 이전 시도를 멈추고 새로 건다
+        WiFi.begin();
+        const uint32_t start = millis();
+        while (WiFi.status() != WL_CONNECTED && (millis() - start) < _cfg.connectTimeoutMs) {
+            if (_cfg.onConnecting) _cfg.onConnecting(tick);
+            delay(500);
+            tick++;
+        }
+        if (WiFi.status() == WL_CONNECTED) { ok = true; break; }
 
-    // 미연결 → 저장된 SSID 재시도 없이 곧바로 설정 포털
-    const bool ok = (WiFi.status() == WL_CONNECTED) || runPortal();
-    if (!ok && _cfg.restartOnFail) ESP.restart();
+        const WifiBootStep step = wifiStepAfterFailedAttempt(saved, attempt, _cfg.savedAttempts);
+        if (step == WifiBootStep::Retry) {
+            Serial.printf("[WIFI] Saved AP not reachable (try %u/%u)\n", attempt, _cfg.savedAttempts);
+            continue;
+        }
+        if (step == WifiBootStep::Offline) {
+            // 저장된 AP가 있으면 포털을 열지 않는다 — 공유기가 늦게 켜져도 loop()가 붙는다
+            Serial.println("[WIFI] Saved AP not reachable — offline, retrying in background");
+            break;
+        }
+        ok = runPortal();   // 저장된 AP 없음
+        if (!ok && _cfg.restartOnFail) ESP.restart();
+        break;
+    }
     _lastRetryMs = millis();
     return ok;
 }

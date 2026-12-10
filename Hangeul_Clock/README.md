@@ -4,7 +4,7 @@
 
 <img width="879" height="1067" alt="image" src="https://github.com/user-attachments/assets/325bc0a3-bf28-45f6-92ca-6e8ce69a8893" />
 
-# Hangeul Clock (Korean Clock) - v2.12.0
+# Hangeul Clock (Korean Clock) - v2.12.1
 
 A clock that syncs time over NTP and shows hours, minutes and seconds in high-quality Korean (Hangeul) or numerals on four OLEDs.
 

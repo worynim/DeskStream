@@ -20,7 +20,8 @@ TimerLogic::TimerLogic()
     , paused(false)
     , edited(false)
     , state(TimerState::SETTING)
-    , last_tick_ms(0) {}
+    , last_tick_ms(0)
+    , paused_elapsed_ms(0) {}
 
 void TimerLogic::begin() {
     Preferences prefs;
@@ -60,13 +61,14 @@ void TimerLogic::increment(int unit) {
     }
 }
 
-bool TimerLogic::start() {
+bool TimerLogic::start(uint32_t now) {
     if (getTotalSeconds() == 0) {
         return false; // 설정된 시간이 없으면 시작하지 않음
     }
 
     // [중요] 새로 시작할 때만 설정 시간을 보관 — 일시정지 후 재개면 처음 시작한 시간을 유지
     if (!paused) {
+        paused_elapsed_ms = 0;
         init_hours = hours;
         init_minutes = minutes;
         init_seconds = seconds;
@@ -85,12 +87,15 @@ bool TimerLogic::start() {
     paused = false;
 
     state = TimerState::RUNNING;
-    last_tick_ms = millis();
+    last_tick_ms = now - paused_elapsed_ms;   // 재개면 멈춘 초 안의 남은 시간부터
+    paused_elapsed_ms = 0;
     return true;
 }
 
-void TimerLogic::pause() {
+void TimerLogic::pause(uint32_t now) {
     if (state == TimerState::RUNNING) {
+        const uint32_t elapsed = now - last_tick_ms;
+        paused_elapsed_ms = elapsed < COUNTDOWN_TICK_MS ? elapsed : COUNTDOWN_TICK_MS - 1;
         state = TimerState::SETTING;
         paused = true;
     }
@@ -120,32 +125,28 @@ uint32_t TimerLogic::getTotalSeconds() const {
     return ((uint32_t)hours * 3600UL) + ((uint32_t)minutes * 60UL) + (uint32_t)seconds;
 }
 
-bool TimerLogic::update() {
+bool TimerLogic::update(uint32_t now) {
     if (state != TimerState::RUNNING) {
         return false;
     }
 
-    uint32_t now = millis();
     if (now - last_tick_ms >= COUNTDOWN_TICK_MS) {
         last_tick_ms += COUNTDOWN_TICK_MS;
 
         if (seconds > 0) {
             seconds--;
-        } else {
-            if (minutes > 0) {
-                minutes--;
-                seconds = 59;
-            } else {
-                if (hours > 0) {
-                    hours--;
-                    minutes = 59;
-                    seconds = 59;
-                } else {
-                    // 00:00:00 도달 시 알람 발생
-                    state = TimerState::FINISHED;
-                    return true;
-                }
-            }
+        } else if (minutes > 0) {
+            minutes--;
+            seconds = 59;
+        } else if (hours > 0) {
+            hours--;
+            minutes = 59;
+            seconds = 59;
+        }
+        // 00:00:00이 되는 그 틱에 바로 알람
+        if (getTotalSeconds() == 0) {
+            state = TimerState::FINISHED;
+            return true;
         }
     }
     return false;

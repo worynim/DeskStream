@@ -452,7 +452,8 @@ void setup() {
   main_screen.drawStr(0, 35, "IP: 192.168.4.1");
   display.push();
 
-  // 저장된 AP 10초 비차단 시도 → 설정 포털(시간 제한 없음 — 예전 autoConnect와 같다)
+  // 저장된 AP 10초씩 3번 비차단 시도 → 안 되면 오프라인으로 계속(wifi.loop가 재접속).
+  // 저장된 AP가 없을 때만 설정 포털(시간 제한 없음 — 예전 autoConnect와 같다)
   ds::WifiConfig wifiCfg;
   wifiCfg.apName = "Smart_Info_Station";
   wifiCfg.portalTimeoutS = 0;

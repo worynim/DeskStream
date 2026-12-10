@@ -2,7 +2,9 @@
 /**
  * @file Universal_Timer.ino
  * @brief DeskStream 4-OLED 기반 범용 고속 반응 타이머 (Universal Timer)
- * @details 변경 감지(Dirty-Check) 기반 이벤트 렌더링으로 지연 0ms 및 초고속 버튼 반응성 달성
+ * @details 변경 감지(Dirty-Check) 기반 이벤트 렌더링으로 지연 0ms 및 초고속 버튼 반응성 달성.
+ *          설정 화면에서 버튼을 5분 동안 누르지 않으면 화면을 끈다 (카운트다운 중·알람 중에는 끄지 않는다).
+ *          꺼진 화면을 깨우는 첫 누름은 깨우기만 하고, 그 버튼을 뗄 때까지 다른 입력도 받지 않는다.
  */
 #include <Arduino.h>
 #include <DeskStreamCore.h>
@@ -14,6 +16,8 @@
 static ds::DisplayCore display;   // 4-OLED 화면 엔진 — 바뀐 페이지만 병렬 전송
 static ds::Buttons buttons;       // 짧게/길게/자동 반복
 static BellBuzzer buzzer;         // 비차단 비프·멜로디·알람 (멜로디는 duty 감쇠)
+static ds::ScreenSleep screenSleep;   // 기본 5분
+static bool wakeHold = false;         // 화면을 깨운 누름 — 모든 버튼을 뗄 때까지 입력을 버린다
 
 /** 화면 idx(0~3)의 U8G2 — REVERSE_SCREEN_ORDER면 물리 순서를 뒤집는다 */
 static U8G2* screenAt(int idx) {
@@ -60,6 +64,7 @@ void renderScreen1(U8G2* u8g2); // 시 (00H)
 void renderScreen2(U8G2* u8g2); // 분 (00M)
 void renderScreen3(U8G2* u8g2); // 초 (00S)
 void renderScreen4(U8G2* u8g2); // 제어 (START / PAUSE / RESET)
+static bool handleScreenSleep(TimerState state);
 
 // 이전 상태 캐시 (더티 체킹용)
 static int8_t  prev_hours    = -1;
@@ -112,13 +117,14 @@ void loop() {
     buttons.update();
 
     // [2] 타이머 카운트다운 틱 처리
-    bool timer_finished = timer.update();
+    bool timer_finished = timer.update(millis());
     if (timer_finished) {
         buzzer.playMelody(ALARM_MELODY, ALARM_NOTES, true);   // 사용자가 끌 때까지 반복
     }
 
     // [3] 버튼 입력 이벤트 처리 (지연 없이 즉각 반응)
     TimerState currentState = timer.getState();
+    if (!handleScreenSleep(currentState)) return;   // 꺼져 있거나 깨운 누름을 떼는 중
 
     // ── BTN 1 (시 증가) ──
     const uint8_t e1 = buttonEvents(0);
@@ -174,12 +180,12 @@ void loop() {
             beep();
         } else if (currentState == TimerState::SETTING) {
             // 시작
-            if (timer.start()) {
+            if (timer.start(millis())) {
                 beep();
             }
         } else if (currentState == TimerState::RUNNING) {
             // 일시 정지
-            timer.pause();
+            timer.pause(millis());
             beep();
         }
     }
@@ -230,6 +236,35 @@ void loop() {
     }
 
     if (dirty) display.push();
+}
+
+/**
+ * @brief 화면 자동 꺼짐 — 버튼 입력을 활동으로 친다
+ * @return false면 이번 루프의 버튼 입력·그리기를 건너뛴다
+ */
+static bool handleScreenSleep(TimerState state) {
+    const uint32_t now = millis();
+    bool anyEvent = false, anyPressed = false;
+    for (int i = 0; i < ds::kNumButtons; i++) {
+        anyEvent |= buttons.events(i) != 0;
+        anyPressed |= buttons.isPressed(i);
+    }
+    if (!screenSleep.isOn()) {
+        if (anyPressed || anyEvent) {
+            screenSleep.touch(now);
+            display.setPower(true);
+            wakeHold = true;
+        }
+        return false;
+    }
+    if (wakeHold) {
+        if (!anyPressed) wakeHold = false;
+        return false;
+    }
+    if (anyEvent || anyPressed) screenSleep.touch(now);
+    // 카운트다운 중·알람 중에는 끄지 않는다 (그래서 꺼지는 것은 설정 화면에서뿐이다)
+    if (screenSleep.tick(now, state != TimerState::SETTING)) display.setPower(false);
+    return screenSleep.isOn();
 }
 
 /**

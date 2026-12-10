@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# 🌍 World_Clock: Four-City World Clock (v0.2.0)
+# 🌍 World_Clock: Four-City World Clock (v0.2.2)
 
 A clock that shows **the current time of four places on Earth**, one on each of the DeskStream board's four OLEDs.
 You choose the places **by pressing the screens**, with no web page (on this board, pressing an OLED screen presses that screen's button).

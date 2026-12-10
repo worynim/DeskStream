@@ -13,7 +13,8 @@
  *
  *          시뮬레이션은 fluid.cpp(순수 C++, 정수 연산, 호스트 테스트 test/)에 있고,
  *          이 파일은 센서·입력·그리기·저장만 한다. 화면·버튼·부저·설정 저장은 DeskStreamCore를 쓴다.
- *          MPU-6050(0x68)은 화면 1·2와 같은 HW I2C 버스(GPIO 5/6)에 400kHz로 붙는다 (mpu6050.h).
+ *          MPU-6050(0x68)은 화면 1·2와 같은 HW I2C 버스(GPIO 5/6)에 400kHz로 붙는다 (DeskStreamCore ds::Mpu6050).
+ *          버튼이나 기울기 변화가 5분 동안 없으면 화면을 끈다. 꺼진 화면을 깨우는 첫 누름은 깨우기만 한다.
  */
 #include <Arduino.h>
 #include <DeskStreamCore.h>
@@ -24,7 +25,6 @@
 #endif
 #include "config.h"
 #include "fluid.h"
-#include "mpu6050.h"
 
 using namespace tf;
 
@@ -33,6 +33,8 @@ static ds::DisplayCore display;
 static ds::Buttons buttons;
 static ds::Buzzer buzzer;
 static ds::ConfigStore store;
+static ds::Mpu6050 mpu;
+static ds::ScreenSleep screenSleep;   // 기본 5분
 
 // ---------------------------------------------------------------- 설정 (NVS "tiltfluid")
 struct Settings {
@@ -83,16 +85,30 @@ static bool takeFlag(volatile bool* flags, uint8_t idx) {
     return true;
 }
 
+/** 눌린 버튼이 있으면 모두 지우고 true */
+static bool takeAnyFlag() {
+    bool any = false;
+    for (uint8_t i = 0; i < ds::kNumButtons; i++) any |= takeFlag(shortFlag, i) | takeFlag(longFlag, i);
+    return any;
+}
+
+/** 활동 — 꺼진 화면이면 켜고 true (그 입력은 동작시키지 않는다) */
+static bool wakeScreen() {
+    if (!screenSleep.touch(millis())) return false;
+    display.setPower(true);
+    return true;
+}
+
 // ---------------------------------------------------------------- 시뮬레이션·센서
 static Fluid fluid;            // 약 40KB — 정적 영역
 static bool mpuOk = false;
 static int32_t filtQ8[2] = {0, 256};    // 저역 통과한 기울기 (Q8 g)
 static int32_t accelQ8[2] = {0, 256};   // 수조 x·y 가속 (Q8 g). 센서가 없으면 아래로 1g
-static AccelRaw lastRaw = {{0, 0, 0}};
+static int16_t lastRaw[3] = {0, 0, 0};   // ax, ay, az (±2g, 16384 LSB/g)
 
 /** 수조 축 i(0=x, 1=y)의 센서 원시값 (부호 적용) */
-static int32_t worldRaw(const AccelRaw& a, int i) {
-    return i == 0 ? a.v[kWorldXAxis] * kWorldXSign : a.v[kWorldYAxis] * kWorldYSign;
+static int32_t worldRaw(const int16_t a[3], int i) {
+    return i == 0 ? a[kWorldXAxis] * kWorldXSign : a[kWorldYAxis] * kWorldYSign;
 }
 
 /** 보정값을 빼고 Q8 g로 (16384 LSB/g → 256) */
@@ -105,7 +121,7 @@ static uint32_t mpuFails = 0;   // 실행 중 읽기 실패 수 (5초마다 시�
 static void readAccel() {
     if (!mpuOk) return;
     display.waitIdle();        // HW 버스를 화면 전송과 나눠 쓴다
-    if (!mpuReadAccel(lastRaw)) {
+    if (!mpu.readAccel(lastRaw)) {
         mpuFails++;
         return;
     }
@@ -113,34 +129,11 @@ static void readAccel() {
     for (int i = 0; i < 2; i++) {
         filtQ8[i] += (target[i] - filtQ8[i]) / (1 << kAccelSmoothShift);   // >>는 음수 쪽으로 치우친다
         const int32_t d = filtQ8[i] - accelQ8[i];
-        if (d > kAccelDeadband || d < -kAccelDeadband) accelQ8[i] = filtQ8[i];   // 작은 떨림은 무시
-    }
-}
-
-/** |a|²이 0.7g~1.3g 범위인가 (정지 상태에서 값이 깨지지 않았는지) */
-static bool plausible(const AccelRaw& a) {
-    int64_t m2 = 0;
-    for (int i = 0; i < 3; i++) m2 += (int64_t)a.v[i] * a.v[i];
-    const int64_t g2 = (int64_t)kAccelOneG * kAccelOneG;
-    return m2 > g2 * 49 / 100 && m2 < g2 * 169 / 100;
-}
-
-/** 부팅 때 속도별 MPU 읽기 시험 — 실패 수, 1g에서 벗어난 값 수, 1회 시간 */
-static void mpuSpeedTest() {
-    for (uint32_t hz : kMpuTestHz) {
-        mpuSetHz(hz);
-        int fails = 0, odd = 0;
-        AccelRaw a;
-        const uint32_t t0 = micros();
-        for (int i = 0; i < kMpuTestReads; i++) {
-            if (!mpuReadAccel(a)) fails++;
-            else if (!plausible(a)) odd++;
+        if (d > kAccelDeadband || d < -kAccelDeadband) {   // 작은 떨림은 무시
+            accelQ8[i] = filtQ8[i];
+            wakeScreen();   // 기울이면 활동
         }
-        const uint32_t us = (micros() - t0) / kMpuTestReads;
-        Serial.printf("[MPU TEST] %4lu kHz: fail %d/%d, odd %d, %lu us/read, last %d %d %d\n",
-                      (unsigned long)(hz / 1000), fails, kMpuTestReads, odd, (unsigned long)us, a.v[0], a.v[1], a.v[2]);
     }
-    mpuSetHz(kMpuI2cHz);
 }
 
 /** 지금 자세를 수평(0)으로: kCalibReads번 평균을 보정값으로 저장한다 */
@@ -150,8 +143,8 @@ static bool calibrate() {
     int got = 0;
     display.waitIdle();
     for (int k = 0; k < kCalibReads; k++) {
-        AccelRaw a;
-        if (!mpuReadAccel(a)) continue;
+        int16_t a[3];
+        if (!mpu.readAccel(a)) continue;
         for (int i = 0; i < 2; i++) sum[i] += worldRaw(a, i);
         got++;
         delay(2);
@@ -226,6 +219,14 @@ static void render(uint32_t now) {
 static void beep() { buzzer.beep(30, 3000); }
 
 static void handleInput() {
+    if (!screenSleep.isOn()) {
+        if (takeAnyFlag()) wakeScreen();   // 첫 누름은 깨우기만
+        return;
+    }
+    bool any = false;
+    for (uint8_t i = 0; i < ds::kNumButtons; i++) any |= shortFlag[i] || longFlag[i];
+    if (any) screenSleep.touch(millis());
+
     if (takeFlag(longFlag, 3)) {
         shortFlag[3] = false;
         const bool ok = calibrate();
@@ -285,24 +286,12 @@ void setup() {
 
     uint8_t who = 0;
     display.waitIdle();
-    mpuOk = mpuBegin(kMpuAddr, kMpuI2cHz, &who);
+    // 리셋 없이 깨우고 저역 필터 44Hz·±2g (이전 드라이버와 같게)
+    mpuOk = mpu.begin(display.bus(), kMpuAddr, kMpuI2cHz, &who, false) &&
+            mpu.writeReg(ds::Mpu6050::kRegConfig, 0x03) && mpu.writeReg(ds::Mpu6050::kRegAccelConfig, 0x00);
     Serial.printf("[MPU] %s (WHO_AM_I 0x%02X)\n", mpuOk ? "OK" : "NOT FOUND", who);
-    if (mpuOk) {
-        const uint32_t t0 = millis();
-        while (!Serial && millis() - t0 < 2000) delay(10);   // USB 시리얼이 열릴 때까지 잠깐 (시험 결과를 놓치지 않게)
-        mpuSpeedTest();
-    }
-    else showLabel(0, "NO MPU-6050");
-
-    // 물리 속도 측정: 고정 씨앗·아래 1g로 1000개를 40프레임 돌린다 (부팅 때 약 0.5초)
-    fluid.seed(1);
-    fluid.setCount(1000);
-    fluid.pour();
-    const uint32_t b0 = micros();
-    for (int f = 0; f < 40; f++)
-        fluid.update(0, 256);
-    Serial.printf("[BENCH] %s 1000 particles: %lu us/frame\n", kModes[(int)fluid.mode()].name, (unsigned long)((micros() - b0) / 40));
-    fluid.clear();
+    if (!mpuOk) showLabel(0, "NO MPU-6050");
+    screenSleep.touch(millis());
 
     fluid.seed(esp_random());
     fluid.setMode((Mode)settings.mode);
@@ -322,11 +311,12 @@ void loop() {
 
     handleInput();
     readAccel();
+    if (screenSleep.tick(now)) display.setPower(false);
 
     const uint32_t t0 = micros();
     fluid.update(accelQ8[0], accelQ8[1]);
     const uint32_t t1 = micros();
-    render(now);
+    if (screenSleep.isOn()) render(now);   // 꺼진 동안은 그리지 않는다
     simUsSum += t1 - t0;
     drawUsSum += micros() - t1;
 
@@ -336,8 +326,8 @@ void loop() {
         Serial.printf("[PERF] %.1f fps, sim %lu us, draw+push %lu us, %s n=%d | raw ax %d ay %d az %d -> g(Q8) %ld,%ld"
                       " | mpu fail %lu\n",
                       fpsFrames * 1000.0f / (millis() - fpsStart), (unsigned long)(simUsSum / fpsFrames),
-                      (unsigned long)(drawUsSum / fpsFrames), kModes[settings.mode].name, fluid.count(), lastRaw.v[0], lastRaw.v[1],
-                      lastRaw.v[2], (long)accelQ8[0], (long)accelQ8[1], (unsigned long)mpuFails);
+                      (unsigned long)(drawUsSum / fpsFrames), kModes[settings.mode].name, fluid.count(), lastRaw[0], lastRaw[1],
+                      lastRaw[2], (long)accelQ8[0], (long)accelQ8[1], (unsigned long)mpuFails);
         fpsFrames = 0;
         simUsSum = drawUsSum = 0;
         fpsStart = millis();

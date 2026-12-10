@@ -29,7 +29,7 @@ The detailed companion to the [README](README.md).
 ## 🐍 Python Client Setup
 The following setup is needed to send the PC's system metrics to the ESP32 over BLE.
 
-> **Firmware build**: Display transfer, buttons and buzzer use the shared library [DeskStreamCore](../libraries/DeskStreamCore/) — run `bash scripts/link-arduino-lib.sh` once from the repository root before building (v1.6.0+).
+> **Firmware build**: Display transfer, buttons and buzzer use the shared library [DeskStreamCore](../libraries/DeskStreamCore/) — run `bash scripts/link-arduino-lib.sh` once from the repository root before building (v1.6.0+). BLE uses NimBLE-Arduino 2.x (firmware 1.8.0+, install it from the Arduino Library Manager).
 
 ### 1. Install Required Libraries
 With Python 3.10 or later, run the following command to install the required packages.

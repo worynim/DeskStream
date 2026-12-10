@@ -34,7 +34,7 @@ static ds::ConfigStore store;
 // NVS에 저장하는 설정 — 키·타입을 바꾸면 저장값이 사라진다 (AI_GUIDE §1-7)
 struct Settings {
     uint8_t mode = 0;       ///< 마지막 모드 (wa::Mode)
-    uint8_t bright = 3;     ///< 밝기 단계 (kBrightLevels 인덱스)
+    uint8_t bright = 0;     ///< 밝기 단계 (kBrightLevels 인덱스, 기본 0 = 10)
     bool flip = false;      ///< 화면 180° 뒤집기
 };
 static Settings settings;

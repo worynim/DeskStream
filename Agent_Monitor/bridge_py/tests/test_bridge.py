@@ -732,6 +732,96 @@ class TestSecurity(unittest.TestCase):
         self.assertFalse(transport.register_key_via_usb(a.setkey_msg(), a.kid(), port="COMX", open_serial=busy))
 
 
+class TestPortPicker(unittest.TestCase):
+    """USB 포트 고르기 — 보드가 여러 개 꽂혀 있어도 다른 보드의 포트를 열지 않는다"""
+
+    @staticmethod
+    def port(device, serial_number, vid=0x303A, location=None):
+        import types
+        return types.SimpleNamespace(device=device, serial_number=serial_number, vid=vid, location=location)
+
+    def picker(self, ports, choice=None):
+        import transport
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = Path(self.tmp.name) / "device.json"
+        self.logs = []
+        return transport.PortPicker(choice=lambda: choice, state_path=self.state, comports=lambda: ports,
+                                    log=self.logs.append)
+
+    def test_single_espressif_device(self):
+        p = self.picker([self.port("/dev/cu.A", "AA"), self.port("/dev/cu.X", "XX", vid=0x1234)])
+        self.assertEqual(p.pick(), "/dev/cu.A")
+        self.assertEqual(p.notice, "")
+
+    def test_two_devices_not_remembered_picks_none(self):
+        p = self.picker([self.port("/dev/cu.A", "AA"), self.port("/dev/cu.B", "BB")])
+        self.assertIsNone(p.pick())
+        self.assertIn("serial_port", p.notice)
+        p.pick()
+        self.assertEqual(len(self.logs), 1)                    # 같은 알림은 한 번만 로그
+
+    def test_hello_remembers_device_and_uses_only_it(self):
+        ports = [self.port("/dev/cu.A", "AA")]
+        p = self.picker(ports)
+        p.confirm("/dev/cu.A")
+        self.assertEqual(json.loads(self.state.read_text())["usb_id"], "AA")
+        ports.append(self.port("/dev/cu.B", "BB"))            # 다른 보드를 꽂아도
+        self.assertEqual(p.pick(), "/dev/cu.A")                 # 기억한 장치만
+        ports.pop(0)                                            # 기억한 장치를 빼면
+        self.assertIsNone(p.pick())                             # 남은 다른 보드는 열지 않는다
+        import transport
+        again = transport.PortPicker(state_path=self.state, comports=lambda: ports, log=self.logs.append)
+        self.assertEqual(again.remembered, "AA")                # 다시 시작해도 기억
+
+    def test_port_moves_but_serial_number_stays(self):
+        ports = [self.port("/dev/cu.A", "AA"), self.port("/dev/cu.B", "BB")]
+        p = self.picker(ports)
+        p.remembered = "BB"
+        ports[1] = self.port("/dev/cu.C", "BB")                 # 다른 USB 구멍에 꽂음
+        self.assertEqual(p.pick(), "/dev/cu.C")
+
+    def test_config_choice_wins(self):
+        p = self.picker([self.port("/dev/cu.A", "AA"), self.port("/dev/cu.B", "BB")], choice="/dev/cu.B")
+        self.assertEqual(p.pick(), "/dev/cu.B")
+        p = self.picker([self.port("/dev/cu.A", "AA"), self.port("/dev/cu.B", "BB")], choice="AA")
+        self.assertEqual(p.pick(), "/dev/cu.A")                 # USB 시리얼 번호로도 고른다
+
+    def test_register_key_skips_when_ambiguous(self):
+        import transport
+        a = test_auth("k8")
+        p = self.picker([self.port("/dev/cu.A", "AA"), self.port("/dev/cu.B", "BB")])
+        opened = []
+        self.assertFalse(transport.register_key_via_usb(a.setkey_msg(), a.kid(), picker=p,
+                                                        open_serial=lambda port: opened.append(port)))
+        self.assertEqual(opened, [])                            # 어느 보드에도 키를 보내지 않는다
+
+    def test_auto_link_does_not_switch_to_ambiguous_usb(self):
+        import transport
+        p = self.picker([self.port("/dev/cu.A", "AA"), self.port("/dev/cu.B", "BB")])
+        link = transport.AutoLink(lambda _l: None, lambda: None, mode="usb", picker=p, log=self.logs.append)
+        self.assertIsNone(link._usb_port())
+        self.assertIn("serial_port", link.notice)
+
+    def test_open_port_keeps_dtr_rts_low(self):
+        import transport
+        seen = {}
+
+        class FakePort:
+            def __init__(self):
+                self.dtr = self.rts = None
+
+            def open(self):
+                seen["at_open"] = (self.dtr, self.rts, self.port)
+        orig = transport.serial.Serial
+        transport.serial.Serial = FakePort
+        try:
+            transport.open_port("/dev/cu.A", 1)
+        finally:
+            transport.serial.Serial = orig
+        self.assertEqual(seen["at_open"], (False, False, "/dev/cu.A"))   # 열기 전에 내려 둔다 (리셋 방지)
+
+
 class TestMainDefault(unittest.TestCase):
     """명령 없이 실행(IDE 실행 버튼 등)하면 tray, 트레이 패키지가 없으면 run 으로"""
 

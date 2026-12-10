@@ -30,7 +30,7 @@
     {
       "id": "Hangeul_Clock",
       "name": "한글 시계",
-      "version": "2.12.0",
+      "version": "2.12.1",
       "icon": "🕒",
       "order": 1,
       "sourcePath": "Hangeul_Clock",
@@ -43,7 +43,7 @@
     {
       "id": "ENG_Clock",
       "name": "영어 시계",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "icon": "🔤",
       "order": 2,
       "sourcePath": "ENG_Clock",
@@ -56,7 +56,7 @@
     {
       "id": "Chinese_Clock",
       "name": "중국어 시계",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "icon": "🀄",
       "order": 3,
       "sourcePath": "Chinese_Clock",
@@ -69,7 +69,7 @@
     {
       "id": "World_Clock",
       "name": "세계 시계",
-      "version": "0.2.0",
+      "version": "0.2.2",
       "icon": "🌍",
       "order": 4,
       "sourcePath": "World_Clock",
@@ -82,7 +82,7 @@
     {
       "id": "Universal_Timer",
       "name": "범용 타이머",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "icon": "⏱️",
       "order": 5,
       "sourcePath": "Universal_Timer",
@@ -95,7 +95,7 @@
     {
       "id": "Smart_Info_Station",
       "name": "스마트 정보 스테이션",
-      "version": "2.14.1",
+      "version": "2.14.2",
       "icon": "🌤️",
       "order": 6,
       "sourcePath": "Smart_Info_Station",
@@ -108,7 +108,7 @@
     {
       "id": "GPS_DASH",
       "name": "GPS 대시보드",
-      "version": "2.8.0",
+      "version": "2.8.1",
       "icon": "🛰️",
       "order": 7,
       "sourcePath": "GPS_DASH",
@@ -121,7 +121,7 @@
     {
       "id": "Wireless_Analyzer",
       "name": "무선 환경 분석기",
-      "version": "0.6.0",
+      "version": "0.6.2",
       "icon": "📡",
       "order": 8,
       "sourcePath": "Wireless_Analyzer",
@@ -134,7 +134,7 @@
     {
       "id": "Stats_Monitor",
       "name": "시스템 상태 모니터",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "icon": "📈",
       "order": 9,
       "sourcePath": "Stats_Monitor",
@@ -147,7 +147,7 @@
     {
       "id": "Screen_To_OLEDs",
       "name": "화면 스트리머 (수신 펌웨어)",
-      "version": "2.4.0",
+      "version": "2.5.0",
       "icon": "🖥️",
       "order": 10,
       "sourcePath": "Screen_To_OLEDs/Screen_To_OLEDs",
@@ -160,7 +160,7 @@
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.8.2",
+      "version": "0.8.3",
       "icon": "🤖",
       "order": 11,
       "sourcePath": "Agent_Monitor",
@@ -186,7 +186,7 @@
     {
       "id": "Page_Turner",
       "name": "페이지 터너",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "icon": "📖",
       "order": 13,
       "sourcePath": "Page_Turner",
@@ -199,20 +199,20 @@
     {
       "id": "Air_Mouse",
       "name": "에어 마우스",
-      "version": "0.6.0",
+      "version": "0.6.2",
       "icon": "🖱️",
       "order": 14,
       "sourcePath": "Air_Mouse",
       "description": "보드를 손에 쥐고 흔들어 PC 커서를 움직이는 블루투스 마우스. MPU-6050 자이로로 손 회전을 읽고, 중력을 추적해 비틀어 쥐어도 좌우가 수평. 클릭할 때 커서가 흔들리지 않게 막고, 내려놓으면 멈춘다",
-      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. PC·폰 블루투스에서 \"DS Air Mouse\"를 연결하세요. 화면 1: 왼쪽 클릭(누른 채 움직이면 드래그), 화면 2: 오른쪽 클릭, 화면 3: 커서 가운데로, 화면 4: 설정(속도·가속·왼쪽·오른쪽 모니터 해상도·주 모니터·정렬). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정은 NVS(airmouse)에 저장됩니다.",
+      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. PC·폰 블루투스에서 \"DS Air Mouse\"를 연결하세요. 화면 1: 왼쪽 클릭(누른 채 움직이면 드래그), 화면 2: 오른쪽 클릭, 화면 3: 커서 가운데로, 화면 4: 설정(속도·가속·왼쪽·오른쪽 모니터 해상도·주 모니터·정렬). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정은 NVS(airmouse)에 저장됩니다. 0.6.0 이하에서 올리면 PC·폰에서 예전 \"DS Air Mouse\"를 지우고 다시 페어링하세요.",
       "nameEn": "Air Mouse",
       "descriptionEn": "A Bluetooth mouse you wave in the air: an MPU-6050 gyro reads your hand's rotation, gravity tracking keeps left-right level even when you hold it twisted, clicks don't jiggle the cursor, and it stops when you put it down",
-      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Pair \"DS Air Mouse\" in your PC or phone Bluetooth settings. Screen 1: left click (hold and move to drag), screen 2: right click, screen 3: center the cursor, screen 4: settings (speed, acceleration, left/right monitor resolution, main monitor, alignment). Keep it still for about 1 s at power-on (gyro calibration). Settings are stored in NVS (airmouse)."
+      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Pair \"DS Air Mouse\" in your PC or phone Bluetooth settings. Screen 1: left click (hold and move to drag), screen 2: right click, screen 3: center the cursor, screen 4: settings (speed, acceleration, left/right monitor resolution, main monitor, alignment). Keep it still for about 1 s at power-on (gyro calibration). Settings are stored in NVS (airmouse). When upgrading from 0.6.0 or earlier, remove the old \"DS Air Mouse\" on the PC/phone and pair again."
     },
     {
       "id": "Sound_Visualizer_4_OLEDs",
       "name": "사운드 비주얼라이저",
-      "version": "3.7.0",
+      "version": "3.7.1",
       "icon": "🎵",
       "order": 15,
       "sourcePath": "Sound_Visualizer_4_OLEDs",
@@ -225,7 +225,7 @@
     {
       "id": "Tune_Tempo",
       "name": "튜너 & 메트로놈",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "icon": "🎸",
       "order": 16,
       "sourcePath": "Tune_Tempo",
@@ -238,7 +238,7 @@
     {
       "id": "Game_Of_Life",
       "name": "게임 오브 라이프",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "icon": "🧬",
       "order": 17,
       "sourcePath": "Game_Of_Life",
@@ -251,7 +251,7 @@
     {
       "id": "Desk_Runner",
       "name": "데스크 러너",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "icon": "🤖",
       "order": 18,
       "sourcePath": "Desk_Runner",
@@ -264,7 +264,7 @@
     {
       "id": "Tilt_Fluid",
       "name": "기울기 유체",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "icon": "💧",
       "order": 19,
       "sourcePath": "Tilt_Fluid",
@@ -277,7 +277,7 @@
     {
       "id": "Tilt_Level",
       "name": "수평계",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "icon": "📐",
       "order": 20,
       "sourcePath": "Tilt_Level",
@@ -290,7 +290,7 @@
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "icon": "📟",
       "order": 21,
       "sourcePath": "Morse_Trainer",
@@ -303,7 +303,7 @@
     {
       "id": "OLED_Wide_test",
       "name": "초광폭 OLED 테스트",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "icon": "🧪",
       "order": 22,
       "sourcePath": "OLED_Wide_test",

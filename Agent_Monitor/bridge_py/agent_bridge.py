@@ -411,9 +411,16 @@ def make_handler(bridge: Bridge):
 
 def start_daemon(args) -> tuple:
     """Bridge 와 훅 서버를 만들어 시작한다 (서버 루프는 호출한 쪽이 돌린다). (bridge, server)"""
-    from transport import AutoLink   # pyserial·bleak 은 실행할 때만 필요
+    from transport import AutoLink, PortPicker   # pyserial·bleak 은 실행할 때만 필요
+
+    def serial_choice():                          # 설정 [device] serial_port — 고치면 바로 반영
+        try:
+            return commands.load_config(args.config).serial_port or None
+        except commands.ConfigError:
+            return None
+    picker = PortPicker(choice=serial_choice, log=log)
     bridge = Bridge(lambda on_line, on_connect: AutoLink(on_line, on_connect, serial_port=args.serial, log=log,
-                                                         mode=args.transport),
+                                                         mode=args.transport, picker=picker),
                     verbose=args.verbose, config_path=args.config)
     # 포트를 먼저 연다 — 이미 다른 데몬이 쓰고 있으면(OSError) 장치 연결을 시작하지 않고 실패
     server = ThreadingHTTPServer(("127.0.0.1", args.http_port), make_handler(bridge))

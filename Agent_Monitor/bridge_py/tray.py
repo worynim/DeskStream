@@ -58,8 +58,9 @@ def status_text(bridge) -> str:
         n = sum(1 for s in bridge.table.slots if s)
         q = len(bridge.approvals.items)
     link = {"usb": "USB 연결", "ble": "BLE 연결", None: "장치 없음"}[kind]
+    notice = getattr(bridge.link, "notice", "")   # USB 장치를 고르지 못함 (여럿 꽂힘)
     return (f"{link} · 세션 {n}" + (f" · 승인 대기 {q}" if q else "")
-            + (" · 장치 키 없음" if key_needed(bridge) else ""))
+            + (" · 장치 키 없음" if key_needed(bridge) else "") + (f" · {notice}" if notice else ""))
 
 
 def key_needed(bridge) -> bool:

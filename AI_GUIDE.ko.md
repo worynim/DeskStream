@@ -3,10 +3,10 @@
 # AI 작업 가이드 — DeskStream 새 프로젝트와 DeskStreamCore
 
 이 문서는 DeskStream 저장소에서 **새 서브 프로젝트를 만들거나 기존 프로젝트를 고치는 AI**가 먼저 읽는 안내서다.
-핵심은 하나다: **화면 전송·버튼·부저·WiFi·NTP·설정 저장·웹 설정 API·런처 복귀는 직접 만들지 말고 `libraries/DeskStreamCore`를 쓴다.**
+핵심은 하나다: **화면 전송·화면 자동 꺼짐·버튼·부저·WiFi·NTP·설정 저장·웹 설정 API·MPU-6050은 직접 만들지 말고 `libraries/DeskStreamCore`를 쓴다.**
 예전에는 프로젝트마다 이 코드를 복사해 써서 버전이 어긋났다. 그 상태로 되돌리지 않는 것이 이 문서의 목적이다.
 
-- 라이브러리 원본: [`libraries/DeskStreamCore/`](./libraries/DeskStreamCore/) (현재 0.7.0, README·RELEASE_NOTES 참조)
+- 라이브러리 원본: [`libraries/DeskStreamCore/`](./libraries/DeskStreamCore/) (현재 0.9.0, README·RELEASE_NOTES 참조)
 - 하드웨어: [`hardware.md`](./hardware.md) — ESP32-C3 SuperMini, SSD1306 128x64 × 4, 버튼 4개, 부저.
   설계할 때 알아야 할 물리 구조(화면을 누르면 버튼, 화면 사이 틈, 여분 핀)는 §3.1
 - 프로젝트 목록: [`firmware/projects.json`](./firmware/projects.json) — 웹 플래셔·런처 번호 1~22 (0 = 런처)
@@ -17,11 +17,12 @@
   - `Smart_Info_Station` — WiFi·NTP·오프셋 시간대
   - `Sound_Visualizer_4_OLEDs`, `OLED_Wide_test` — 512x64 LovyanGFX 캔버스(`pushCanvas`)
   - `Desk_Runner` — 원버튼 게임(화면 3개 + 버튼 화면 1개), 화면 틈을 반영한 월드 좌표, 왼손 모드
-  - `Tilt_Fluid` — MPU-6050을 화면 HW I2C 버스에 함께 연결, 화면 틈을 반영한 584x64 수조
+  - `Tilt_Fluid` — MPU-6050(`ds::Mpu6050`)을 화면 HW I2C 버스에 함께 연결, 화면 틈을 반영한 584x64 수조, 기울기도 활동으로 치는 화면 자동 꺼짐
   - `Tilt_Level` — MPU-6050 공유 버스 + DMP(빌린 버스로 펌웨어 올리기·읽기, 시작 때 자이로 오프셋, 가속도 → DMP 전환), 180° 돌려 두 번 재는 보정(NVS 저장), 세움/눕힘 자세 자동 인식
   - `Air_Mouse` — MPU-6050 자이로 공유 버스 + NimBLE HID 마우스(상대·절대 리포트), 중력 추적 요·피치, 클릭 흔들림 막기(지연 버퍼)
-  - `Morse_Trainer` — 화면 하나를 키로 쓰기(`isPressed`), 길게 눌러 런처 복귀
-  - `Tune_Tempo` — GPIO 0 아날로그 마이크 연속 ADC 입력, 런처 복귀
+  - `Morse_Trainer` — 화면 하나를 키로 쓰기(`isPressed`), 키 태스크 입력까지 깨우는 화면 자동 꺼짐
+  - `Tune_Tempo` — GPIO 0 아날로그 마이크 연속 ADC 입력
+  - `Universal_Timer` — 카운트다운·알람 중에는 끄지 않는 화면 자동 꺼짐
 
 ---
 
@@ -99,6 +100,7 @@ arduino-cli compile --fqbn "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,C
   `pushCanvas()`의 512x64 캔버스는 틈이 없는 좌표라 정지 그래픽·텍스트에 맞고, 화면을 건너는 물리 움직임에는 맞지 않는다.
 - **밝기는 낮게(약 10) 쓴다.** OLED 번인을 줄이기 위해서다. `config.h`에 `constexpr uint8_t kBrightness = 10;`을 두고
   `display.setBrightness(kBrightness)`. 사용자 밝기 설정이 있으면 기본값을 낮게 둔다. 같은 픽셀이 오래 켜져 있는 정지 화면은 피한다.
+  밝기를 정하지 않아도 `display.begin()`이 10으로 켠다 (`DisplayConfig::brightness`, DeskStreamCore 0.8.0~).
 - **여분 핀으로 센서·모듈을 더할 수 있다.** 아이디어를 지금 달린 부품에만 한정하지 않는다.
   - **ADC (GPIO 0)**: 아날로그 마이크 모듈 (Sound_Visualizer_4_OLEDs, Tune_Tempo). 고속 샘플링은 `esp_adc/adc_continuous.h`
     연속 모드를 쓴다 (Tune_Tempo `audio_in.cpp`). 마이크 출력이 작으므로 소프트웨어에서 이득·임계값을 맞춘다.
@@ -177,6 +179,7 @@ void loop() {
 | `invalidate(i)` | 화면 i를 다음 `push()`에서 통째로 다시 보낸다 |
 | `waitIdle()` | 진행 중인 HW 버스 전송이 끝날 때까지 기다린다 (같은 버스의 센서를 읽기 전에) |
 | `setBrightness(0~255)`, `setInversion(bool)`, `setFlip(bool)` | 4화면 동시 적용 |
+| `setPower(bool)` | 4화면 패널 켜기/끄기 (버퍼·화면 내용은 남는다). HW 전송이 끝난 뒤 보낸다 |
 | `runFpsBenchmark(frames, showMs)` | 풀 프레임 FPS 측정 (부팅 중에만, 안 부르면 링커가 제거) |
 
 - **방향**: `U8G2_R2` + `setFlip(false)`가 이 보드의 정방향이다 (기본값). U8g2 초기화가 패널을 미러로 두고 R2가
@@ -191,6 +194,10 @@ void loop() {
   캔버스를 화면별로 전치(`ds::canvasToScreenPages`)해 U8g2 버퍼에 직접 쓰므로 소프트웨어 회전은 적용되지 않는다 —
   방향은 `setFlip()`, 180° 장착 시 화면 순서는 `reverseOrder`로 맞춘다 (Sound_Visualizer_4_OLEDs·OLED_Wide_test 참조).
   캔버스는 화면 사이 틈(§3.1)을 모른다.
+- **화면 자동 꺼짐** — `ds::ScreenSleep sleep;`(기본 5분). 활동(버튼·움직임 등)마다 `if (sleep.touch(now)) { display.setPower(true); /* 이 입력은 버린다 */ }`,
+  `loop()`마다 `if (sleep.tick(now, keepOn)) display.setPower(false);`. 꺼진 화면을 깨우는 첫 누름은 **깨우기만** 한다.
+  누르고 있는 동안 반복·길게 이벤트가 나오는 앱은 깨운 버튼을 뗄 때까지 입력을 버린다 (Universal_Timer·Morse_Trainer).
+  `keepOn`은 끄면 안 되는 동안(카운트다운·알람·보정) true. 꺼진 동안은 그리지 않는다 (Tilt_Level·Tilt_Fluid·Game_Of_Life).
 
 ### 5.2 버튼 — `ds::Buttons` (+ `ds::ButtonTiming`)
 
@@ -215,6 +222,7 @@ buttons.begin(t);
 ### 5.3 부저 — `ds::Buzzer`
 
 - `beep(ms, hz)`, `playMelody(notes, count, loop=false)`, `stop()`, `isPlaying()`, `isLooping()`.
+- 어느 태스크에서 불러도 된다 (키 태스크·`esp_timer` 콜백 포함, 내부 뮤텍스). ISR에서는 부르지 않는다.
 - `ds::Note = {주파수Hz(0=쉼표), 소리 ms, 다음 음까지 쉼 ms}`. **배열은 재생이 끝날 때까지 살아 있어야 한다** —
   `static const`로 선언한다.
 - 모두 **비차단**(FreeRTOS 원샷 타이머). `delay()`로 멜로디를 만들지 않는다.
@@ -229,18 +237,22 @@ buttons.begin(t);
 ```cpp
 ds::WifiConfig w;
 w.apName = "MyProject_Setup";   // 설정 포털 SSID
-w.connectTimeoutMs = 10000;     // 저장된 AP 비차단 접속 대기 (넘으면 포털)
-w.portalTimeoutS = 120;         // 0 = 무제한
-w.restartOnFail = true;         // false면 실패해도 오프라인으로 계속 (DS_DECK)
+w.connectTimeoutMs = 10000;     // 저장된 AP 비차단 접속 대기 (한 번)
+w.savedAttempts = 3;            // 저장된 AP 시도 횟수 — 다 실패하면 포털 없이 오프라인으로 반환
+w.portalTimeoutS = 120;         // 0 = 무제한 (포털은 저장된 AP가 없을 때만)
+w.restartOnFail = true;         // 포털이 실패하면 재부팅 (false면 오프라인으로 계속)
 w.onConnecting = [](uint32_t tick) { /* 500ms마다 진행 표시 */ };
 w.onPortal = [](const char* ap) { /* 화면에 AP 이름·192.168.4.1 안내 후 display.push() */ };
-bool ok = wifi.begin(w);        // 접속(+포털)이 끝날 때까지 반환하지 않는다
+bool ok = wifi.begin(w);        // 접속(또는 오프라인 판정·포털)이 끝날 때까지 반환하지 않는다
 // loop(): wifi.loop();         // 끊기면 60초마다 재접속 시도
 // 상태: wifi.connected()
 ```
 
 - WiFiManager 등 외부 포털 라이브러리를 쓰지 않는다. 설정 포털(열린 AP + 캡티브 DNS + SSID 목록·비밀번호 입력 페이지)은
   `ds::WifiService`에 내장돼 있다 (WiFiManager 대비 약 70KB 작다). 자격증명은 ESP32 NVS에 저장돼 다른 프로젝트·런처와 공유된다.
+- 저장된 AP가 있으면 접속에 실패해도 포털을 열지 않는다 — 정전 뒤 공유기가 늦게 켜지는 경우를 위해서다.
+  `begin()`이 `false`(오프라인)로 반환해도 앱은 계속 돌고, `wifi.loop()`가 재접속한다. 그래서 `loop()`에서 꼭 부른다.
+- WiFi를 바꾸는 방법: 런처의 Wi-Fi 화면, 또는 프로젝트의 초기화 방법(`resetSettings()` 후 재시작 → 저장된 AP가 없으니 포털).
 - 공장 초기화: `ds::WifiService::resetSettings()`.
 - 스케치에서 `WiFi.localIP()` 등을 쓰면 `#include <WiFi.h>`를 직접 넣는다.
 
@@ -289,7 +301,7 @@ store.begin("myproj", &g, kFields, sizeof(kFields) / sizeof(kFields[0]));   // N
 - 타입: `U8`(min~max 검사) · `BOOL` · `STR`(Arduino String, 최대 길이) · `CSTR`(char 배열). **NVS 키와 네임스페이스는 15자 이하**.
   네임스페이스는 프로젝트마다 다르게 짓는다 (예: `deskrunner`, `tiltfluid`, `morse`, `tunetempo`) — NVS가 프로젝트 간에 공유되기 때문이다.
 - 로드 때 범위·검증 실패 값은 **구조체 기본값을 유지**한다. 저장(`setDirty()` → 5초 지연)은 필드가 **하나라도**
-  무효면 전체를 거부한다. 바로 저장해야 하면(재시작·런처 복귀 직전) `store.saveNow()`.
+  무효면 전체를 거부한다. 바로 저장해야 하면(재시작 직전) `store.saveNow()`.
 - `onChange`가 `nullptr`이면 웹 변경 시 저장소가 값을 쓰고 `setDirty()`한다. 지정하면 **값 쓰기까지 그 함수가 한다**
   (하드웨어 반영 등 부수효과가 있을 때 — 버튼 경로와 같은 setter를 쓰게 한다).
 - 플래그: `ds::FIELD_APPLY_ALWAYS`(값이 같아도 onChange 호출), `ds::FIELD_NO_WEB`(NVS 전용, 웹 비노출) —
@@ -316,16 +328,18 @@ server.begin();
 - 테이블 밖 키는 `ds::jsonGetInt/jsonGetBool/jsonGetString(body, "key", …)`로 읽는다 (중국어 시계 `presentation`).
 - 응답 JSON에 사용자 문자열을 넣을 때는 `ds::jsonEscape()`.
 
-### 5.8 런처 복귀 — `ds::returnToLauncher()`
+### 5.8 런처 진입
 
-- 런처(esp-launcher)는 factory 파티션에, 앱은 `ota_0`에 설치된다. `ds::returnToLauncher()`는 다음 부팅을 factory로 정하고
-  재시작한다 (돌아오지 않음). 런처가 없거나 부팅 파티션을 못 바꾸면 `false`를 돌려주고 아무것도 바꾸지 않는다.
+- 런처(esp-launcher)는 factory 파티션에, 앱은 `ota_0`에 설치된다.
 - **런처 진입은 USB를 뺐다가 BTN1을 누른 채 연결하거나 리셋하고, BTN1을 2초 더 누르고 있기뿐이다** (모든 프로젝트 공통 규칙). 부트로더가 처리하므로 앱 코드와 상관없다.
-- 앱에서 버튼(길게 누르기 등)으로 `ds::returnToLauncher()`를 부르지 않는다. 버튼 길게 누르기를 런처 복귀에 쓰지 않는다.
-  라이브러리 함수는 남아 있지만 새 프로젝트에서 버튼에 연결하지 않는다.
+- 앱 안에서 런처로 가는 기능(버튼 길게 누르기·메뉴 등)을 넣지 않는다. 그래서 DeskStreamCore 0.9.0에서 `ds::returnToLauncher()`를 지웠다.
 
 ### 5.9 기타
 
+- BLE 본딩(NimBLE `setSecurityAuth(true, …)`)을 쓰는 앱은 `NimBLEDevice::init()` 전에 `ds::selectBleBondStore("앱ID")`를 부른다 — 본딩 저장소(NVS `nimble_bond`)가 앱끼리 공유돼 페어링이 섞이기 때문이다. 호스트가 앱을 다른 기기로 기억하게 하려면 `ds::bleStaticRandomAddr()`로 앱별 주소를 쓴다 (Page_Turner·Air_Mouse).
+- **MPU-6050** — `ds::Mpu6050 mpu; mpu.begin(display.bus(), 0x68, 400000, &who);` 뒤 `writeReg()`로 범위·필터를 정하고
+  `readAccel()`/`readAccelGyro()`로 읽는다. 장치는 화면 HW 버스에 한 번 붙여 두고(버스가 복구되면 함께 다시 붙음) 쓰므로
+  **읽기 전에 `display.waitIdle()`**. 자이로 맞추기 `calibrateGyro()`, DMP `dmpBegin(image, size, rateDiv, fallback)`·`dmpRead()` (Tilt_Level·Air_Mouse·Tilt_Fluid).
 - `ds::Logger`: `attachDisplay(&display, 0, u8g2_font_6x10_tf)` 후 `addLog()`/`updateLastLog()` — 시리얼 + 화면 0에 4줄 부팅 로그.
 - `ds::utf8CharLen(p, remaining)`: UTF-8 글자 길이 (0을 돌려주지 않음 — `i += len` 루프 안전).
 - `ds::isValidTimezone(tz)`: `setenv("TZ")`에 넣기 전 화이트리스트 검증.
@@ -338,7 +352,7 @@ server.begin();
 1. 폴더 `<ProjectName>/<ProjectName>.ino`, 파일 첫 줄 `// worynim@gmail.com` + Doxygen `@file/@brief/@details` 헤더.
 2. `#include <DeskStreamCore.h>` — 화면·버튼·부저·WiFi·NTP·설정·런처 복귀는 §5 모듈로.
 3. 프로젝트 전용 상수는 `config.h`에 (`kBrightness = 10`, 화면 틈 `kBezelGapPx = 24` 등), 보드 공통 값은 `ds_board.h`에서 (복제 금지).
-4. 조작은 §3.1에 맞춘다 — 누르는 화면에 중요한 정보 두지 않기, 필요하면 왼손 모드, 모드 버튼 길게 = 런처 (§5.8).
+4. 조작은 §3.1에 맞춘다 — 누르는 화면에 중요한 정보 두지 않기, 필요하면 왼손 모드, 런처는 BTN1을 누른 채 리셋할 때만 (§5.8).
 5. 앱 크기가 1.25MB에 가까우면 공통 `partitions.csv` + `Huge APP` (§2). 어떤 경우에도 1.5MB 이하.
 6. Arduino 의존 없는 순수 로직은 별도 `.h/.cpp`로 분리해 `test/`에 호스트(g++) 테스트를 두고 `test/run_all.sh`로 한 번에 돌린다.
 7. 문서는 두 벌로 쓴다 — 영문 `README.md`와 한국어 `README.ko.md`(기능·조작·배선·파일 구성·빌드 설정, 내용은 같게).

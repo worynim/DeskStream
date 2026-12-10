@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define TILT_LEVEL_VERSION "0.3.1"
+#define TILT_LEVEL_VERSION "0.4.0"
 
 namespace tl {
 
@@ -92,6 +92,8 @@ constexpr int8_t kWorldZSign = 1;       ///< 자세 판단·앞뒤 기울기에�
 // ── DMP (칩 안에서 자이로·가속도를 합친 자세) ──────────────────
 constexpr uint8_t kDmpRateDiv = 3;          ///< DMP 출력 = 200Hz / (1 + 3) = 50Hz (40fps 화면에 충분, 버스 시간 절약)
 constexpr uint32_t kDmpStaleMs = 500;       ///< 이 시간 넘게 새 패킷이 없으면 가속도 필터 값을 쓴다
+
+constexpr float kWakeDeg = 1.0f;            ///< 기울기가 이보다 많이 바뀌면 활동으로 친다 (5분 동안 없으면 화면을 끈다)
 
 // 시작할 때 자이로 바이어스 재기 (가만히 둔 채)
 constexpr int kGyroCalSamples = 100;        ///< 10ms마다, 약 1초

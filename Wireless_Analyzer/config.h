@@ -7,7 +7,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define WA_FW_VERSION "0.6.0"
+#define WA_FW_VERSION "0.6.2"
 
 // --- WiFi 스캔 ---
 #define WA_COUNTRY_CODE     "KR"    // 채널 1~13
@@ -27,7 +27,7 @@
 #define WA_MODE_TOAST_MS    1500    // 모드를 바꾼 뒤 모드 이름을 띄워 두는 시간 (부팅 직후 첫 모드도)
 #define WA_BOOT_MS          1500    // 부팅 화면을 보여주는 최소 시간
 #define WA_BRIGHT_STEPS     4
-#define WA_BRIGHT_LEVELS    {10, 50, 128, 255}   // BTN4 길게로 돌아가는 밝기 단계 (SSD1306 contrast), 기본 = 마지막(255)
+#define WA_BRIGHT_LEVELS    {10, 50, 128, 255}   // BTN4 길게로 돌아가는 밝기 단계 (SSD1306 contrast), 기본 = 첫 단계(10)
 #define WA_RSSI_LO          -95.0f  // 그래프 바닥 (dBm)
 #define WA_RSSI_HI          -30.0f  // 그래프 꼭대기 (dBm)
 

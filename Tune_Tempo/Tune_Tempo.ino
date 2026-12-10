@@ -1,7 +1,7 @@
 // worynim@gmail.com
 /**
  * @file Tune_Tempo.ino
- * @brief Tune & Tempo 0.2.0 — 악기 튜너 + 메트로놈
+ * @brief Tune & Tempo 0.2.1 — 악기 튜너 + 메트로놈
  * @details GPIO 0 마이크(ADC 32kHz → FIR → 16kHz → YIN)로 음높이를 재고,
  *          악기 프리셋(기타·베이스·우쿨렐레·바이올린·크로매틱)에 맞춰 목표 음·옥타브·줄 번호를 보여 준다.
  *          메트로놈은 esp_timer 원샷으로 절대 시각에 맞춰 울리고, 무음 모드에서는 화면·LED로 박을 보여 준다.

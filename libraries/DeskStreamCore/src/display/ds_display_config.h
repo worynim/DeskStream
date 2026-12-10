@@ -17,6 +17,13 @@ struct DisplayConfig {
     const u8g2_cb_t* rotation = U8G2_R2;
 
     /**
+     * begin()이 4화면에 거는 밝기(SSD1306 대비, 0~255).
+     * @details OLED 번인을 줄이려고 낮게 둔다. 밝기를 직접 정하는 앱은 begin() 뒤 setBrightness()로 덮어쓴다.
+     *          (U8g2 초기값은 0xCF로 매우 밝다)
+     */
+    uint8_t brightness = 10;
+
+    /**
      * HW I2C(화면 0·1) SCL 설정 주파수.
      * @details 실효값은 설정보다 약 18% 낮게 나온다(풀업 상승 시간). C3 HW I2C 보증은 800kHz까지.
      *          실측 (HW 1화면 풀 프레임):

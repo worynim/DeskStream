@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 
-#define TILT_FLUID_VERSION "0.2.1"
+#define TILT_FLUID_VERSION "0.3.0"
 
 namespace tf {
 
@@ -73,9 +73,6 @@ constexpr int kFlipRestDensity = 16;    ///< 칸(4x4px)에 이보다 많으면(�
 // 수조 x(오른쪽+)·y(아래+)에 센서의 어느 축을 어떤 부호로 쓸지 — 실기에서 확인해 맞춘다.
 constexpr uint8_t kMpuAddr = 0x68;
 constexpr uint32_t kMpuI2cHz = 400000;  ///< MPU-6050 정격 최대. 화면(1.1MHz)과 같은 버스여도 장치마다 속도를 따로 쓴다
-/** 부팅 때 MPU 읽기 속도 시험 (속도마다 kMpuTestReads번 읽어 실패 수·값을 시리얼로 보고) */
-constexpr uint32_t kMpuTestHz[] = {400000, 800000, 1000000, 1100000};
-constexpr int kMpuTestReads = 200;
 constexpr int kAccelOneG = 16384;
 constexpr uint8_t kWorldXAxis = 0;      ///< 0=ax, 1=ay, 2=az
 constexpr int8_t kWorldXSign = -1;   ///< 실기: 처음 +1에서 기운 반대로 흘러 뒤집음

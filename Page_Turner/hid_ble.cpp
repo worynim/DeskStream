@@ -8,6 +8,7 @@
 #include "hid_ble.h"
 
 #include <Arduino.h>
+#include <DeskStreamCore.h>
 #include <NimBLEDevice.h>
 #include <NimBLEHIDDevice.h>
 #include <freertos/FreeRTOS.h>
@@ -304,6 +305,9 @@ void begin() {
     jobs = xQueueCreate(1, sizeof(Job));
     xTaskCreate(senderTask, "hid_send", 4096, nullptr, 2, nullptr);
 
+    // 본딩 저장소는 같은 보드의 다른 BLE 앱(에어 마우스)과 나눠 쓴다 — 켜기 전에 이 앱 것으로 바꾼다.
+    // 이 기능 전 보드의 저장소는 페이지 터너 것으로 본다 (기존 페어링 유지). 주소는 지금처럼 공용 주소.
+    ds::selectBleBondStore("pt", "pt");
     NimBLEDevice::init(PT_BLE_NAME);
     NimBLEDevice::setDeviceCallbacks(new DeviceCb());
     NimBLEDevice::setSecurityAuth(true, false, true);   // 본딩, MITM 없음(Just Works), SC

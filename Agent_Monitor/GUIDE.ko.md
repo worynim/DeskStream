@@ -132,7 +132,8 @@ python3 agent_bridge.py tray             # 메뉴 막대 아이콘과 함께 실
 python3 agent_bridge.py run -v           # 터미널에서 실행 · 이벤트 출력
 ```
 
-- 연결 선택: `--transport ble`(**기본**: BLE 만) · `usb`(USB 만) · `auto`(USB 우선, 없으면 BLE), 포트 지정: `--serial /dev/cu.usbmodemXXXX`(USB 만). BLE 신호는 장치에 서명 키가 등록돼 있어야 받아들여지므로 **처음 한 번은 `--transport usb`(또는 `auto`)로 연결해** 키를 등록하세요.
+- 연결 선택: `--transport ble`(**기본**: BLE 만) · `usb`(USB 만) · `auto`(USB 우선, 없으면 BLE), 포트 지정: `--serial /dev/cu.usbmodemXXXX`(USB 만).
+  ESP32 보드가 여러 개 꽂혀 있으면: USB 로 한 번 확인된 Agent Monitor 장치(USB 시리얼 번호)를 `~/.deskstream/agent_monitor_device.json` 에 기억해 그 장치만 엽니다 (다른 보드로 바꾸려면 이 파일을 지우세요). 아직 기억된 장치가 없으면 어느 것도 열지 않고 트레이 상태에 `USB 장치 N개 — serial_port 설정 필요`를 띄우니, 설정 파일 `[device] serial_port = "/dev/cu.usbmodemXXXX"`로 골라 주세요 (0.8.9~). 포트는 보드가 리셋되지 않게 DTR/RTS 를 내린 채 엽니다. BLE 신호는 장치에 서명 키가 등록돼 있어야 받아들여지므로 **처음 한 번은 `--transport usb`(또는 `auto`)로 연결해** 키를 등록하세요.
 - 트레이 아이콘(막대 4개) 색: **회색** 장치 없음 · **초록** USB · **파랑** BLE · **주황** 승인 대기 · **빨강** 시작 실패(훅 포트 사용 중 — 이미 실행 중인 데몬을 먼저 종료). 메뉴: 상태 · **부저 소리**(체크 = 켜짐, 누르면 설정 파일 `[device] mute` 를 바꿔 장치에 바로 반영) · **화면 자동 꺼짐**(끄지 않음·5·10·30·60분 중 선택 — 설정 파일 `[device] screen_off` 를 바꿔 장치에 바로 반영) · 설정 파일 열기 · Claude Code 훅 설치/제거 · 종료
 - BLE 는 macOS **Bluetooth 권한**이 필요합니다. 데몬을 실행한 앱(터미널 등)에서 처음 한 번 허용하세요.
 - 펌웨어는 [웹 플래셔](https://worynim.github.io/DeskStream/)에서도 설치할 수 있습니다.

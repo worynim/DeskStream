@@ -30,8 +30,12 @@ Vec3 cross(Vec3 a, Vec3 b);
 float length(Vec3 a);
 Vec3 normalize(Vec3 a, Vec3 fallback);
 
-/** 쥐는 방향별 "앞"(화면 쪽을 가리키는) 센서 축 */
-Vec3 forwardAxis(Grip g);
+/**
+ * "앞"(화면 1 쪽 끝, PC를 향하는) 센서 축.
+ * 0.1.0은 Tilt_Level 기준으로 화면 1 쪽 = 센서 +x라고 봤지만, V2 실기(2026-12-06)에서 화면 1 쪽 끝으로 쥐고
+ * 앞을 들면 커서가 아래로 갔다 — 앞 방향이 반대였다. 그래서 센서 -x로 둔다 (좌우 = 요는 앞 방향과 무관).
+ */
+constexpr Vec3 kForwardAxis = {-1, 0, 0};
 
 /** 속도 단계·가속 단계 → 회전 속도(°/s)를 픽셀/초로 (부호 유지, 데드존 포함) */
 float speedToPx(float dps, uint8_t speed, uint8_t accel);
@@ -101,7 +105,6 @@ public:
     struct Settings {
         uint8_t speed = kSpeedDefault;
         uint8_t accel = kAccelDefault;
-        Grip grip = Grip::End1;
     };
     void begin(Vec3 accelG, Vec3 gyroBiasDps, uint32_t nowMs);
     /** 샘플 하나. paused면(설정 메뉴 등) 계산만 하고 커서는 안 움직인다 */
@@ -139,7 +142,10 @@ public:
     void center();
     /** 이동을 더하고 커서가 갈 위치를 다시 정한다 */
     void move(int dx, int dy);
-    /** 보낼 이동을 한 리포트(축마다 ±127)씩 꺼낸다. 없으면 false */
+    /** 다음에 보낼 이동 한 리포트(축마다 ±127). 없으면 false. 보낸 뒤 commit()으로 확정한다 (보내기 실패면 다시 peek) */
+    bool peek(int8_t& dx, int8_t& dy);
+    void commit(int8_t dx, int8_t dy);
+    /** peek + commit */
     bool next(int8_t& dx, int8_t& dy);
 
     long x() const { return _x; }          ///< 추정 위치 (손이 가리키는 곳)

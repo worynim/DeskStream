@@ -20,7 +20,7 @@ A spirit level that reads the board's tilt from an MPU-6050 and shows it as a bu
 - If the DMP cannot be loaded it uses the accelerometer filter only and shows `NO DMP` at the top of screen 4.
 - Hysteresis on the shown digits. The bubble follows with a little spring inertia.
 - Positive angle = the side the bubble moves to = the high side (left/right: right side higher is +; flat Y: top edge higher is +).
-- OLED contrast is kept low at 10 (less burn-in).
+- OLED contrast is kept low at 10 (less burn-in). With no button press and no tilt change (over 1°) for 5 minutes the screens turn off — the first press after that only wakes them. They stay on during calibration.
 
 ## Controls (press a screen to press its button)
 
@@ -28,7 +28,7 @@ A spirit level that reads the board's tilt from an MPU-6050 and shows it as a bu
 |:--|:--|
 | 1 | Switch view: bubble ↔ big numbers (saved) |
 | 2 | HOLD — freeze the current value / release |
-| 3 | Zero here — take the current tilt as 0 and show the difference (`REL`) / release |
+| 3 | Zero here — take the current tilt as 0 and show the difference (`REL`) / release. Released automatically when the pose (standing/flat) changes |
 | 4 long | Start calibration |
 | 4 short | Show how to calibrate ("Hold 1 sec / to calibrate", 1.5 s) |
 
@@ -49,7 +49,7 @@ Pressing screens 1–3 during calibration cancels it. It fails if placed on anot
 ## Wiring
 
 The MPU-6050 (address 0x68) shares the HW I2C bus of screens 1 and 2 (SDA GPIO 5, SCL GPIO 6) — same as [Tilt_Fluid](../Tilt_Fluid/README.md).
-It is read at a per-device 400 kHz, only after the screens' HW transfer finishes (`mpu6050.h`). Each frame (40 fps) reads the
+It is read at a per-device 400 kHz, only after the screens' HW transfer finishes (DeskStreamCore `ds::Mpu6050`). Each frame (40 fps) reads the
 6 accelerometer bytes and the DMP FIFO packets (42 bytes, 50 Hz); on overflow or misalignment the FIFO is cleared. The DMP firmware
 (1929 bytes) is written at every start and read back to verify it. Resetting the ESP32 does not reset the MPU, so the MPU is reset first.
 Every 5 s it prints fps, raw sensor values, angles and DMP status (packets/s, difference from the accelerometer filter, frame-to-frame
@@ -62,7 +62,6 @@ If the sensor axes don't match, edit `kWorldXAxis/Sign`, `kWorldYAxis/Sign`, `kW
 |:--|:--|
 | `Tilt_Level.ino` | Sensor, input, drawing, storage |
 | `level_math.h/.cpp` | Angles, pose, filter, bubble, display and calibration math, DMP quaternion → gravity, start-up switch (pure C++, no Arduino) |
-| `mpu6050.h/.cpp` | MPU-6050 accelerometer reads, gyro offset, DMP load and reads |
 | `dmp_image.h` | DMP firmware image (i2cdevlib MotionApps 2.0, MIT license — notice at the top of the file) |
 | `config.h` | Layout, bubble, filter, calibration, sensor and DMP constants |
 | `test/` | Host tests (`bash test/run_all.sh`) |

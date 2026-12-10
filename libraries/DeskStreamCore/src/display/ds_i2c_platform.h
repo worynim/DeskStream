@@ -45,6 +45,18 @@ public:
     // 자가 복구 로직
     void recoverBus();
 
+    /**
+     * @brief 화면 말고 HW 버스(I2C_NUM_0)에 붙는 장치를 한 번 등록한다 (예: MPU-6050)
+     * @return 장치 번호 (실패 = -1). 핸들은 extraDevice(번호)로 **쓸 때마다** 받는다 —
+     *         recoverBus()가 버스를 다시 만들 때 함께 다시 붙이므로 핸들이 바뀔 수 있다.
+     * @note 화면 HW 전송과 겹치지 않게 waitForSync() 뒤 같은 태스크(메인)에서 쓴다.
+     */
+    int addExtraDevice(uint8_t addr, uint32_t hz);
+    i2c_master_dev_handle_t extraDevice(int id) const {
+        return (id >= 0 && id < _extraCount) ? _extra[id].handle : nullptr;
+    }
+    static constexpr int kMaxExtraDevices = 2;
+
     // U8g2 byte 콜백(화면 0·1 초기화·명령용)이 쓰는 패킷 버퍼
     uint8_t* getPacketBuf(uint8_t busIdx) { return _i2c_packet_buf[busIdx]; }
     uint16_t& getPacketPtr(uint8_t busIdx) { return _i2c_packet_ptr[busIdx]; }
@@ -69,11 +81,20 @@ public:
 private:
     static void i2c_hw_task(void* arg);
     bool createBus();
+    bool attachExtra(int id);
     bool transmitPage(uint8_t screenIdx, uint8_t page);
 
     DisplayConfig _cfg;
     i2c_master_bus_handle_t _i2c_bus_handle = nullptr;
     i2c_master_dev_handle_t _i2c_dev_handle[2] = {nullptr, nullptr};
+
+    struct ExtraDevice {
+        uint8_t addr;
+        uint32_t hz;
+        i2c_master_dev_handle_t handle;
+    };
+    ExtraDevice _extra[kMaxExtraDevices] = {};
+    int _extraCount = 0;
 
     uint8_t _i2c_packet_buf[2][kPacketBufSize];
     uint16_t _i2c_packet_ptr[2] = {0, 0};

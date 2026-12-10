@@ -13,7 +13,7 @@ Press one DeskStream screen like a telegraph key to send Morse code. The buzzer 
 - **WORDS**: a word appears and you send it letter by letter. Each right letter turns inverted and you move on; a wrong one shows an X under that spot with the right code, and you send the same letter again (the word counts as missed). After the last letter the next word comes up.
   WORD LV: 1 = easy 2–3 letter words, 2 = 4 letters, 3 = 5 letters, 4 = 6–7 letters, 5 = ham abbreviations and Q codes (CQ, DE, QTH, 73 …). With AUTO LV on, WORD LV goes up by one when at least 8 of your last 10 words were sent without a mistake.
 - The digit 0 is drawn as a slashed zero (like Ø) so it is not confused with the letter O (question letter, words, decoded text, level letter list).
-- OLED contrast is kept low (10) to reduce burn-in.
+- OLED contrast is kept low (10) to reduce burn-in. With no key or button press for 5 minutes the screens turn off — the first press after that only wakes them, silently.
 
 ## Screens (right hand, default)
 

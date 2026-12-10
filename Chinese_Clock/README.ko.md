@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# Chinese Clock (중국어 단어 시계) - v1.2.0
+# Chinese Clock (중국어 단어 시계) - v1.2.1
 
 NTP로 시간을 맞춰 4개의 OLED에 **중국어 한자**로 시·분·초를 표시하는 시계입니다. `Hangeul_Clock` / `ENG_Clock`의 구조를 그대로 쓰고 텍스트만 중국어로 바꿨습니다.
 

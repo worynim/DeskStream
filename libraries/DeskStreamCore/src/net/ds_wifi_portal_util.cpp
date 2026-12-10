@@ -50,4 +50,10 @@ bool htmlEscapeTo(const char* in, char* out, size_t cap) {
     return true;
 }
 
+WifiBootStep wifiStepAfterFailedAttempt(bool hasSavedSsid, uint8_t attemptsDone, uint8_t maxAttempts) {
+    if (!hasSavedSsid) return WifiBootStep::Portal;
+    const uint8_t total = maxAttempts ? maxAttempts : 1;
+    return attemptsDone < total ? WifiBootStep::Retry : WifiBootStep::Offline;
+}
+
 }  // namespace ds

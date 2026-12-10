@@ -67,6 +67,12 @@ public:
     void setInversion(bool invert);   ///< SSD1306 0xA7(반전) / 0xA6(정상)
 
     /**
+     * @brief 4화면 패널을 켜거나 끈다 (setPowerSave — 버퍼·화면 내용은 그대로 남는다)
+     * @details 진행 중인 HW 전송이 끝난 뒤 보낸다. 자동 꺼짐 규칙은 ds_screen_sleep.h(ScreenSleep).
+     */
+    void setPower(bool on);
+
+    /**
      * @brief 하드웨어 flip 명령 (setFlipMode)
      * @details U8g2 초기화가 패널을 0xa1/0xc8(두 축 미러)로 두고 U8G2_R2가 버퍼를 180° 돌려
      *          둘이 상쇄되므로 **false가 정방향**이다. true면 초기 미러가 취소되어 180° 뒤집힌다.

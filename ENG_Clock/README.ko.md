@@ -1,6 +1,6 @@
 [English](README.md) | **한국어**
 
-# ENG Clock (English Language Clock) - v1.2.0
+# ENG Clock (English Language Clock) - v1.2.1
 
 NTP로 시간을 맞춰 4개의 OLED에 시·분·초를 **영어 단어**로 표시하는 시계입니다. `Hangeul_Clock`의 구조를 그대로 쓰고 텍스트만 영어로 바꿨습니다.
 

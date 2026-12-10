@@ -1,5 +1,8 @@
 # Release Notes - DeskStream Desk Runner
 
+## [v0.6.1] - 2026-12-10
+- DeskStreamCore 0.9.0으로 다시 빌드.
+
 ## [v0.6.0] - 2026-12-09
 - 버전 번호를 DeskStream V2와 같게 맞춤. 코드 변경 없음.
 

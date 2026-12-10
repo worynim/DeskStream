@@ -16,16 +16,6 @@ Vec3 normalize(Vec3 a, Vec3 fallback) {
     return l > 1e-6f ? a * (1.0f / l) : fallback;
 }
 
-// 센서 축: 0.1.0은 Tilt_Level 기준으로 화면 1 쪽 = 센서 +x라고 봤지만, V2 실기(2026-12-06)에서 END 1로 쥐고
-// 앞을 들면 커서가 아래로 갔다 — 앞 방향이 반대였다. 그래서 화면 1 쪽 = 센서 -x로 둔다 (좌우 = 요는 앞 방향과 무관).
-Vec3 forwardAxis(Grip g) {
-    switch (g) {
-        case Grip::End4: return {1, 0, 0};
-        case Grip::Back: return {0, 0, -1};   // 화면이 나를 보고, 뒷면이 PC를 향한다
-        case Grip::End1:
-        default: return {-1, 0, 0};
-    }
-}
 
 float speedToPx(float dps, uint8_t speed, uint8_t accel) {
     const float mag = fabsf(dps);
@@ -133,8 +123,7 @@ void Pointer::sample(Vec3 rawGyroDps, Vec3 accelG, uint32_t nowMs, float dt, con
     _grav.update(w, accelG, dt);
     const Vec3 up = _grav.up();
     // 오른쪽 = 앞 × 위. 앞이 거의 수직이면(위나 아래를 가리킴) 직전 오른쪽을 쓴다
-    const Vec3 fwd = forwardAxis(s.grip);
-    const Vec3 r = cross(fwd, up);
+    const Vec3 r = cross(kForwardAxis, up);
     if (length(r) > 0.2f) _right = normalize(r, _right);
     // 요: 위쪽 축을 반시계(위에서 볼 때)로 돌면 왼쪽을 가리킨다 → x 감소
     // 피치: 오른쪽 축을 오른손 법칙으로 돌면 앞이 들린다 → 커서 위(y 감소)
@@ -227,14 +216,22 @@ void CursorEstimate::plan(long tx, long ty) {
     _wpY[_wpN++] = ty;
 }
 
-bool CursorEstimate::next(int8_t& dx, int8_t& dy) {
+bool CursorEstimate::peek(int8_t& dx, int8_t& dy) {
     while (_wpI < _wpN && _sx == _wpX[_wpI] && _sy == _wpY[_wpI]) _wpI++;
     if (_wpI >= _wpN) return false;
-    const long ddx = clampl(_wpX[_wpI] - _sx, -127, 127), ddy = clampl(_wpY[_wpI] - _sy, -127, 127);
-    _sx += ddx;
-    _sy += ddy;
-    dx = (int8_t)ddx;
-    dy = (int8_t)ddy;
+    dx = (int8_t)clampl(_wpX[_wpI] - _sx, -127, 127);
+    dy = (int8_t)clampl(_wpY[_wpI] - _sy, -127, 127);
+    return true;
+}
+
+void CursorEstimate::commit(int8_t dx, int8_t dy) {
+    _sx += dx;
+    _sy += dy;
+}
+
+bool CursorEstimate::next(int8_t& dx, int8_t& dy) {
+    if (!peek(dx, dy)) return false;
+    commit(dx, dy);
     return true;
 }
 

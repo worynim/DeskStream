@@ -23,7 +23,7 @@
 // ---------------------------------------------------------------- 설정 (NVS)
 struct Settings {
     uint8_t cityId[4] = {kDefaultCityIds[0], kDefaultCityIds[1], kDefaultCityIds[2], kDefaultCityIds[3]};
-    uint8_t brightness = 2;     // kBrightnessLevels 의 순서
+    uint8_t brightness = 0;     // kBrightnessLevels 의 순서 (기본 0 = 밝기 10)
     bool hour24 = false;
     uint8_t lang = LANG_KO;
 };
@@ -267,7 +267,7 @@ void setup() {
     wifiCfg.apName = kPortalApName;
     wifiCfg.onConnecting = onWifiConnecting;
     wifiCfg.onPortal = onWifiPortal;
-    wifi.begin(wifiCfg);               // 접속(또는 포털)이 끝날 때까지 반환하지 않는다. 실패하면 재부팅
+    wifi.begin(wifiCfg);               // 저장된 AP가 안 되면 오프라인으로 반환(loop가 재접속). 저장된 AP가 없으면 포털
 
     ds::TimeSyncConfig timeCfg;
     timeCfg.tzProvider = utcTimezone;

@@ -6,7 +6,7 @@
 #pragma once
 #include <stdint.h>
 
-#define PT_VERSION "1.2.0"
+#define PT_VERSION "1.2.1"
 #define PT_BLE_NAME "DS Page Turner"
 #define PT_BLE_NAME_SHORT "Page Turner"   // 화면 폭(64px)에 맞춘 표시용
 

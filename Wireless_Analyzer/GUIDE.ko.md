@@ -77,6 +77,7 @@
 | `ui.cpp/.h` | 화면 모드 렌더러 |
 | `u8g2_font_galmuri7_kr.h` | 갈무리7 한글 글꼴 (Agent_Monitor와 같음, SIL OFL 1.1) |
 | `test/test_analysis.cpp` | `analysis` · `traffic` · `ble_table` 호스트 단위 테스트 |
+| `test/run_all.sh` | 호스트 테스트 전체 실행 |
 | `p0_spike/` | 측정 기능 검증용 임시 스케치와 결과 |
 
 ## 빌드
@@ -91,5 +92,5 @@ arduino-cli compile --fqbn "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,C
 호스트 테스트 (저장소 루트에서):
 
 ```bash
-g++ -std=c++17 -IWireless_Analyzer Wireless_Analyzer/test/test_analysis.cpp Wireless_Analyzer/analysis.cpp Wireless_Analyzer/traffic.cpp Wireless_Analyzer/ble_table.cpp -o /tmp/test_analysis && /tmp/test_analysis
+bash Wireless_Analyzer/test/run_all.sh
 ```

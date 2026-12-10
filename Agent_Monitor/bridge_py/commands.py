@@ -57,6 +57,7 @@ class Config:
     screen_off: int = 10     # [device] screen_off — 세션 상태 변화·버튼 입력이 이만큼(분) 없으면 화면 끔 (0 = 끄지 않음)
     usage_poll: bool = False # [usage] poll — 데몬이 Claude 사용량을 직접 조회 (usage_poll.py)
     auto_update: bool = True # [update] auto — 웹 플래셔에 새 버전이 올라오면 받아서 바꾸고 다시 시작 (updater.py)
+    serial_port: str = ""    # [device] serial_port — USB 포트 이름이나 USB 시리얼 번호 (Espressif 장치가 여럿일 때 고르기)
 
 
 def parse_config(data: dict) -> Config:
@@ -99,6 +100,9 @@ def parse_config(data: dict) -> Config:
     screen_off = dev.get("screen_off", 10)
     if isinstance(screen_off, bool) or not isinstance(screen_off, int) or not 0 <= screen_off <= 255:
         raise ConfigError("device.screen_off 는 0~255 (분, 0 = 끄지 않음)")
+    serial_port = dev.get("serial_port", "")
+    if not isinstance(serial_port, str):
+        raise ConfigError("device.serial_port 는 문자열 (예: \"/dev/cu.usbmodem1101\", \"COM5\")")
     usage = data.get("usage", {})
     if not isinstance(usage, dict):
         raise ConfigError("[usage] 는 표(table)여야 합니다")
@@ -111,7 +115,7 @@ def parse_config(data: dict) -> Config:
     auto_update = update.get("auto", True)
     if not isinstance(auto_update, bool):
         raise ConfigError("update.auto 는 true / false")
-    return Config(commands, mute, brightness, screen_off, usage_poll, auto_update)
+    return Config(commands, mute, brightness, screen_off, usage_poll, auto_update, serial_port.strip())
 
 
 def ensure_config(path: Path = CONFIG_PATH):

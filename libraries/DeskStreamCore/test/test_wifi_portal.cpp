@@ -50,6 +50,14 @@ int main() {
     check("버퍼 정확히 맞음 (\"&amp;\" 5바이트 + NUL)", htmlEscapeTo("&", small, sizeof(small)) && strcmp(small, "&amp;") == 0);
     check("버퍼 모자라면 거부", !htmlEscapeTo("&&", small, sizeof(small)));
 
+    // --- 부팅 접속 실패 뒤 다음 단계 (저장된 AP가 있으면 포털을 열지 않는다) ---
+    check("저장 없음 → 포털", wifiStepAfterFailedAttempt(false, 1, 3) == WifiBootStep::Portal);
+    check("저장 있음 1/3 → 재시도", wifiStepAfterFailedAttempt(true, 1, 3) == WifiBootStep::Retry);
+    check("저장 있음 2/3 → 재시도", wifiStepAfterFailedAttempt(true, 2, 3) == WifiBootStep::Retry);
+    check("저장 있음 3/3 → 오프라인(포털 아님)", wifiStepAfterFailedAttempt(true, 3, 3) == WifiBootStep::Offline);
+    check("저장 있음 횟수 0 → 한 번 뒤 오프라인", wifiStepAfterFailedAttempt(true, 1, 0) == WifiBootStep::Offline);
+    check("저장 없음은 횟수와 상관없이 포털", wifiStepAfterFailedAttempt(false, 5, 3) == WifiBootStep::Portal);
+
     printf("test_wifi_portal: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
 }

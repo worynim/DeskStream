@@ -3,10 +3,10 @@
 # AI Work Guide — New DeskStream Projects and DeskStreamCore
 
 This is the guide an **AI should read first before creating a new sub-project or changing an existing one** in the DeskStream repository.
-The key point: **do not write your own display transfer, buttons, buzzer, WiFi, NTP, settings storage, web settings API or launcher return — use `libraries/DeskStreamCore`.**
+The key point: **do not write your own display transfer, screen auto-off, buttons, buzzer, WiFi, NTP, settings storage, web settings API or MPU-6050 driver — use `libraries/DeskStreamCore`.**
 Projects used to copy this code into each sketch, and the copies drifted apart. This guide exists so that never happens again.
 
-- Library source: [`libraries/DeskStreamCore/`](./libraries/DeskStreamCore/) (currently 0.7.0; see its README and RELEASE_NOTES)
+- Library source: [`libraries/DeskStreamCore/`](./libraries/DeskStreamCore/) (currently 0.9.0; see its README and RELEASE_NOTES)
 - Hardware: [`hardware.md`](./hardware.md) — ESP32-C3 SuperMini, SSD1306 128x64 × 4, 4 buttons, buzzer.
   The physical facts you need when designing (pressing a screen presses a button, the gaps between screens, spare pins) are in §3.1
 - Project list: [`firmware/projects.json`](./firmware/projects.json) — web flasher / launcher numbers 1–22 (0 = launcher)
@@ -17,11 +17,12 @@ Projects used to copy this code into each sketch, and the copies drifted apart. 
   - `Smart_Info_Station` — WiFi, NTP, offset time zones
   - `Sound_Visualizer_4_OLEDs`, `OLED_Wide_test` — 512x64 LovyanGFX canvas (`pushCanvas`)
   - `Desk_Runner` — one-button game (3 display screens + 1 button screen), world coordinates that include the screen gaps, left-handed mode
-  - `Tilt_Fluid` — MPU-6050 sharing the display HW I2C bus, a 584x64 tank that includes the screen gaps
+  - `Tilt_Fluid` — MPU-6050 (`ds::Mpu6050`) sharing the display HW I2C bus, a 584x64 tank that includes the screen gaps, screen auto-off that also counts tilting as activity
   - `Tilt_Level` — MPU-6050 on the shared bus with its DMP (firmware load and read over the borrowed bus, gyro offset at start, accel → DMP handover), calibration by measuring twice turned 180° (saved in NVS), automatic standing/flat pose detection
   - `Air_Mouse` — MPU-6050 gyro on the shared bus + NimBLE HID mouse (relative + absolute reports), gravity tracking for yaw/pitch, click-jiggle guard (delay buffer)
-  - `Morse_Trainer` — one screen used as a key (`isPressed`), long press to return to the launcher
-  - `Tune_Tempo` — continuous ADC input from an analog mic on GPIO 0, launcher return
+  - `Morse_Trainer` — one screen used as a key (`isPressed`), screen auto-off that the key task's input also wakes
+  - `Tune_Tempo` — continuous ADC input from an analog mic on GPIO 0
+  - `Universal_Timer` — screen auto-off that stays on during a countdown or alarm
 
 ---
 
@@ -100,6 +101,7 @@ Pins not in `ds_board.h` (from hardware.md): **GPIO 0** = ADC (spare, analog mic
   `pushCanvas()`'s 512x64 canvas has no gaps, so it suits static graphics and text but not physical motion across screens.
 - **Keep brightness low (about 10)** to reduce OLED burn-in. Put `constexpr uint8_t kBrightness = 10;` in `config.h` and call
   `display.setBrightness(kBrightness)`. If users can set brightness, keep the default low. Avoid static screens that keep the same pixels lit for long.
+  Even without setting it, `display.begin()` turns the screens on at 10 (`DisplayConfig::brightness`, DeskStreamCore 0.8.0+).
 - **Spare pins let you add sensors and modules.** Do not limit ideas to the parts already on the board.
   - **ADC (GPIO 0)**: analog microphone module (Sound_Visualizer_4_OLEDs, Tune_Tempo). For fast sampling use continuous mode from
     `esp_adc/adc_continuous.h` (Tune_Tempo `audio_in.cpp`). The mic output is small, so tune gain and thresholds in software.
@@ -178,6 +180,7 @@ void loop() {
 | `invalidate(i)` | Resends screen i in full on the next `push()` |
 | `waitIdle()` | Waits until the current HW bus transfer finishes (before reading a sensor on the same bus) |
 | `setBrightness(0–255)`, `setInversion(bool)`, `setFlip(bool)` | Applied to all 4 screens |
+| `setPower(bool)` | Turns the 4 panels on/off (buffers and screen contents stay). Sent after the HW transfer finishes |
 | `runFpsBenchmark(frames, showMs)` | Full-frame FPS measurement (at boot only; removed by the linker if unused) |
 
 - **Orientation**: `U8G2_R2` + `setFlip(false)` is upright on this board (the default). U8g2 init leaves the panel mirrored and R2
@@ -192,6 +195,10 @@ void loop() {
   It transposes the canvas per screen (`ds::canvasToScreenPages`) and writes the U8g2 buffers directly, so software rotation does not
   apply — set orientation with `setFlip()`, and screen order for 180° mounting with `reverseOrder` (see Sound_Visualizer_4_OLEDs, OLED_Wide_test).
   The canvas knows nothing about the gaps between screens (§3.1).
+- **Screen auto-off** — `ds::ScreenSleep sleep;` (default 5 minutes). On each activity (button, motion, …) `if (sleep.touch(now)) { display.setPower(true); /* drop this input */ }`,
+  and every `loop()` `if (sleep.tick(now, keepOn)) display.setPower(false);`. The first press that wakes the screens **only wakes** them.
+  Apps whose held buttons produce repeat/long events drop input until the waking button is released (Universal_Timer, Morse_Trainer).
+  `keepOn` is true while the screens must stay on (countdown, alarm, calibration). Skip drawing while off (Tilt_Level, Tilt_Fluid, Game_Of_Life).
 
 ### 5.2 Buttons — `ds::Buttons` (+ `ds::ButtonTiming`)
 
@@ -216,6 +223,7 @@ buttons.begin(t);
 ### 5.3 Buzzer — `ds::Buzzer`
 
 - `beep(ms, hz)`, `playMelody(notes, count, loop=false)`, `stop()`, `isPlaying()`, `isLooping()`.
+- Safe to call from any task (key task and `esp_timer` callbacks included; internal mutex). Do not call it from an ISR.
 - `ds::Note = {frequency Hz (0 = rest), sound ms, pause before next note ms}`. **The array must stay alive until playback ends** —
   declare it `static const`.
 - Everything is **non-blocking** (FreeRTOS one-shot timer). Never build melodies with `delay()`.
@@ -230,18 +238,22 @@ buttons.begin(t);
 ```cpp
 ds::WifiConfig w;
 w.apName = "MyProject_Setup";   // setup portal SSID
-w.connectTimeoutMs = 10000;     // non-blocking wait for the saved AP (then the portal opens)
-w.portalTimeoutS = 120;         // 0 = no limit
-w.restartOnFail = true;         // false = continue offline on failure (DS_DECK)
+w.connectTimeoutMs = 10000;     // non-blocking wait for the saved AP (one try)
+w.savedAttempts = 3;            // tries for the saved AP — if all fail, return offline without the portal
+w.portalTimeoutS = 120;         // 0 = no limit (the portal opens only when no AP is saved)
+w.restartOnFail = true;         // reboot if the portal fails (false = continue offline)
 w.onConnecting = [](uint32_t tick) { /* progress every 500ms */ };
 w.onPortal = [](const char* ap) { /* show AP name and 192.168.4.1 on screen, then display.push() */ };
-bool ok = wifi.begin(w);        // does not return until connecting (+ portal) is done
+bool ok = wifi.begin(w);        // does not return until connected (or offline, or the portal is done)
 // loop(): wifi.loop();         // retries every 60s when disconnected
 // status: wifi.connected()
 ```
 
 - Do not use WiFiManager or other portal libraries. The setup portal (open AP + captive DNS + SSID list / password page) is built into
   `ds::WifiService` (about 70KB smaller than WiFiManager). Credentials are stored in ESP32 NVS and shared with other projects and the launcher.
+- When an AP is saved, a failed connection does not open the portal — for routers that come up late after a power cut.
+  If `begin()` returns `false` (offline) the app keeps running and `wifi.loop()` reconnects, so always call it in `loop()`.
+- To change WiFi: the launcher's Wi-Fi screen, or the project's reset method (`resetSettings()` then restart → no saved AP, so the portal opens).
 - Factory reset: `ds::WifiService::resetSettings()`.
 - If the sketch uses `WiFi.localIP()` and similar, add `#include <WiFi.h>` yourself.
 
@@ -290,7 +302,7 @@ store.begin("myproj", &g, kFields, sizeof(kFields) / sizeof(kFields[0]));   // l
 - Types: `U8` (min–max check) · `BOOL` · `STR` (Arduino String, max length) · `CSTR` (char array). **NVS keys and namespaces are 15 characters max**.
   Give every project its own namespace (e.g. `deskrunner`, `tiltfluid`, `morse`, `tunetempo`) — NVS is shared across projects.
 - On load, values that fail range checks or validation **keep the struct default**. Saving (`setDirty()` → 5s delay) rejects the whole
-  set if **any** field is invalid. To save right away (just before a restart or launcher return) call `store.saveNow()`.
+  set if **any** field is invalid. To save right away (just before a restart) call `store.saveNow()`.
 - If `onChange` is `nullptr`, a web change writes the value and calls `setDirty()` for you. If you set it, **that function also writes the value**
   (for side effects such as applying to hardware — let it use the same setter as the button path).
 - Flags: `ds::FIELD_APPLY_ALWAYS` (call onChange even if the value is unchanged), `ds::FIELD_NO_WEB` (NVS only, hidden from the web) —
@@ -317,16 +329,18 @@ server.begin();
 - Read keys outside the table with `ds::jsonGetInt/jsonGetBool/jsonGetString(body, "key", …)` (Chinese clock `presentation`).
 - Use `ds::jsonEscape()` when putting user strings into response JSON.
 
-### 5.8 Returning to the launcher — `ds::returnToLauncher()`
+### 5.8 Entering the launcher
 
-- The launcher (esp-launcher) lives in the factory partition and apps are installed into `ota_0`. `ds::returnToLauncher()` sets the next
-  boot to factory and restarts (it does not return). If there is no launcher or the boot partition cannot be changed, it returns `false` and changes nothing.
+- The launcher (esp-launcher) lives in the factory partition and apps are installed into `ota_0`.
 - **The only way into the launcher: unplug USB, then plug it back in (or reset) while holding BTN1, and keep holding BTN1 for 2 more seconds** (a rule for every project). The bootloader handles it, so app code is not involved.
-- Apps do not call `ds::returnToLauncher()` from a button (long press or otherwise), and no button long press returns to the launcher.
-  The library function stays, but new projects do not wire it to a button.
+- Apps have no in-app way to the launcher (no long press, no menu item). That is why DeskStreamCore 0.9.0 removed `ds::returnToLauncher()`.
 
 ### 5.9 Other
 
+- Apps that bond over BLE (NimBLE `setSecurityAuth(true, …)`) call `ds::selectBleBondStore("appId")` before `NimBLEDevice::init()` — the bond store (NVS `nimble_bond`) is shared between apps, so pairings would mix. To make hosts remember each app as a different device, use a per-app address from `ds::bleStaticRandomAddr()` (Page_Turner, Air_Mouse).
+- **MPU-6050** — `ds::Mpu6050 mpu; mpu.begin(display.bus(), 0x68, 400000, &who);`, then set range and filter with `writeReg()`
+  and read with `readAccel()`/`readAccelGyro()`. The device is attached once to the display HW bus (re-attached when the bus recovers),
+  so **call `display.waitIdle()` before reading**. Gyro calibration `calibrateGyro()`, DMP `dmpBegin(image, size, rateDiv, fallback)`/`dmpRead()` (Tilt_Level, Air_Mouse, Tilt_Fluid).
 - `ds::Logger`: `attachDisplay(&display, 0, u8g2_font_6x10_tf)`, then `addLog()`/`updateLastLog()` — 4-line boot log on serial + screen 0.
 - `ds::utf8CharLen(p, remaining)`: UTF-8 character length (never returns 0 — safe in `i += len` loops).
 - `ds::isValidTimezone(tz)`: whitelist check before passing a value to `setenv("TZ")`.
@@ -339,7 +353,7 @@ server.begin();
 1. Folder `<ProjectName>/<ProjectName>.ino`; first line of each file `// worynim@gmail.com` + Doxygen `@file/@brief/@details` header.
 2. `#include <DeskStreamCore.h>` — display, buttons, buzzer, WiFi, NTP, settings and launcher return come from the §5 modules.
 3. Project-specific constants go in `config.h` (`kBrightness = 10`, screen gap `kBezelGapPx = 24`, etc.); board-wide values come from `ds_board.h` (never duplicate them).
-4. Design the controls around §3.1 — no important information on the pressed screen, a left-handed mode if needed, long press on the mode button = launcher (§5.8).
+4. Design the controls around §3.1 — no important information on the pressed screen, a left-handed mode if needed, launcher only by holding BTN1 at reset (§5.8).
 5. If the app approaches 1.25MB, use the shared `partitions.csv` + `Huge APP` (§2). Stay at or under 1.5MB in every case.
 6. Split pure logic with no Arduino dependency into separate `.h/.cpp` files, put host (g++) tests in `test/`, and run them all with `test/run_all.sh`.
 7. Write the docs twice — English `README.md` and Korean `README.ko.md` (features, controls, wiring, file layout, build settings; same content).

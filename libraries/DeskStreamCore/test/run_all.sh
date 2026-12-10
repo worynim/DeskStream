@@ -23,6 +23,8 @@ TESTS=(
   "test_button_fsm|"
   "test_canvas|display/ds_canvas.cpp"
   "test_wifi_portal|net/ds_wifi_portal_util.cpp"
+  "test_ble_bond|"
+  "test_screen_sleep|"
 )
 
 fail=0

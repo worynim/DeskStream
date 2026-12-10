@@ -1,6 +1,6 @@
 **English** | [한국어](README.ko.md)
 
-# DeskStream Desk Runner 🤖 - v0.6.0
+# DeskStream Desk Runner 🤖 - v0.6.1
 
 A one-button runner game. A little robot called **Bolt** runs across a desk at night and jumps over erasers, pencils, cups, gaps in the desk and paper planes, collecting nuts and stars on the way. No WiFi or PC needed — just power.
 

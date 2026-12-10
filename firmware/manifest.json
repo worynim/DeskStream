@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T00:47:56.690Z",
+  "generatedAt": "2026-12-10T17:43:38.770Z",
   "chip": "ESP32-C3",
   "board": "DeskStream (ESP32-C3 SuperMini · 4× OLED)",
   "flashDefaults": {
@@ -61,7 +61,7 @@
     {
       "id": "Hangeul_Clock",
       "name": "한글 시계",
-      "version": "2.12.0",
+      "version": "2.12.1",
       "icon": "🕒",
       "order": 1,
       "description": "NTP 동기화 기반 고화질 한글 단어 시계. 웹 대시보드·폰트 스튜디오 지원",
@@ -69,16 +69,16 @@
       "nameEn": "Hangeul Clock",
       "descriptionEn": "High-quality Korean word clock synced over NTP, with a web dashboard and font studio",
       "noteEn": "WiFi and display settings are stored in NVS. Uses the shared DeskStream partition layout (app0 2.5MB, no OTA / spiffs 1.375MB); spiffs sits at 0x290000 like the default scheme, so uploaded fonts survive reflashes and project switches.",
-      "fqbn": "esp32:esp32:nologo_esp32c3_super_mini:PartitionScheme=huge_app",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=huge_app",
       "partitionScheme": "huge_app",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-09T15:38:46.835Z",
+      "exportedAt": "2026-12-10T17:21:23.257Z",
       "sourcePath": "Hangeul_Clock",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -101,15 +101,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Hangeul_Clock/Hangeul_Clock.ino.bin",
-          "size": 1221744,
-          "sha256": "34cf473ac56daa59c8c188197d382e46e27c19e31cc95258ced4aedb49929726"
+          "size": 1222912,
+          "sha256": "11882e404dadda78f6b75e0d10aed12aa4aa0037ea869e2c3d5fb4fcb8802b7d"
         }
       ]
     },
     {
       "id": "ENG_Clock",
       "name": "영어 시계",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "icon": "🔤",
       "order": 2,
       "description": "NTP 기반 영어 단어 시계. 2줄 레이아웃·POS 시간대·폰트 스튜디오 지원",
@@ -117,16 +117,16 @@
       "nameEn": "English Clock",
       "descriptionEn": "English word clock synced over NTP with a two-line layout, POS time zones, and font studio",
       "noteEn": "WiFi and display settings are stored in NVS. Uses the shared DeskStream partition layout (app0 2.5MB, no OTA / spiffs 1.375MB); spiffs sits at 0x290000 like the default scheme, so uploaded fonts survive reflashes and project switches.",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=huge_app",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=huge_app",
       "partitionScheme": "huge_app",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-09T15:40:02.073Z",
+      "exportedAt": "2026-12-10T17:22:21.062Z",
       "sourcePath": "ENG_Clock",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -149,15 +149,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/ENG_Clock/ENG_Clock.ino.bin",
-          "size": 1237056,
-          "sha256": "eafc882f81fe56fef35f96b991ac108cab004d354779244295b2d727f1b9ca4c"
+          "size": 1238128,
+          "sha256": "7ab32a9228192c5e5059a5363b3ed45da8d09a9280081adde23899389b91c648"
         }
       ]
     },
     {
       "id": "Chinese_Clock",
       "name": "중국어 시계",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "icon": "🀄",
       "order": 3,
       "description": "NTP 기반 중국어 한자 시계. 한글·영어판과 동일한 4화면 32×32 셀 레이아웃",
@@ -165,16 +165,16 @@
       "nameEn": "Chinese Clock",
       "descriptionEn": "Chinese word clock synced over NTP with the same four-screen 32×32 cell layout",
       "noteEn": "WiFi and display settings are stored in NVS. Uses the shared DeskStream partition layout (app0 2.5MB, no OTA / spiffs 1.375MB); spiffs sits at 0x290000 like the default scheme, so uploaded fonts survive reflashes and project switches.",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=huge_app",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=huge_app",
       "partitionScheme": "huge_app",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-09T15:41:17.365Z",
+      "exportedAt": "2026-12-10T17:23:14.500Z",
       "sourcePath": "Chinese_Clock",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -197,15 +197,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Chinese_Clock/Chinese_Clock.ino.bin",
-          "size": 1233488,
-          "sha256": "a718c29366ea7e74f5d2aa56c14394ce76d35046bc5484a4df86c77a03e75162"
+          "size": 1234592,
+          "sha256": "18bee3149b59e33041af267cbd5636675fed651c45914bdd7b7013804d2c0daa"
         }
       ]
     },
     {
       "id": "World_Clock",
       "name": "세계 시계",
-      "version": "0.2.0",
+      "version": "0.2.2",
       "icon": "🌍",
       "order": 4,
       "description": "OLED 화면 하나에 도시 하나씩 지구 위 4곳의 현지 시각을 보여주는 시계. 큰 AM/PM 글자와 해/달 아이콘으로 오전/오후·낮/밤을 구분",
@@ -220,9 +220,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:16:45.598Z",
+      "exportedAt": "2026-12-10T17:24:06.664Z",
       "sourcePath": "World_Clock",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -245,15 +245,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/World_Clock/World_Clock.ino.bin",
-          "size": 1257056,
-          "sha256": "6c825e55d0a9a8e8a901a942b6c24e4d13d74a10009275ea60730714490ffb11"
+          "size": 1258192,
+          "sha256": "b210b6cf9a657517a61d837fdc8bd4c33244175cf87a0d36da61c6f138af30bc"
         }
       ]
     },
     {
       "id": "Universal_Timer",
       "name": "범용 타이머",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "icon": "⏱️",
       "order": 5,
       "description": "4개 OLED로 시·분·초를 설정하고 카운트다운을 수행하는 하드웨어 타이머. 직전 설정 시간 복원 지원",
@@ -261,16 +261,16 @@
       "nameEn": "Universal Timer",
       "descriptionEn": "Interactive four-OLED hardware countdown timer with auto-repeat and previous time recall",
       "noteEn": "Set hours/mins/secs with BTN 1-3 (hold for fast increment), start/pause with BTN 4, hold BTN 4 for 1s to reset.",
-      "fqbn": "esp32:esp32:nologo_esp32c3_super_mini",
-      "partitionScheme": null,
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
+      "partitionScheme": "default",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-19T09:37:12.759Z",
+      "exportedAt": "2026-12-10T17:24:59.600Z",
       "sourcePath": "Universal_Timer",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -293,15 +293,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Universal_Timer/Universal_Timer.ino.bin",
-          "size": 438672,
-          "sha256": "3ad1d59f41c5d95f3655927597a2f8c2075878a084596bed2266273af6f17ab0"
+          "size": 439488,
+          "sha256": "32834e4df653fa2d89c49797f9c5e8bb8201a927f3699179566141afdbac2f4f"
         }
       ]
     },
     {
       "id": "Smart_Info_Station",
       "name": "스마트 정보 스테이션",
-      "version": "2.14.1",
+      "version": "2.14.2",
       "icon": "🌤️",
       "order": 6,
       "description": "시간·날씨·미세먼지·유튜브·증시·환율을 4개 OLED에 실시간으로 보여주는 정보 스테이션",
@@ -309,16 +309,16 @@
       "nameEn": "Smart Info Station",
       "descriptionEn": "Real-time clock, weather, air quality, YouTube subscribers, markets, and FX rates on four OLEDs",
       "noteEn": "Uses the shared DeskStream partition layout (app0 2.5MB, no OTA / spiffs 1.375MB). WiFi settings live in NVS (0x9000), so they survive switching to another project.",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=huge_app",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=huge_app",
       "partitionScheme": "huge_app",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-27T09:59:13.125Z",
+      "exportedAt": "2026-12-10T17:26:02.179Z",
       "sourcePath": "Smart_Info_Station",
-      "sourceCommit": "a608f6d7e5cf912477f21ce34bb2f2814fdf3a2a",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -341,15 +341,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Smart_Info_Station/Smart_Info_Station.ino.bin",
-          "size": 1425712,
-          "sha256": "54eccc1c272a3f73f608484980be4bf497deaf5bf85df39ef5624176a457b432"
+          "size": 1426784,
+          "sha256": "bfeb88864d22e67a3a54f089686c416e78efeee54f6bae2a9ffa27e50963c39d"
         }
       ]
     },
     {
       "id": "GPS_DASH",
       "name": "GPS 대시보드",
-      "version": "2.8.0",
+      "version": "2.8.1",
       "icon": "🛰️",
       "order": 7,
       "description": "NEO-6M GPS 기반 속도·나침반·고도·위성 상태·주행 통계 대시보드",
@@ -357,16 +357,16 @@
       "nameEn": "GPS Dashboard",
       "descriptionEn": "NEO-6M GPS dashboard: speed, compass, altitude, satellite status, and trip stats",
       "noteEn": "",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=default",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
       "partitionScheme": "default",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-27T12:15:35.234Z",
+      "exportedAt": "2026-12-10T17:26:59.629Z",
       "sourcePath": "GPS_DASH",
-      "sourceCommit": "43cfd5ec93d7cb6e1707e1c30044778264edd143",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -389,15 +389,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/GPS_DASH/GPS_DASH.ino.bin",
-          "size": 1107728,
-          "sha256": "0210ae24c1d1d0a708a1a88faf6ed818a2b09a94b84c1e7ab37f64f033d2e8b4"
+          "size": 1108528,
+          "sha256": "ec864bcb49e8b7a09418e7d355c001a7a007054648aeed9bffa3d1a62a3a7edf"
         }
       ]
     },
     {
       "id": "Wireless_Analyzer",
       "name": "무선 환경 분석기",
-      "version": "0.6.0",
+      "version": "0.6.2",
       "icon": "📡",
       "order": 8,
       "description": "ESP32-C3의 WiFi·BLE 무선부로 2.4GHz 채널 1~13 혼잡도·추천 채널, 주변 AP 신호 세기 추이·추적, 근처 BLE 기기 수를 보여주는 분석기",
@@ -412,9 +412,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:18:40.730Z",
+      "exportedAt": "2026-12-10T17:28:17.948Z",
       "sourcePath": "Wireless_Analyzer",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -437,15 +437,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Wireless_Analyzer/Wireless_Analyzer.ino.bin",
-          "size": 1401952,
-          "sha256": "56384f0706d2178d8977cec34a4ee345f00a3ef8ced0b4206921b9586331e7c5"
+          "size": 1402544,
+          "sha256": "b46dd921960de5349d53ea04b3c718a82d9b9972a0353af8c8ad96fa01d11558"
         }
       ]
     },
     {
       "id": "Stats_Monitor",
       "name": "시스템 상태 모니터",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "icon": "📈",
       "order": 9,
       "description": "PC/Mac의 CPU·GPU·RAM·SSD 상태와 온도·네트워크 트래픽을 실시간 표시",
@@ -453,16 +453,16 @@
       "nameEn": "System Stats Monitor",
       "descriptionEn": "Live CPU, GPU, RAM, SSD, temperature, and network stats from your PC or Mac",
       "noteEn": "Use with the PC host app client_py/main.py. Connects over BLE; display rotation and brightness are stored in NVS.",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=default",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
       "partitionScheme": "default",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-09T15:50:06.266Z",
+      "exportedAt": "2026-12-10T17:29:40.069Z",
       "sourcePath": "Stats_Monitor",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -485,15 +485,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Stats_Monitor/Stats_Monitor.ino.bin",
-          "size": 762240,
-          "sha256": "3f952395b87f1f87bb1399b826646978332c2240a6963f35ece10097ee4a9f84"
+          "size": 720432,
+          "sha256": "838f620cf1fdb56d7e288b38620e4ed430e935ed6f1568ee4146403eaeee8f80"
         }
       ]
     },
     {
       "id": "Screen_To_OLEDs",
       "name": "화면 스트리머 (수신 펌웨어)",
-      "version": "2.4.0",
+      "version": "2.5.0",
       "icon": "🖥️",
       "order": 10,
       "description": "PC 화면을 4-OLED 매트릭스(512×64)로 무선 스트리밍하는 수신 펌웨어",
@@ -501,16 +501,16 @@
       "nameEn": "Screen Streamer (receiver firmware)",
       "descriptionEn": "Receiver firmware that streams your PC screen to the 512×64 four-OLED matrix",
       "noteEn": "Use with the host app screen_streamer.py on your PC. WiFi settings are stored in NVS.",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=default",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
       "partitionScheme": "default",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-09T15:45:52.594Z",
+      "exportedAt": "2026-12-10T17:31:07.072Z",
       "sourcePath": "Screen_To_OLEDs/Screen_To_OLEDs",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -533,15 +533,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Screen_To_OLEDs/Screen_To_OLEDs.ino.bin",
-          "size": 1101312,
-          "sha256": "467321adbf4125b9284862f0222afc2b9ee4020e2d98dc34bed5a24eaa7cb985"
+          "size": 1103168,
+          "sha256": "28fe741ede7dd70a6391ca9b351357e3591215df0b5216cfe5e6fb3b352f94e1"
         }
       ]
     },
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.8.2",
+      "version": "0.8.3",
       "icon": "🤖",
       "order": 11,
       "description": "Claude Code 세션 상태를 4개 OLED에 표시하고, 권한 요청을 장치 버튼으로 승인·거절하는 AI 개발 에이전트 모니터",
@@ -556,9 +556,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-09T01:41:02.776Z",
+      "exportedAt": "2026-12-10T17:32:24.439Z",
       "sourcePath": "Agent_Monitor",
-      "sourceCommit": "5658f1d703890a07e6d53508456754296fda55d4",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -581,8 +581,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Agent_Monitor/Agent_Monitor.ino.bin",
-          "size": 907504,
-          "sha256": "7c3775b156e6d6f2802cf804696d349b3cbb84e30bd4e30d09d6f5fcbe1287da"
+          "size": 908400,
+          "sha256": "3facb7cb27414ed6f8da8b4f41e1a0d52014a79bad3af9507639f5f7908deed2"
         }
       ]
     },
@@ -637,7 +637,7 @@
     {
       "id": "Page_Turner",
       "name": "페이지 터너",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "icon": "📖",
       "order": 13,
       "description": "장치를 세로로 쥐고 엄지로 웹소설·웹툰·유튜브 쇼츠를 넘기는 블루투스 리모컨. 카메라 셔터(딜레이 셔터)·PPT 넘김도 지원",
@@ -652,9 +652,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:22:33.223Z",
+      "exportedAt": "2026-12-10T17:33:40.845Z",
       "sourcePath": "Page_Turner",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -677,22 +677,22 @@
         {
           "offset": "0x10000",
           "path": "firmware/Page_Turner/Page_Turner.ino.bin",
-          "size": 741088,
-          "sha256": "4ae82d1c53fa7cf9fdc082198cc143074a40ce1dc3121a9090313d1ae3757611"
+          "size": 744368,
+          "sha256": "43684856c4258f36da8d6e0c6a23358abbecb78eef45b9cf249f71377995e66b"
         }
       ]
     },
     {
       "id": "Air_Mouse",
       "name": "에어 마우스",
-      "version": "0.6.0",
+      "version": "0.6.2",
       "icon": "🖱️",
       "order": 14,
       "description": "보드를 손에 쥐고 흔들어 PC 커서를 움직이는 블루투스 마우스. MPU-6050 자이로로 손 회전을 읽고, 중력을 추적해 비틀어 쥐어도 좌우가 수평. 클릭할 때 커서가 흔들리지 않게 막고, 내려놓으면 멈춘다",
-      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. PC·폰 블루투스에서 \"DS Air Mouse\"를 연결하세요. 화면 1: 왼쪽 클릭(누른 채 움직이면 드래그), 화면 2: 오른쪽 클릭, 화면 3: 커서 가운데로, 화면 4: 설정(속도·가속·왼쪽·오른쪽 모니터 해상도·주 모니터·정렬). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정은 NVS(airmouse)에 저장됩니다.",
+      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. PC·폰 블루투스에서 \"DS Air Mouse\"를 연결하세요. 화면 1: 왼쪽 클릭(누른 채 움직이면 드래그), 화면 2: 오른쪽 클릭, 화면 3: 커서 가운데로, 화면 4: 설정(속도·가속·왼쪽·오른쪽 모니터 해상도·주 모니터·정렬). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정은 NVS(airmouse)에 저장됩니다. 0.6.0 이하에서 올리면 PC·폰에서 예전 \"DS Air Mouse\"를 지우고 다시 페어링하세요.",
       "nameEn": "Air Mouse",
       "descriptionEn": "A Bluetooth mouse you wave in the air: an MPU-6050 gyro reads your hand's rotation, gravity tracking keeps left-right level even when you hold it twisted, clicks don't jiggle the cursor, and it stops when you put it down",
-      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Pair \"DS Air Mouse\" in your PC or phone Bluetooth settings. Screen 1: left click (hold and move to drag), screen 2: right click, screen 3: center the cursor, screen 4: settings (speed, acceleration, left/right monitor resolution, main monitor, alignment). Keep it still for about 1 s at power-on (gyro calibration). Settings are stored in NVS (airmouse).",
+      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Pair \"DS Air Mouse\" in your PC or phone Bluetooth settings. Screen 1: left click (hold and move to drag), screen 2: right click, screen 3: center the cursor, screen 4: settings (speed, acceleration, left/right monitor resolution, main monitor, alignment). Keep it still for about 1 s at power-on (gyro calibration). Settings are stored in NVS (airmouse). When upgrading from 0.6.0 or earlier, remove the old \"DS Air Mouse\" on the PC/phone and pair again.",
       "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=huge_app",
       "partitionScheme": "huge_app",
       "flash": {
@@ -700,9 +700,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-09T00:47:56.463Z",
+      "exportedAt": "2026-12-10T17:34:59.760Z",
       "sourcePath": "Air_Mouse",
-      "sourceCommit": "e345907657f90048d0ab9ac5fee6b840a573136f",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -725,15 +725,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Air_Mouse/Air_Mouse.ino.bin",
-          "size": 730304,
-          "sha256": "bb8803cb42450ba74c8f73c46b60503fef43b26bd1d34fd87e0418fc0c3390f2"
+          "size": 734688,
+          "sha256": "37770d71b4acfaf1f6deda0fe3cb386e9b49682d7cec8e2466de0456009cf2d3"
         }
       ]
     },
     {
       "id": "Sound_Visualizer_4_OLEDs",
       "name": "사운드 비주얼라이저",
-      "version": "3.7.0",
+      "version": "3.7.1",
       "icon": "🎵",
       "order": 15,
       "description": "아날로그 마이크 입력을 정수형 FFT로 분석해 128밴드 스펙트럼·미러·스펙트로그램·도트 매트릭스·파티클 등 6가지 모드로 시각화",
@@ -741,16 +741,16 @@
       "nameEn": "Sound Visualizer",
       "descriptionEn": "Real-time visualizer from analog mic input using integer FFT: 128-band spectrum, mirror, spectrogram, dot matrix, particles, and more (6 modes)",
       "noteEn": "",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=default",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
       "partitionScheme": "default",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-09T21:51:59.609Z",
+      "exportedAt": "2026-12-10T17:36:25.399Z",
       "sourcePath": "Sound_Visualizer_4_OLEDs",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -773,15 +773,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Sound_Visualizer_4_OLEDs/Sound_Visualizer_4_OLEDs.ino.bin",
-          "size": 493440,
-          "sha256": "68db3605f715faae90a9286a3e08110a97e6669421eb7e2da142edc0b5a9f989"
+          "size": 493952,
+          "sha256": "117795af24194daeb0e617d4a67ee7a98ad7bf862b55d15fe61533a692683b08"
         }
       ]
     },
     {
       "id": "Tune_Tempo",
       "name": "튜너 & 메트로놈",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "icon": "🎸",
       "order": 16,
       "description": "마이크로 음높이를 재는 악기 튜너(기타·베이스·우쿨렐레·바이올린·크로매틱, 목표 음·옥타브·줄 번호 표시)와 박자 강세·무음 모드를 갖춘 메트로놈",
@@ -796,9 +796,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:23:52.163Z",
+      "exportedAt": "2026-12-10T17:37:24.176Z",
       "sourcePath": "Tune_Tempo",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -821,15 +821,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Tune_Tempo/Tune_Tempo.ino.bin",
-          "size": 489920,
-          "sha256": "67bf219fd64572814153eb5fafe1602d79400fa0fc101ee713f7d032e6b07fe3"
+          "size": 490608,
+          "sha256": "619f1d83f9189c7bf2ada9c628989ece4f714962e1949a8ae67f465c12179cd5"
         }
       ]
     },
     {
       "id": "Game_Of_Life",
       "name": "게임 오브 라이프",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "icon": "🧬",
       "order": 17,
       "description": "512×64 대화면에서 무한 구동되는 Conway 생명 게임",
@@ -837,16 +837,16 @@
       "nameEn": "Game of Life",
       "descriptionEn": "Conway's Game of Life running endlessly on the 512×64 canvas",
       "noteEn": "Use the buttons to play/pause, step, and change speed.",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=default",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
       "partitionScheme": "default",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-09T15:47:21.970Z",
+      "exportedAt": "2026-12-10T17:38:18.203Z",
       "sourcePath": "Game_Of_Life",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -869,15 +869,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Game_Of_Life/Game_Of_Life.ino.bin",
-          "size": 428416,
-          "sha256": "de0b5cbe881f24130dc6c0eb174ade2473e82a1e9625c4f22960c3d9eaf5968c"
+          "size": 430112,
+          "sha256": "16814cf574db17e7bb0748771be776914160e10b458b3a5c73f9586eeeb26c97"
         }
       ]
     },
     {
       "id": "Desk_Runner",
       "name": "데스크 러너",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "icon": "🤖",
       "order": 18,
       "description": "작은 로봇 볼트가 밤의 책상 위를 달리며 문구류를 뛰어넘는 원버튼 러너 게임. 화면 1~3이 플레이 영역, 화면 4를 눌러 점프하고 너트·별을 모으며, 4성부 칩튠 배경음악이 나옵니다. 9분 넘게 계속 빨라지고 1000점마다 레벨이 올라 조합 장애물이 나옵니다",
@@ -892,9 +892,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:25:08.591Z",
+      "exportedAt": "2026-12-10T17:39:15.718Z",
       "sourcePath": "Desk_Runner",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -917,15 +917,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Desk_Runner/Desk_Runner.ino.bin",
-          "size": 455520,
-          "sha256": "93ca86f6ae4ce4c72fab62e49cdb504889d829d5c2b41d944646fc77cdec79d3"
+          "size": 455792,
+          "sha256": "09510890adf4065f6dac21c99c07fe226529783b01f01d97cfb07e330c71932c"
         }
       ]
     },
     {
       "id": "Tilt_Fluid",
       "name": "기울기 유체",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "icon": "💧",
       "order": 19,
       "description": "MPU-6050으로 기울기를 읽어 화면 4개를 긴 수조처럼 쓰는 알갱이 유체 시뮬레이션. 물(FLIP 압력 계산으로 출렁임)·모래·꿀 세 가지 모드",
@@ -940,9 +940,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:26:30.654Z",
+      "exportedAt": "2026-12-10T17:40:11.590Z",
       "sourcePath": "Tilt_Fluid",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -965,15 +965,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Tilt_Fluid/Tilt_Fluid.ino.bin",
-          "size": 446608,
-          "sha256": "034c67082160d2fbf33784d638294cfb4621b9ab3193dc74ec74a3989730c33b"
+          "size": 446736,
+          "sha256": "e1e08053357f4ad5d55f477d04f6278ccbfc956ed6348bc9ad55d46f99b06ff2"
         }
       ]
     },
     {
       "id": "Tilt_Level",
       "name": "수평계",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "icon": "📐",
       "order": 20,
       "description": "MPU-6050으로 기울기를 재는 디지털 수평계. 세우면 화면 4개를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포와 X·Y 각도. 0.1° 단위 표시, 180° 돌려 두 번 재는 보정. 자이로·가속도를 칩 안에서 합치는 DMP로 손에 들고 움직여도 기포가 덜 튄다",
@@ -988,9 +988,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:27:52.928Z",
+      "exportedAt": "2026-12-10T17:41:09.730Z",
       "sourcePath": "Tilt_Level",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -1013,15 +1013,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Tilt_Level/Tilt_Level.ino.bin",
-          "size": 458784,
-          "sha256": "67fb5b53c98ab1eced0b4ad00da5df4a0bf290e936f9af760f41d7384b890b6c"
+          "size": 460304,
+          "sha256": "a786399e4ce21e99748f9176150421794786088f3a41042b9cebe073ad460a79"
         }
       ]
     },
     {
       "id": "Morse_Trainer",
       "name": "모스 부호 연습기",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "icon": "📟",
       "order": 21,
       "description": "화면 하나를 전신 키처럼 눌러 모스 부호를 치면 사이드톤이 울리고 글자로 풀어 줍니다. 치는 속도를 스스로 맞추고(AUTO), 연습 모드는 Koch 순서로 글자를, 단어 모드는 난이도 5단계 단어를 내 채점하며 잘 맞히면 레벨이 자동으로 오릅니다",
@@ -1036,9 +1036,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-08T23:29:13.968Z",
+      "exportedAt": "2026-12-10T17:42:09.379Z",
       "sourcePath": "Morse_Trainer",
-      "sourceCommit": "b497d50bf5561042ecb25f480598bd4571b2c0c0",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -1061,15 +1061,15 @@
         {
           "offset": "0x10000",
           "path": "firmware/Morse_Trainer/Morse_Trainer.ino.bin",
-          "size": 464736,
-          "sha256": "ac6b17b606b4726097084ee8d5d3522a17b4a8f8f135688e5b1e9d6d6822c8c7"
+          "size": 466224,
+          "sha256": "e030c137034b18e58510f878144d41b1a7242ba55a6983309155837ea6742569"
         }
       ]
     },
     {
       "id": "OLED_Wide_test",
       "name": "초광폭 OLED 테스트",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "icon": "🧪",
       "order": 22,
       "description": "4개 OLED를 512×64 초광폭 캔버스로 구동하는 그래픽 테스트 펌웨어",
@@ -1077,16 +1077,16 @@
       "nameEn": "Ultra-wide OLED Test",
       "descriptionEn": "Graphics test firmware driving four OLEDs as a single 512×64 ultra-wide canvas",
       "noteEn": "",
-      "fqbn": "esp32:esp32:makergo_c3_supermini:UploadSpeed=921600,CDCOnBoot=default,CPUFreq=160,FlashFreq=80,DebugLevel=none,EraseFlash=none,PartitionScheme=default",
+      "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
       "partitionScheme": "default",
       "flash": {
         "mode": "dio",
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-11-09T15:54:44.704Z",
+      "exportedAt": "2026-12-10T17:43:32.373Z",
       "sourcePath": "OLED_Wide_test",
-      "sourceCommit": "9b663375b5ed9b503a3137e7bc183ab677b294be",
+      "sourceCommit": null,
       "images": [
         {
           "offset": "0x0",
@@ -1109,8 +1109,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/OLED_Wide_test/OLED_Wide_test.ino.bin",
-          "size": 465184,
-          "sha256": "ecc0bc456e94ee555b1406690b431fdeb4fba5caaa957f3593d1627ab994393b"
+          "size": 465808,
+          "sha256": "9830dd281d45462f87488ce423c040a87ee9425a00e229b06575cebb482ca548"
         }
       ]
     }

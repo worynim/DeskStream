@@ -40,15 +40,17 @@ public:
     /**
      * @brief 카운트다운 시작
      * @details 일시정지 후 재개가 아니면 현재 시간을 복원 시간으로 보관하고,
-     *          버튼으로 바꾼 시간이면 NVS에도 저장한다
+     *          버튼으로 바꾼 시간이면 NVS에도 저장한다. 재개면 멈출 때 남은 초 안의 시간부터 센다.
+     * @param now millis()
      * @return true면 시작 성공, false면 시간이 0이라 시작 불가
      */
-    bool start();
+    bool start(uint32_t now);
 
     /**
-     * @brief 카운트다운 일시정지 (RUNNING → SETTING)
+     * @brief 카운트다운 일시정지 (RUNNING → SETTING) — 지금 초에서 지난 시간을 기억한다
+     * @param now millis()
      */
-    void pause();
+    void pause(uint32_t now);
 
     /**
      * @brief 시간 초기화 (00:00:00)
@@ -62,9 +64,10 @@ public:
 
     /**
      * @brief 매 루프에서 호출 — 카운트다운 틱 처리
-     * @return true면 카운트다운이 0에 도달 (알람 트리거)
+     * @param now millis()
+     * @return true면 이번 틱에 00:00:00이 됐다 (알람 트리거)
      */
-    bool update();
+    bool update(uint32_t now);
 
     // ── Getters ──
     uint8_t getHours() const   { return hours; }
@@ -93,6 +96,7 @@ private:
 
     TimerState state;
     uint32_t last_tick_ms;          // 마지막 카운트다운 틱 시각
+    uint32_t paused_elapsed_ms;     // 일시정지 때 그 초 안에서 이미 지난 시간 (재개 때 이어서 센다)
 };
 
 extern TimerLogic timer;

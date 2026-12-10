@@ -2,9 +2,7 @@
 /**
  * @file test_analysis.cpp
  * @brief analysis · traffic · ble_table 호스트 단위 테스트
- * @details 실행 (저장소 루트에서):
- *   g++ -std=c++17 -IWireless_Analyzer Wireless_Analyzer/test/test_analysis.cpp Wireless_Analyzer/analysis.cpp \
- *       Wireless_Analyzer/traffic.cpp Wireless_Analyzer/ble_table.cpp -o /tmp/test_analysis && /tmp/test_analysis
+ * @details 실행: bash Wireless_Analyzer/test/run_all.sh
  */
 #include <math.h>
 #include <stdio.h>
