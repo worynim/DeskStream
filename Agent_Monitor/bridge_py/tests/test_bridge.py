@@ -12,11 +12,14 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent))
 
+import claude_login  # noqa: E402
 import commands  # noqa: E402
 import hooks_config  # noqa: E402
 import protocol  # noqa: E402
@@ -885,13 +888,58 @@ class TestHooksConfig(unittest.TestCase):
             self.assertEqual(json.loads(path.read_text()), {"statusLine": mine})
 
 
+class TestClaudeLogin(unittest.TestCase):
+    """트레이 메뉴 "Claude 로그인" — 새 터미널에서 claude auth login (실제로 창을 열지 않고 명령만 확인)"""
+
+    def open_with(self, platform, which, exists=lambda p: False):
+        calls = []
+        msg = claude_login.open_login(popen=lambda args, **kw: calls.append((args, kw)), which=which,
+                                      platform=platform, home=Path("/h"), exists=exists)
+        return msg, calls
+
+    def test_mac_runs_in_terminal(self):
+        msg, calls = self.open_with("darwin", lambda n: "/opt/my apps/claude" if n == "claude" else None)
+        self.assertIn("로그인", msg)
+        args = calls[0][0]
+        self.assertEqual(args[:2], ["osascript", "-e"])
+        self.assertIn('do script "\'/opt/my apps/claude\' auth login"', args[2])   # 공백 경로는 따옴표로
+
+    def test_finds_claude_outside_path(self):
+        """Finder 로 띄운 앱은 PATH 가 짧다 — ~/.local/bin/claude 도 찾는다"""
+        msg, calls = self.open_with("darwin", lambda n: None, exists=lambda p: p == "/h/.local/bin/claude")
+        self.assertIn("/h/.local/bin/claude auth login", calls[0][0][2])
+
+    def test_not_found(self):
+        msg, calls = self.open_with("darwin", lambda n: None)
+        self.assertEqual(calls, [])
+        self.assertIn("찾을 수 없습니다", msg)
+
+    def test_windows_new_console(self):
+        msg, calls = self.open_with("win32", lambda n: r"C:\u\claude.exe" if n == "claude" else None)
+        self.assertEqual(calls[0][0], ["cmd", "/k", r"C:\u\claude.exe", "auth", "login"])
+        self.assertIn("creationflags", calls[0][1])
+
+    def test_linux_terminal(self):
+        have = {"claude": "/usr/bin/claude", "gnome-terminal": "/usr/bin/gnome-terminal"}
+        msg, calls = self.open_with("linux", have.get)
+        self.assertEqual(calls[0][0], ["gnome-terminal", "--", "/usr/bin/claude", "auth", "login"])
+        msg, calls = self.open_with("linux", {"claude": "/usr/bin/claude"}.get)
+        self.assertEqual(calls, [])
+        self.assertIn("터미널 프로그램", msg)
+
+
+class StopLoop(Exception):
+    """_send_loop 을 한 바퀴만 돌리고 빠져나오는 용도"""
+
+
 class TestUsage(unittest.TestCase):
     def setUp(self):
         self.bridge = Bridge(lambda *_: FakeLink(), config_path=NO_CONFIG, auth=test_auth())
 
     def test_usage_msg(self):
         m = json.loads(protocol.usage_msg(((23, 1500), None), 1000))
-        self.assertEqual(m, {"t": "usage", "p5": 23, "r5": 500, "p7": -1, "r7": 0})
+        self.assertEqual(m, {"t": "usage", "login": 0, "p5": 23, "r5": 500, "p7": -1, "r7": 0})
+        self.assertEqual(json.loads(protocol.usage_msg((None, None), 1000, login=True))["login"], 1)
         self.assertEqual(json.loads(protocol.usage_msg(((5, 0), (9, 900)), 1000))["r7"], 0)   # 지난 시각 → 0
 
     def test_status_updates_usage(self):
@@ -945,6 +993,71 @@ class TestUsage(unittest.TestCase):
             b.poll_usage(now)
         self.assertEqual(b.usage, [None, (60, 0)])
         self.assertIn("401", b.usage_err)
+
+    def test_poll_usage_login_needed(self):
+        """로그인 필요 → 장치에 login:1, 다시 토큰이 생기면 login:0 으로 지운다. 네트워크 오류는 상태 유지."""
+        results = [usage_poll.LoginNeeded("x"), OSError("timeout"), None,
+                   {"five_hour": {"utilization": 10, "resets_at": None}}]
+        def src(now):
+            r = results.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return r
+        b = self._poll_bridge(True, src)
+        b.poll_usage(1)
+        self.assertTrue(b.login_needed)
+        self.assertIn("로그인 필요", b.usage_err)
+        b.poll_usage(2)
+        self.assertTrue(b.login_needed)                    # 네트워크 오류 — 그대로
+        b.poll_usage(3)
+        self.assertFalse(b.login_needed)                   # 토큰 만료(갱신 가능) — 로그인 필요 아님
+        b.poll_usage(4)
+        self.assertEqual((b.login_needed, b.usage), (False, [(10, 0), None]))
+
+    def test_login_needed_off_when_poll_disabled(self):
+        b = self._poll_bridge(False, lambda now: None)
+        b.login_needed = True
+        b.poll_usage(1)
+        self.assertFalse(b.login_needed)
+
+    def test_send_loop_login_message(self):
+        """아무 값도 없을 때도 로그인 필요는 보내고, 풀리면 지우는 메시지를 한 번 보낸다."""
+        b = self._poll_bridge(True, lambda now: None)
+        sent = []
+        b.link.send = sent.append
+        def usage_lines():
+            b.dirty.set()
+            with mock.patch.object(b.dirty, "wait", side_effect=[None, StopLoop()]):
+                with self.assertRaises(StopLoop):
+                    b._send_loop()
+            lines = [json.loads(l) for l in sent if '"usage"' in l]
+            sent.clear()
+            return lines
+        self.assertEqual(usage_lines(), [])                # 아무것도 모름 — 보내지 않음
+        b.login_needed = True
+        self.assertEqual([m["login"] for m in usage_lines()], [1])
+        self.assertEqual(usage_lines(), [])                # 같은 내용은 다시 안 보냄
+        b.login_needed = False
+        self.assertEqual([m["login"] for m in usage_lines()], [0])
+
+    def test_login_needed_state(self):
+        ok = {"accessToken": "a", "expiresAt": 200_000, "refreshToken": "r", "refreshTokenExpiresAt": 900_000}
+        self.assertFalse(usage_poll.login_needed(ok, 100))
+        self.assertFalse(usage_poll.login_needed(ok, 300))                 # access 만 만료 — Claude Code 가 갱신
+        self.assertTrue(usage_poll.login_needed(ok, 1000))                 # refresh 도 만료
+        self.assertTrue(usage_poll.login_needed({}, 0))                    # 로그인 정보 없음
+        ended = {"accessToken": "", "expiresAt": 0, "refreshToken": "", "loginEnded": "time_limit"}
+        self.assertTrue(usage_poll.login_needed(ended, 0))                 # 로그아웃·기간 끝 (빈 토큰)
+
+    def test_fetch_401_is_login_needed(self):
+        err = urllib.error.HTTPError(usage_poll.USAGE_URL, 401, "Unauthorized", {}, None)
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            with self.assertRaises(usage_poll.LoginNeeded):
+                usage_poll.fetch("tok")
+        err = urllib.error.HTTPError(usage_poll.USAGE_URL, 500, "x", {}, None)
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            with self.assertRaises(OSError):
+                usage_poll.fetch("tok")
 
     def test_read_token(self):
         class R:

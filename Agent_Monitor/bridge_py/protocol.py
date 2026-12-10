@@ -110,9 +110,10 @@ def cmds_msg(items) -> str:
     return encode(msg)
 
 
-def usage_msg(windows, now: float) -> str:
-    """windows = (5시간, 주간) 각각 (사용률 %, 리셋 시각 epoch 초) 또는 None(모름). 남은 시간은 장치가 직접 센다."""
-    msg = {"t": "usage"}
+def usage_msg(windows, now: float, login: bool = False) -> str:
+    """windows = (5시간, 주간) 각각 (사용률 %, 리셋 시각 epoch 초) 또는 None(모름). 남은 시간은 장치가 직접 센다.
+    login = Claude Code 로그인 필요 (장치가 사용량 자리에 LOGIN NEEDED) — 펌웨어 0.8.3 이하는 이 값을 무시한다."""
+    msg = {"t": "usage", "login": int(login)}
     for key, w in zip("57", windows):
         pct, reset_at = w if w else (-1, 0)
         msg[f"p{key}"] = pct

@@ -36,7 +36,7 @@ DeskStream 보드용 22가지 프로그램입니다. 번호는 웹 플래셔·�
 | | **PC 연동** | |
 | 9 | [Stats_Monitor](./Stats_Monitor/README.ko.md) (v1.7.0) | PC/Mac CPU·GPU·RAM·온도 모니터 |
 | 10 | [Screen_To_OLEDs](./Screen_To_OLEDs/README.ko.md) (v2.4.0) | Mac 화면 일부를 512x64로 실시간 전송 |
-| 11 | [Agent_Monitor](./Agent_Monitor/README.ko.md) (v0.8.9) | Claude Code 세션 상태 표시·권한 승인 |
+| 11 | [Agent_Monitor](./Agent_Monitor/README.ko.md) (v0.9.0) | Claude Code 세션 상태 표시·권한 승인 |
 | | **블루투스 입력** | |
 | 12 | [DS_DECK](./DS_DECK/README.ko.md) (v1.7.0) | 버튼 4개 BLE 매크로 패드 |
 | 13 | [Page_Turner](./Page_Turner/README.ko.md) (v1.2.1) | 웹소설·웹툰·쇼츠·발표용 BLE 페이지 터너 |

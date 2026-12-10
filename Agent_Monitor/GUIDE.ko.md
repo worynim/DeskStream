@@ -134,7 +134,7 @@ python3 agent_bridge.py run -v           # 터미널에서 실행 · 이벤트 �
 
 - 연결 선택: `--transport ble`(**기본**: BLE 만) · `usb`(USB 만) · `auto`(USB 우선, 없으면 BLE), 포트 지정: `--serial /dev/cu.usbmodemXXXX`(USB 만).
   ESP32 보드가 여러 개 꽂혀 있으면: USB 로 한 번 확인된 Agent Monitor 장치(USB 시리얼 번호)를 `~/.deskstream/agent_monitor_device.json` 에 기억해 그 장치만 엽니다 (다른 보드로 바꾸려면 이 파일을 지우세요). 아직 기억된 장치가 없으면 어느 것도 열지 않고 트레이 상태에 `USB 장치 N개 — serial_port 설정 필요`를 띄우니, 설정 파일 `[device] serial_port = "/dev/cu.usbmodemXXXX"`로 골라 주세요 (0.8.9~). 포트는 보드가 리셋되지 않게 DTR/RTS 를 내린 채 엽니다. BLE 신호는 장치에 서명 키가 등록돼 있어야 받아들여지므로 **처음 한 번은 `--transport usb`(또는 `auto`)로 연결해** 키를 등록하세요.
-- 트레이 아이콘(막대 4개) 색: **회색** 장치 없음 · **초록** USB · **파랑** BLE · **주황** 승인 대기 · **빨강** 시작 실패(훅 포트 사용 중 — 이미 실행 중인 데몬을 먼저 종료). 메뉴: 상태 · **부저 소리**(체크 = 켜짐, 누르면 설정 파일 `[device] mute` 를 바꿔 장치에 바로 반영) · **화면 자동 꺼짐**(끄지 않음·5·10·30·60분 중 선택 — 설정 파일 `[device] screen_off` 를 바꿔 장치에 바로 반영) · 설정 파일 열기 · Claude Code 훅 설치/제거 · 종료
+- 트레이 아이콘(막대 4개) 색: **회색** 장치 없음 · **초록** USB · **파랑** BLE · **주황** 승인 대기 · **빨강** 시작 실패(훅 포트 사용 중 — 이미 실행 중인 데몬을 먼저 종료). 메뉴: 상태 · **부저 소리**(체크 = 켜짐, 누르면 설정 파일 `[device] mute` 를 바꿔 장치에 바로 반영) · **화면 자동 꺼짐**(끄지 않음·5·10·30·60분 중 선택 — 설정 파일 `[device] screen_off` 를 바꿔 장치에 바로 반영) · 설정 파일 열기 · Claude Code 훅 설치/제거 · **Claude 로그인**(새 터미널에서 `claude auth login`, 0.9.0~) · 종료
 - BLE 는 macOS **Bluetooth 권한**이 필요합니다. 데몬을 실행한 앱(터미널 등)에서 처음 한 번 허용하세요.
 - 펌웨어는 [웹 플래셔](https://worynim.github.io/DeskStream/)에서도 설치할 수 있습니다.
 
@@ -181,7 +181,8 @@ timeout = 300
 - `[device] screen_off` (기본 10분, 펌웨어 0.8.2·PC 앱 0.8.7부터, 트레이 메뉴 **화면 자동 꺼짐** 으로도 고름 — 0.8.8부터): 세션이 생기거나 없어지거나 상태(생각 중·실행 중·완료 등)가 바뀌지 않고 버튼도 누르지 않은 채 이 시간이 지나면 OLED 4장을 끕니다. 상태가 바뀌거나 알림·승인 요청이 오거나 PC 연결이 바뀌거나 버튼을 누르면 다시 켜집니다. 화면을 켜는 누름은 동작하지 않습니다(안 보이는 화면에서 상세·PC 명령이 열리지 않게). 번인 방지가 목적이라 승인 화면도 같은 시간 뒤에 끄며, 새 승인 요청이 오면 다시 켜집니다. `brightness = 1` 은 패널 최저 밝기(contrast 1)입니다.
 - `[device]` 의 음소거·밝기·화면 꺼짐은 장치에 저장돼 데몬이 꺼져 있어도 유지됩니다 (값이 범위 밖이면 장치는 이전 값을 유지합니다 — 오류 내용은 데몬 로그에 남습니다).
 - `[usage] poll = true` (기본 꺼짐): 데몬이 Claude Code 가 쓰는 사용량 주소(`api.anthropic.com/api/oauth/usage`)를 Claude Code 의 로그인 토큰으로 5분마다 조회합니다.
-  - 토큰 위치: macOS 는 키체인(`Claude Code-credentials`), Windows·Linux 는 `~/.claude/.credentials.json` (`CLAUDE_CONFIG_DIR` 를 쓰면 그 폴더). **터미널 `claude` 로 구독 계정에 한 번 로그인**해야 토큰이 생깁니다 — 데스크톱 앱 로그인만으로는 없을 수 있고, 그때 로그는 `[usage] Claude Code 로그인 토큰 없음·만료` 입니다.
+  - 토큰 위치: macOS 는 키체인(`Claude Code-credentials`), Windows·Linux 는 `~/.claude/.credentials.json` (`CLAUDE_CONFIG_DIR` 를 쓰면 그 폴더). **터미널 `claude` 로 구독 계정에 한 번 로그인**해야 토큰이 생깁니다 — 데스크톱 앱 로그인만으로는 없을 수 있습니다.
+  - 로그인이 끝났으면(토큰 없음·갱신 불가·HTTP 401) 트레이 상태에 `사용량: Claude 로그인 필요`, 장치 사용량 화면에 `LOGIN NEEDED` 가 뜹니다 (0.9.0~, 펌웨어 0.8.4~). 트레이 메뉴 **Claude 로그인**을 누르면 새 터미널 창에서 `claude auth login` 이 실행되고, 열리는 브라우저에서 로그인하면 다음 조회 때 저절로 사라집니다. accessToken 만 만료됐을 때는 로그인 필요가 아니며 로그는 `[usage] Claude Code 로그인 토큰 만료` 입니다.
   - 토큰은 **읽기만** 합니다 — 갱신·저장·로그 출력하지 않고, 만료됐으면 조회를 쉬었다가 Claude Code 를 다시 쓰면(토큰 갱신) 이어서 조회합니다.
   - 공식 API 가 아니라 Claude Code 업데이트로 바뀔 수 있고, 구독 로그인 토큰을 Claude Code 밖에서 쓰는 방식이라 기본은 꺼 두었습니다. 처음 조회할 때 macOS 가 키체인 접근을 물으면 허용하세요.
   - 결과는 데몬 로그에 `[usage] 직접 조회 성공` / `[usage] 조회 실패: …` 로 남습니다 (같은 내용은 한 번만). 상태줄 값도 함께 받으며 나중에 받은 값을 씁니다.
@@ -220,6 +221,7 @@ python3 demo_hooks.py --end
 | `bridge_py/approvals.py` | 권한 요청 대기열 (결정 · 다음 · 터미널 선결정 정리) |
 | `bridge_py/commands.py` | 사용자 설정 파일 · PC 명령 실행 |
 | `bridge_py/usage_poll.py` | Claude 사용량 직접 조회 (`[usage] poll`) |
+| `bridge_py/claude_login.py` | 트레이 메뉴 "Claude 로그인" — 새 터미널에서 `claude auth login` |
 | `bridge_py/agent_monitor.example.toml` | 설정 예시 |
 | `bridge_py/protocol.py` | 시리얼 메시지 형식 (프로토콜 설명 포함) |
 | `bridge_py/transport.py` | USB 시리얼 · BLE(bleak) · USB 우선 자동 선택 |

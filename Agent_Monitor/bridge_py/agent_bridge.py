@@ -81,9 +81,10 @@ class Bridge:
         self.sent_detail = None                       # 마지막으로 보낸 상세 화면 내용
         self.sent_cfg = None                          # 마지막으로 보낸 (cmds 줄, dev 줄)
         self.usage = [None] * len(USAGE_WINDOWS)      # 구간별 (사용률 %, 리셋 시각 epoch 초) — 받기 전에는 None
-        self.sent_usage = None                        # 마지막으로 보낸 사용량 (구간별 값)
-        self.usage_source = usage_source or _fetch_usage   # now → 사용량 응답 JSON (토큰 없으면 None)
+        self.sent_usage = None                        # 마지막으로 보낸 (구간별 사용량, 로그인 필요)
+        self.usage_source = usage_source or _fetch_usage   # now → 사용량 응답 JSON (토큰 만료면 None, 로그인 필요면 LoginNeeded)
         self.usage_err = ""                           # 마지막 직접 조회 오류 (None = 성공, 같은 내용은 한 번만 로그)
+        self.login_needed = False                     # 직접 조회에 Claude Code 로그인이 필요함 (트레이·장치에 표시)
         self._cfg = (None, None)                      # (설정 파일 수정 시각, (cmds 줄, dev 줄)) — 파일이 바뀔 때만 다시 읽음
         self.watch = -1                               # 장치가 상세 화면으로 보고 있는 슬롯
         self.outbox = []                              # 바로 보낼 줄(알림·명령 진행) — 시리얼 쓰기는 송신 스레드만 한다
@@ -169,20 +170,33 @@ class Bridge:
     def poll_usage(self, now: float):
         """설정 [usage] poll = true 면 사용량을 직접 조회해 반영한다. 오류는 같은 내용이면 한 번만 로그."""
         try:
-            if not commands.load_config(self.config_path).usage_poll:
-                return
+            enabled = commands.load_config(self.config_path).usage_poll
         except commands.ConfigError:
             return                                    # 설정 오류는 config_lines 가 로그를 남긴다
+        if not enabled:
+            self._set_login_needed(False)             # 직접 조회를 끄면 로그인 안내도 끈다
+            return
+        login = False
         try:
             data = self.usage_source(now)
-            err = None if data is not None else "Claude Code 로그인 토큰 없음·만료 (Claude Code 를 쓰면 다시 받음)"
+            err = None if data is not None else "Claude Code 로그인 토큰 만료 (Claude Code 를 쓰면 다시 받음)"
+        except usage_poll.LoginNeeded as e:
+            data, login = None, True
+            err = f"Claude Code 로그인 필요 ({e}) — 트레이 메뉴 'Claude 로그인'"
         except (OSError, ValueError) as e:            # urllib.error.URLError/HTTPError 는 OSError
-            data, err = None, f"조회 실패: {e}"
+            data, err, login = None, f"조회 실패: {e}", self.login_needed   # 네트워크 오류 — 로그인 상태는 그대로
         if err != self.usage_err:
             self.usage_err = err
             log(f"[usage] {err}" if err else "[usage] 직접 조회 성공")
+        self._set_login_needed(login)
         if data is not None:
             self._set_usage(usage_poll.parse_usage(data, USAGE_WINDOWS))
+
+    def _set_login_needed(self, value: bool):
+        if value != self.login_needed:
+            with self.lock:
+                self.login_needed = value
+            self.dirty.set()
 
     def _usage_loop(self):
         while True:
@@ -330,6 +344,7 @@ class Bridge:
                 perm_line = protocol.perm_msg(self.approvals.current(), *self.approvals.position())
                 detail = self.table.detail(self.watch, now) if self.watch >= 0 else None
                 usage = self.usage_windows(now)
+                login = self.login_needed
             for line in outbox:
                 self.link.send(line)
             for i, v in enumerate(views):
@@ -347,9 +362,10 @@ class Bridge:
                 for line in cfg_lines:
                     if line:
                         self.link.send(line)
-            if any(usage) and usage != self.sent_usage:
-                self.sent_usage = usage
-                self.link.send(protocol.usage_msg(usage, now))
+            # 아무것도 모르면 보내지 않는다 — 단, 로그인 안내를 보냈었다면 지우는 메시지는 보낸다
+            if (usage, login) != self.sent_usage and (any(usage) or login or self.sent_usage):
+                self.sent_usage = (usage, login)
+                self.link.send(protocol.usage_msg(usage, now, login))
             if self.watch >= 0:
                 key = None if detail is None else {**detail, "el": None}
                 if key != self.sent_detail:
@@ -363,8 +379,13 @@ class Bridge:
 
 
 def _fetch_usage(now: float):
-    token = usage_poll.read_token(now)
-    return usage_poll.fetch(token) if token else None
+    oauth = usage_poll.read_oauth()
+    token = usage_poll.token_of(oauth, now)
+    if token:
+        return usage_poll.fetch(token)
+    if usage_poll.login_needed(oauth, now):
+        raise usage_poll.LoginNeeded("로그인 정보 없음·만료")
+    return None
 
 
 def make_handler(bridge: Bridge):

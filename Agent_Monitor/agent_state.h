@@ -67,6 +67,7 @@ struct Usage {
     uint8_t pct = 0;         ///< 사용률 0~100 %
     uint32_t resetS = 0;     ///< 메시지를 받은 시점에 리셋까지 남은 초 (0 = 모름)
     uint32_t rxMs = 0;       ///< 메시지를 받은 시각 (millis) — 이후 남은 시간은 장치가 직접 센다
+    bool login = false;      ///< PC 앱이 Claude Code 로그인이 필요하다고 알림 (usage login:1 — 값 대신 LOGIN NEEDED)
 };
 
 /** 버튼 길게 누르기 PC 명령의 진행·결과 (버튼별 알림 띠) */

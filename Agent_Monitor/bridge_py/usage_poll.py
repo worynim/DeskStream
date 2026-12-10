@@ -8,6 +8,7 @@
          - 공식 API 가 아니라 Claude Code 업데이트로 바뀔 수 있다.
          - 토큰은 읽기만 한다: 갱신·저장·로그 출력하지 않는다. 만료됐으면 조회하지 않는다
            (그동안은 Claude Code 를 쓰지 않아 사용량도 늘지 않고, 다시 쓰면 Claude Code 가 토큰을 갱신한다).
+           refreshToken 까지 쓸 수 없거나 HTTP 401 이면 로그인 필요 — 트레이·장치에 "로그인 필요"를 띄운다.
          - 터미널 Claude Code 로 구독 계정에 로그인해야 토큰이 생긴다 (데스크톱 앱 로그인만으로는 없을 수 있음).
 """
 import getpass
@@ -16,6 +17,7 @@ import os
 import ssl
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -47,24 +49,45 @@ def _file_text(path: Path):
         return None
 
 
-def read_token(now: float, run=subprocess.run, platform=None, cred_path=None):
-    """Claude Code 로그인 토큰 (macOS 키체인 · 그 밖 ~/.claude/.credentials.json). 없거나 만료됐으면 None."""
+def read_oauth(run=subprocess.run, platform=None, cred_path=None) -> dict:
+    """Claude Code 로그인 정보 claudeAiOauth (macOS 키체인 · 그 밖 ~/.claude/.credentials.json). 없으면 {}."""
     if (platform or sys.platform) == "darwin":
         text = _keychain_text(run)
     else:
         text = _file_text(cred_path or credentials_path())
     if not text:
-        return None
+        return {}
     try:
-        oauth = json.loads(text).get("claudeAiOauth") or {}
+        oauth = json.loads(text).get("claudeAiOauth")
     except (ValueError, AttributeError):
-        return None
-    token, expires_ms = oauth.get("accessToken"), oauth.get("expiresAt")
-    if not isinstance(token, str) or not token:
-        return None
-    if isinstance(expires_ms, (int, float)) and expires_ms / 1000 <= now:
+        return {}
+    return oauth if isinstance(oauth, dict) else {}
+
+
+def _expired(ms, now: float) -> bool:
+    return isinstance(ms, (int, float)) and ms / 1000 <= now
+
+
+def token_of(oauth: dict, now: float):
+    """쓸 수 있는 accessToken. 없거나 만료됐으면 None."""
+    token = oauth.get("accessToken")
+    if not isinstance(token, str) or not token or _expired(oauth.get("expiresAt"), now):
         return None
     return token
+
+
+def login_needed(oauth: dict, now: float) -> bool:
+    """다시 로그인해야 토큰이 생기는 상태 — 로그인 정보가 없거나, accessToken 도 refreshToken 도 쓸 수 없음.
+    accessToken 만 만료되고 refreshToken 이 살아 있으면 Claude Code 를 다시 쓸 때 갱신되므로 로그인 필요가 아니다."""
+    if token_of(oauth, now):
+        return False
+    refresh = oauth.get("refreshToken")
+    return not (isinstance(refresh, str) and refresh) or _expired(oauth.get("refreshTokenExpiresAt"), now)
+
+
+def read_token(now: float, run=subprocess.run, platform=None, cred_path=None):
+    """Claude Code 로그인 토큰. 없거나 만료됐으면 None."""
+    return token_of(read_oauth(run, platform, cred_path), now)
 
 
 def _ssl_context():
@@ -76,12 +99,22 @@ def _ssl_context():
         return ssl.create_default_context()
 
 
+class LoginNeeded(Exception):
+    """Claude Code 에 다시 로그인해야 사용량을 조회할 수 있음 (토큰 없음·갱신 불가·HTTP 401)"""
+
+
 def fetch(token: str) -> dict:
-    """사용량 응답 JSON. 네트워크·HTTP 오류는 OSError(urllib.error.URLError 포함), 형식 오류는 ValueError."""
+    """사용량 응답 JSON. HTTP 401 은 LoginNeeded, 그 밖의 네트워크·HTTP 오류는 OSError(urllib.error.URLError 포함),
+    형식 오류는 ValueError."""
     req = urllib.request.Request(USAGE_URL, headers={
         "Authorization": f"Bearer {token}", "anthropic-beta": "oauth-2025-04-20"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT_SEC, context=_ssl_context()) as resp:
-        return json.load(resp)
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT_SEC, context=_ssl_context()) as resp:
+            return json.load(resp)
+    except urllib.error.HTTPError as e:
+        if e.code == 401:
+            raise LoginNeeded("HTTP 401") from e
+        raise
 
 
 def parse_usage(data: dict, windows: tuple) -> list:

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-10",
+  "updated": "2026-12-11",
   "firmwares": [
     {
       "id": "Hangeul_Clock",
@@ -146,13 +146,13 @@
       "id": "Agent_Monitor",
       "name": "11 AI 에이전트 모니터",
       "nameEn": "11 AI Agent Monitor",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "chip": "esp32c3",
       "board": "deskstream_c3",
       "layout": "ds4m-v1",
       "url": "https://worynim.github.io/DeskStream/firmware/Agent_Monitor/Agent_Monitor.ino.bin",
-      "size": 908400,
-      "sha256": "3facb7cb27414ed6f8da8b4f41e1a0d52014a79bad3af9507639f5f7908deed2",
+      "size": 908560,
+      "sha256": "d5dad2b73cc243217cbef1696c50244c1487a1835865ff0bf7479a64c1d2295e",
       "desc": "Claude Code 세션 상태를 4개 OLED에 표시하고, 권한 요청을 장치 버튼으로 승인·거절하는 AI 개발 에이전트 모니터",
       "descEn": "Shows Claude Code session status on four OLEDs and approves or denies permission requests with the device buttons"
     },

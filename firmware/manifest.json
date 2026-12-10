@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T17:43:38.770Z",
+  "generatedAt": "2026-12-10T19:02:41.001Z",
   "chip": "ESP32-C3",
   "board": "DeskStream (ESP32-C3 SuperMini · 4× OLED)",
   "flashDefaults": {
@@ -541,7 +541,7 @@
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "icon": "🤖",
       "order": 11,
       "description": "Claude Code 세션 상태를 4개 OLED에 표시하고, 권한 요청을 장치 버튼으로 승인·거절하는 AI 개발 에이전트 모니터",
@@ -556,7 +556,7 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-10T17:32:24.439Z",
+      "exportedAt": "2026-12-10T19:02:40.759Z",
       "sourcePath": "Agent_Monitor",
       "sourceCommit": null,
       "images": [
@@ -581,8 +581,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Agent_Monitor/Agent_Monitor.ino.bin",
-          "size": 908400,
-          "sha256": "3facb7cb27414ed6f8da8b4f41e1a0d52014a79bad3af9507639f5f7908deed2"
+          "size": 908560,
+          "sha256": "d5dad2b73cc243217cbef1696c50244c1487a1835865ff0bf7479a64c1d2295e"
         }
       ]
     },

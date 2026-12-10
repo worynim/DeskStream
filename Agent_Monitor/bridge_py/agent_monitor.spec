@@ -10,13 +10,13 @@ Agent_Monitor PC 데몬 PyInstaller 빌드 스펙
 import sys
 
 APP_NAME = "AgentMonitor"
-VERSION = "0.8.9"  # PC 클라이언트 버전 — version.py 와 같아야 한다 (CI 가 이 줄을 sed 로 읽으므로 이 형태 유지, 테스트로 확인)
+VERSION = "0.9.0"  # PC 클라이언트 버전 — version.py 와 같아야 한다 (CI 가 이 줄을 sed 로 읽으므로 이 형태 유지, 테스트로 확인)
 
 a = Analysis(
     ["agent_bridge.py"],
     pathex=[SPECPATH],
     datas=[("agent_monitor.example.toml", ".")],  # commands.EXAMPLE_PATH (모듈 옆에서 찾음)
-    hiddenimports=["bleak", "tray", "updater"],     # tray 는 함수 안에서 import
+    hiddenimports=["bleak", "tray", "updater", "claude_login"],     # tray 는 함수 안에서 import
     excludes=["tkinter", "numpy"],
     noarchive=False,
 )

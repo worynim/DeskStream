@@ -160,7 +160,7 @@
     {
       "id": "Agent_Monitor",
       "name": "AI 에이전트 모니터",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "icon": "🤖",
       "order": 11,
       "sourcePath": "Agent_Monitor",

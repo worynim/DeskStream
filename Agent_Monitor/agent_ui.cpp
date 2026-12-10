@@ -181,6 +181,12 @@ static void drawUsage(U8G2& u, int window, const Usage& usage, uint32_t nowMs) {
     u.setFont(u8g2_font_galmuri7_kr);
     drawBold(u, 0, 10, window == 0 ? "5H USAGE" : "WEEK USAGE");
     u.drawHLine(0, 13, 128);
+    if (usage.login) {   // PC 앱이 사용량을 조회할 토큰이 없음 — 트레이 메뉴 "Claude 로그인"
+        drawBold(u, 0, 29, "LOGIN NEEDED");
+        u.drawUTF8(0, 44, "PC tray menu:");
+        u.drawUTF8(0, 58, "Claude login");
+        return;
+    }
     if (!usage.known) {
         u.drawUTF8(0, 30, "--");
         return;

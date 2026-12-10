@@ -1,3 +1,9 @@
+## [v4.77.0] - 2026-12-11
+### 🔑 AI 에이전트 모니터 PC 앱 0.9.0 · 펌웨어 0.8.4 — 사용량 "로그인 필요" 안내와 "Claude 로그인" 메뉴
+- 사용량 조회에 쓰는 Claude Code 로그인이 끝나면 트레이 상태와 장치 사용량 화면에 로그인 필요(`LOGIN NEEDED`)를 띄웁니다. 다시 로그인하면 저절로 사라집니다.
+- 트레이 메뉴 **Claude 로그인**: 새 터미널 창에서 `claude auth login` 을 실행합니다 (로그인은 브라우저에서).
+- 웹 플래셔: Agent_Monitor 펌웨어 0.8.4 배포본, PC 앱 0.9.0 (`clients.json`).
+
 ## [v4.76.0] - 2026-12-11
 ### 🛠️ 코드 리뷰 반영 2 — DeskStreamCore 0.9.0, 화면 자동 꺼짐, MPU-6050 공용 드라이버
 - **DeskStreamCore 0.9.0** (이력은 `libraries/DeskStreamCore/RELEASE_NOTES.md`)

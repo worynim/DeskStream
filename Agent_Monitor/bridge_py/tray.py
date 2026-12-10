@@ -5,9 +5,9 @@
 @details pystray + Pillow (Stats_Monitor 클라이언트와 같은 방식). 데몬(훅 서버·장치 연결)은 백그라운드 스레드,
          아이콘은 메인 스레드(macOS 요구사항)에서 돈다.
          아이콘 색: 회색 = 장치 없음 · 초록 = USB · 파랑 = BLE · 주황 = 승인 대기 중 · 빨강 = 시작 실패(포트 사용 중)
-         메뉴: 앱 버전 · 상태(연결·세션 수·승인 대기·장치 키 없음 안내) · 부저 소리(켜기/끄기 — 설정 파일 [device] mute)
+         메뉴: 앱 버전 · 상태(연결·세션 수·승인 대기·장치 키 없음·사용량 로그인 필요 안내) · 부저 소리(켜기/끄기 — 설정 파일 [device] mute)
                · 화면 자동 꺼짐(끄지 않음·5·10·30·60분 — 설정 파일 [device] screen_off) · 설정 파일 열기 · Claude Code 훅 설치/제거(결과는 메뉴 한 줄)
-               · 업데이트 확인(진행·결과는 메뉴 한 줄) · 종료
+               · Claude 로그인(새 터미널에서 claude auth login — claude_login.py) · 업데이트 확인(진행·결과는 메뉴 한 줄) · 종료
          자동 업데이트: 시작 직후와 하루에 한 번 웹 플래셔의 최신 버전을 확인해, 더 높으면 받아서 바꾸고 다시 시작한다
                         (updater.py · 설정 파일 [update] auto = false 로 끔). 승인 대기 중이면 끝날 때까지 기다렸다가 다시 시작.
 """
@@ -20,6 +20,7 @@ import time
 import pystray
 from PIL import Image, ImageDraw
 
+import claude_login
 import commands
 import hooks_config
 from updater import Updater
@@ -60,7 +61,8 @@ def status_text(bridge) -> str:
     link = {"usb": "USB 연결", "ble": "BLE 연결", None: "장치 없음"}[kind]
     notice = getattr(bridge.link, "notice", "")   # USB 장치를 고르지 못함 (여럿 꽂힘)
     return (f"{link} · 세션 {n}" + (f" · 승인 대기 {q}" if q else "")
-            + (" · 장치 키 없음" if key_needed(bridge) else "") + (f" · {notice}" if notice else ""))
+            + (" · 장치 키 없음" if key_needed(bridge) else "")
+            + (" · 사용량: Claude 로그인 필요" if bridge.login_needed else "") + (f" · {notice}" if notice else ""))
 
 
 def key_needed(bridge) -> bool:
@@ -198,6 +200,10 @@ def main(args, start_daemon, log=print):
             result["text"] = msg
         icon.update_menu()
 
+    def on_login():
+        result["text"] = claude_login.open_login()
+        icon.update_menu()
+
     def screen_off_item(minutes):
         return pystray.MenuItem(screen_off_label(minutes), lambda: on_screen_off(minutes), radio=True,
                                 checked=lambda _item: screen_off_min(args.config) == minutes)
@@ -224,6 +230,7 @@ def main(args, start_daemon, log=print):
         pystray.MenuItem("설정 파일 열기", lambda: open_file(args.config)),
         pystray.MenuItem("Claude Code 훅 설치", lambda: run_hooks(True)),
         pystray.MenuItem("Claude Code 훅 제거", lambda: run_hooks(False)),
+        pystray.MenuItem("Claude 로그인", on_login),
         pystray.MenuItem(lambda _item: result["text"], None, enabled=False,
                          visible=lambda _item: bool(result["text"])),
         pystray.MenuItem("업데이트 확인", check_update),

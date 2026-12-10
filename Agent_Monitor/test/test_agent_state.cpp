@@ -132,6 +132,13 @@ static void testUsage() {
     CHECK(applyLine(m, "{\"t\":\"usage\",\"p5\":50,\"r5\":10}", 2000).type == MsgType::Invalid);
     CHECK(applyLine(m, "{\"t\":\"usage\",\"p5\":101,\"r5\":10,\"p7\":1,\"r7\":1}", 2000).type == MsgType::Invalid);
     CHECK(m.usage[0].pct == 23);
+    CHECK(!m.usage[0].login);                                     // 옛 데몬 — login 없음 = 로그인 필요 아님
+    // PC 앱이 로그인 필요를 알림 → 두 구간 모두 LOGIN NEEDED, 다시 login:0 이면 풀린다
+    CHECK(applyLine(m, "{\"t\":\"usage\",\"login\":1,\"p5\":-1,\"r5\":0,\"p7\":-1,\"r7\":0}", 3000).type ==
+          MsgType::Usage);
+    CHECK(m.usage[0].login && m.usage[1].login && !m.usage[0].known);
+    applyLine(m, "{\"t\":\"usage\",\"login\":0,\"p5\":40,\"r5\":0,\"p7\":-1,\"r7\":0}", 4000);
+    CHECK(!m.usage[0].login && !m.usage[1].login && m.usage[0].pct == 40);
     // 이전 데몬이 보내는 cmds 는 모르는 메시지로 무시한다
     CHECK(applyLine(m, "{\"t\":\"cmds\",\"l0\":\"Terminal\",\"k0\":\"focus\"}", 2000).type == MsgType::Invalid);
 }

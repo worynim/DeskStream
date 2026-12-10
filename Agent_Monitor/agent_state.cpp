@@ -151,6 +151,8 @@ ParseResult applyLine(Model& m, const char* line, uint32_t nowMs) {
         static const char* const pk[kUsageWindows] = {"p5", "p7"};
         static const char* const rk[kUsageWindows] = {"r5", "r7"};
         Usage tmp[kUsageWindows];
+        long login = 0;   // 옛 데몬(0.8.9 이하)은 login 을 보내지 않는다 — 로그인 필요 아님
+        ds::jsonGetInt(line, "login", &login);
         for (int k = 0; k < kUsageWindows; k++) {
             long pct, reset;
             if (!ds::jsonGetInt(line, pk[k], &pct) || !ds::jsonGetInt(line, rk[k], &reset) || pct > 100 ||
@@ -159,6 +161,7 @@ ParseResult applyLine(Model& m, const char* line, uint32_t nowMs) {
             tmp[k].pct = tmp[k].known ? (uint8_t)pct : 0;
             tmp[k].resetS = (uint32_t)reset;
             tmp[k].rxMs = nowMs;
+            tmp[k].login = login != 0;
         }
         for (int k = 0; k < kUsageWindows; k++) m.usage[k] = tmp[k];
         r.type = MsgType::Usage;

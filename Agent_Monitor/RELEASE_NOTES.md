@@ -1,5 +1,17 @@
 # Release Notes - Agent_Monitor
 
+## [v0.9.0] - 2026-12-11
+### 🔑 사용량에 "로그인 필요" 안내 + 트레이 메뉴 "Claude 로그인" (PC 클라이언트 0.9.0 + 펌웨어 0.8.4)
+- 사용량 직접 조회(`[usage] poll = true`)에 쓰는 Claude Code 로그인이 끝나면(로그인 기간 만료·로그아웃) 예전에는 사용량이 조용히 안 나왔다.
+  이제 로그인 정보가 없거나 accessToken·refreshToken 을 모두 쓸 수 없으면, 또는 조회가 HTTP 401 이면 **로그인 필요**로 본다.
+  - accessToken 만 만료되고 refreshToken 이 살아 있으면 지금처럼 기다린다 (Claude Code 를 다시 쓰면 갱신됨).
+  - 트레이 상태 줄에 `사용량: Claude 로그인 필요`, 장치는 사용량 화면 자리에 `LOGIN NEEDED` 를 띄운다.
+  - 다시 로그인해 조회가 되면 저절로 사라진다. 직접 조회를 끄면 안내도 끈다. 네트워크 오류일 때는 상태를 바꾸지 않는다.
+- `usage` 메시지에 `login`(0/1)을 더했다. 펌웨어 0.8.3 이하는 이 값을 무시하고, 펌웨어 0.8.4 는 옛 데몬(값 없음)을 로그인 필요 아님으로 본다.
+- 트레이 메뉴 **Claude 로그인**: 새 터미널 창에서 `claude auth login` 을 실행한다 (macOS Terminal, Windows 새 콘솔, Linux x-terminal-emulator·gnome-terminal·konsole·xterm).
+  로그인은 열리는 브라우저에서 한다. `claude` 를 PATH 와 흔한 설치 위치에서 못 찾으면 메뉴 한 줄로 안내한다 (`claude_login.py`).
+- 파이썬 테스트 6건(로그인 필요 판단·HTTP 401·전송·해제), 펌웨어 호스트 테스트(`login` 파싱) 추가. 실기 확인 대기.
+
 ## [v0.8.9] - 2026-12-10
 ### 🔌 USB 보드가 여러 개 꽂혀 있어도 엉뚱한 보드를 열지 않기 (PC 클라이언트)
 - 예전에는 첫 번째 Espressif USB 장치(VID 0x303A)를 골랐다. 보드가 여러 개 꽂혀 있으면 다른 보드의 포트를 잡거나
