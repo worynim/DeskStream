@@ -925,14 +925,14 @@
     {
       "id": "Tilt_Fluid",
       "name": "기울기 유체",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "icon": "💧",
       "order": 19,
       "description": "MPU-6050으로 기울기를 읽어 화면 4개를 긴 수조처럼 쓰는 알갱이 유체 시뮬레이션. 물(FLIP 압력 계산으로 출렁임)·모래·꿀 세 가지 모드",
-      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. 화면 1: 모드, 화면 2: 알갱이 수(500~3000), 화면 3: 흔들기, 화면 4: 다시 뿌리기, 화면 4 길게: 수평 보정. 설정은 NVS(tiltfluid)에 저장됩니다.",
+      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결합니다. 센서가 없으면 가상 중력이 무작위로 바뀌는 데모로 동작합니다. 화면 1: 모드, 화면 2: 알갱이 수(500~3000), 화면 3: 흔들기, 화면 4: 다시 뿌리기, 화면 4 길게: 수평 보정. 설정은 NVS(tiltfluid)에 저장됩니다.",
       "nameEn": "Tilt Fluid",
       "descriptionEn": "Particle fluid simulation that reads tilt from an MPU-6050 and uses the four screens as one long tank. Three modes: water (sloshes with a FLIP pressure solve), sand and honey",
-      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Screen 1: mode, screen 2: particle count (500–3000), screen 3: shake, screen 4: pour again, hold screen 4: level calibration. Settings are stored in NVS (tiltfluid).",
+      "noteEn": "Connect an MPU-6050 (0x68) to the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Without the sensor it runs a demo with a randomly changing virtual gravity. Screen 1: mode, screen 2: particle count (500–3000), screen 3: shake, screen 4: pour again, hold screen 4: level calibration. Settings are stored in NVS (tiltfluid).",
       "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=default",
       "partitionScheme": "default",
       "flash": {
@@ -940,9 +940,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-10T17:40:11.590Z",
+      "exportedAt": "2026-12-11T00:33:08.480Z",
       "sourcePath": "Tilt_Fluid",
-      "sourceCommit": null,
+      "sourceCommit": "e02a09426549a2a71c20c85b0bdf75ddfdd9f56f",
       "images": [
         {
           "offset": "0x0",
@@ -965,8 +965,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Tilt_Fluid/Tilt_Fluid.ino.bin",
-          "size": 446736,
-          "sha256": "e1e08053357f4ad5d55f477d04f6278ccbfc956ed6348bc9ad55d46f99b06ff2"
+          "size": 452640,
+          "sha256": "36283aba55cf247490b275571709fe693a3125351b181f734ff5152405156e27"
         }
       ]
     },

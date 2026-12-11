@@ -46,7 +46,7 @@ DeskStream 보드용 22가지 프로그램입니다. 번호는 웹 플래셔·�
 | 16 | [Tune_Tempo](./Tune_Tempo/README.ko.md) (v0.2.1) | 마이크 악기 튜너(줄 번호 표시)와 메트로놈 |
 | 17 | [Game_Of_Life](./Game_Of_Life/README.ko.md) (v1.3.0) | 512x64 생명 게임 |
 | 18 | [Desk_Runner](./Desk_Runner/README.ko.md) (v0.6.1) | 화면 4로 점프하며 너트·별을 모으는 원버튼 러너 게임, 칩튠 음악, 레벨이 오를수록 어려워짐 |
-| 19 | [Tilt_Fluid](./Tilt_Fluid/README.ko.md) (v0.3.0) | 화면 4개를 긴 수조로 쓰고 MPU-6050으로 기울이는 알갱이 유체 — 물(FLIP)·모래·꿀 |
+| 19 | [Tilt_Fluid](./Tilt_Fluid/README.ko.md) (v0.4.0) | 화면 4개를 긴 수조로 쓰고 MPU-6050으로 기울이는 알갱이 유체 — 물(FLIP)·모래·꿀 |
 | 20 | [Tilt_Level](./Tilt_Level/README.ko.md) (v0.4.0) | MPU-6050 수평계 — 세우면 막대(화면 4개 유리관), 눕히면 원형 기포, 180° 돌려 두 번 재는 보정, DMP로 덜 튀는 기포 |
 | 21 | [Morse_Trainer](./Morse_Trainer/README.ko.md) (v0.5.0) | 화면을 전신 키로 누르는 모스 부호 연습기, 속도 자동 맞춤, Koch 순서 글자 연습·난이도 5단계 단어 맞추기, 레벨 자동 올리기 |
 | 22 | [OLED_Wide_test](./OLED_Wide_test/README.ko.md) (v1.4.2) | 4화면을 512x64 한 화면으로 쓰는 데모 |

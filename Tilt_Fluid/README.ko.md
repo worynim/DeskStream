@@ -29,6 +29,9 @@ MPU-6050(주소 0x68)은 화면 1·2와 같은 HW I2C 버스(SDA GPIO 5, SCL GPI
 ESP-IDF I2C 드라이버가 장치마다 속도를 따로 쓰므로 MPU는 400kHz로 읽는다(`config.h`의 `kMpuI2cHz`).
 버스는 DeskStreamCore가 만든 것을 빌려 쓰고, 화면 HW 전송이 끝난 뒤에만 읽는다(DeskStreamCore `ds::Mpu6050`).
 
+MPU-6050이 없으면 데모로 동작한다: 부팅 때 화면 1에 `DEMO (NO MPU)`를 띄우고, 가상 중력을
+x·y 모든 방향으로 무작위로(1~5초마다 새 방향·세기 0.5~1g) 바꿔 물이 출렁인다(`config.h`의 `kDemoMinG`, `kDemoHoldMinMs/MaxMs`, `kDemoFollow`). 버튼은 그대로 쓴다.
+
 실행 중에는 5초마다 fps·물리/그리기 시간·센서 원시값·읽기 실패 수를 시리얼(115200)로 출력한다.
 센서 축과 수조 방향이 맞지 않으면 `config.h`의 `kWorldXAxis/Sign`, `kWorldYAxis/Sign`을 고친다.
 

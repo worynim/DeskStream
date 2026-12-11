@@ -264,15 +264,15 @@
     {
       "id": "Tilt_Fluid",
       "name": "기울기 유체",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "icon": "💧",
       "order": 19,
       "sourcePath": "Tilt_Fluid",
       "description": "MPU-6050으로 기울기를 읽어 화면 4개를 긴 수조처럼 쓰는 알갱이 유체 시뮬레이션. 물(FLIP 압력 계산으로 출렁임)·모래·꿀 세 가지 모드",
-      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. 화면 1: 모드, 화면 2: 알갱이 수(500~3000), 화면 3: 흔들기, 화면 4: 다시 뿌리기, 화면 4 길게: 수평 보정. 설정은 NVS(tiltfluid)에 저장됩니다.",
+      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결합니다. 센서가 없으면 가상 중력이 무작위로 바뀌는 데모로 동작합니다. 화면 1: 모드, 화면 2: 알갱이 수(500~3000), 화면 3: 흔들기, 화면 4: 다시 뿌리기, 화면 4 길게: 수평 보정. 설정은 NVS(tiltfluid)에 저장됩니다.",
       "nameEn": "Tilt Fluid",
       "descriptionEn": "Particle fluid simulation that reads tilt from an MPU-6050 and uses the four screens as one long tank. Three modes: water (sloshes with a FLIP pressure solve), sand and honey",
-      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Screen 1: mode, screen 2: particle count (500–3000), screen 3: shake, screen 4: pour again, hold screen 4: level calibration. Settings are stored in NVS (tiltfluid)."
+      "noteEn": "Connect an MPU-6050 (0x68) to the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Without the sensor it runs a demo with a randomly changing virtual gravity. Screen 1: mode, screen 2: particle count (500–3000), screen 3: shake, screen 4: pour again, hold screen 4: level calibration. Settings are stored in NVS (tiltfluid)."
     },
     {
       "id": "Tilt_Level",
@@ -282,10 +282,10 @@
       "order": 20,
       "sourcePath": "Tilt_Level",
       "description": "MPU-6050으로 기울기를 재는 디지털 수평계. 세우면 화면 4개를 긴 유리관으로 쓰는 막대 수평계, 눕히면 원형 기포와 X·Y 각도. 0.1° 단위 표시, 180° 돌려 두 번 재는 보정. 자이로·가속도를 칩 안에서 합치는 DMP로 손에 들고 움직여도 기포가 덜 튄다",
-      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. 화면 1: 보기 바꾸기(기포/큰 숫자), 화면 2: HOLD, 화면 3: 기준 0, 화면 4 길게: 보정(놓고 화면 4 → 180° 돌려 화면 4). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정과 보정값은 NVS(tiltlevel)에 저장됩니다.",
+      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결합니다. 센서가 없으면 가상 중력이 무작위로 바뀌는 데모로 동작합니다. 화면 1: 보기 바꾸기(기포/큰 숫자), 화면 2: HOLD, 화면 3: 기준 0, 화면 4 길게: 보정(놓고 화면 4 → 180° 돌려 화면 4). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정과 보정값은 NVS(tiltlevel)에 저장됩니다.",
       "nameEn": "Spirit Level",
       "descriptionEn": "Digital spirit level that measures tilt with an MPU-6050. Standing up, the four screens become one long bar vial; lying flat, it shows a round bubble with X/Y angles. Reads to 0.1°, calibrated by measuring twice turned 180°. Uses the chip's DMP (gyro + accelerometer fusion) so the bubble stays steady when handheld",
-      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Screen 1: switch view (bubble / big numbers), screen 2: HOLD, screen 3: set zero, hold screen 4: calibrate (place, press screen 4, turn 180°, press screen 4). Keep it still for about 1 s at power-on (gyro calibration). Settings and calibration are stored in NVS (tiltlevel)."
+      "noteEn": "Connect an MPU-6050 (0x68) to the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Without the sensor it runs a demo with a randomly changing virtual gravity. Screen 1: switch view (bubble / big numbers), screen 2: HOLD, screen 3: set zero, hold screen 4: calibrate (place, press screen 4, turn 180°, press screen 4). Keep it still for about 1 s at power-on (gyro calibration). Settings and calibration are stored in NVS (tiltlevel)."
     },
     {
       "id": "Morse_Trainer",

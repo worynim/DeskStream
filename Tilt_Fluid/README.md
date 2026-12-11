@@ -29,6 +29,9 @@ The MPU-6050 (address 0x68) shares the HW I2C bus with screens 1 and 2 (SDA GPIO
 but the ESP-IDF I2C driver uses a per-device clock, so the MPU is read at 400kHz (`kMpuI2cHz` in `config.h`).
 The bus is borrowed from DeskStreamCore and read only after the screens' HW transfer finishes (DeskStreamCore `ds::Mpu6050`).
 
+Without an MPU-6050 it runs as a demo: screen 1 shows `DEMO (NO MPU)` at boot, and a virtual gravity turns
+in random x/y directions (a new direction and 0.5–1 g strength every 1–5 s) so the water sloshes (`kDemoMinG`, `kDemoHoldMinMs/MaxMs`, `kDemoFollow` in `config.h`). Buttons work as usual.
+
 While running, fps, physics/draw time, raw sensor values and read failures are printed to serial (115200) every 5 seconds.
 If the sensor axes don't match the tank, change `kWorldXAxis/Sign` and `kWorldYAxis/Sign` in `config.h`.
 

@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 
-#define TILT_FLUID_VERSION "0.3.0"
+#define TILT_FLUID_VERSION "0.4.0"
 
 namespace tf {
 
@@ -81,6 +81,14 @@ constexpr int8_t kWorldYSign = -1;
 constexpr uint8_t kAccelSmoothShift = 2;   ///< 저역 통과 (새 값 1/4씩 반영)
 constexpr int kAccelDeadband = 4;          ///< 걸러진 기울기가 이만큼(Q8 g, 약 0.9°) 넘게 바뀔 때만 반영 — 센서 잡음이 물을 계속 흔들지 않게
 constexpr int kCalibReads = 32;            ///< 보정 때 평균 낼 읽기 수
+
+// ── 데모 (MPU-6050이 없을 때) ───────────────────────────────────
+// 센서가 없으면 가상 중력을 x·y 모든 방향으로 무작위로 바꿔 물을 출렁이게 한다:
+// 무작위 시간마다 새 방향(0~360°)과 세기(kDemoMinG~1g)를 고르고, 지금 중력을 그쪽으로 부드럽게 따라가게 한다.
+constexpr float kDemoMinG = 0.5f;          ///< 무작위 중력 세기 (최소, g)
+constexpr uint32_t kDemoHoldMinMs = 1000;  ///< 목표를 바꾸는 간격 (최소)
+constexpr uint32_t kDemoHoldMaxMs = 5000;  ///< 목표를 바꾸는 간격 (최대)
+constexpr float kDemoFollow = 0.08f;       ///< 프레임마다 목표로 다가가는 비율 (클수록 급하게 바뀐다)
 
 }  // namespace tf
 
