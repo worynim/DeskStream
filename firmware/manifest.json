@@ -925,7 +925,7 @@
     {
       "id": "Tilt_Fluid",
       "name": "기울기 유체",
-      "version": "0.4.0",
+      "version": "0.4.1",
       "icon": "💧",
       "order": 19,
       "description": "MPU-6050으로 기울기를 읽어 화면 4개를 긴 수조처럼 쓰는 알갱이 유체 시뮬레이션. 물(FLIP 압력 계산으로 출렁임)·모래·꿀 세 가지 모드",
@@ -940,9 +940,9 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-11T00:33:08.480Z",
+      "exportedAt": "2026-12-12T01:11:23.749Z",
       "sourcePath": "Tilt_Fluid",
-      "sourceCommit": "e02a09426549a2a71c20c85b0bdf75ddfdd9f56f",
+      "sourceCommit": "22652427ae3096917b772f2cea62945fa5ef1522",
       "images": [
         {
           "offset": "0x0",
@@ -965,8 +965,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Tilt_Fluid/Tilt_Fluid.ino.bin",
-          "size": 452640,
-          "sha256": "36283aba55cf247490b275571709fe693a3125351b181f734ff5152405156e27"
+          "size": 452608,
+          "sha256": "48ab7cb791075f8b6e6d2196d1b2a465c580df5ae7073d028b1ce6afa3a12182"
         }
       ]
     },

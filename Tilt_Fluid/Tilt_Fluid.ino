@@ -93,9 +93,12 @@ static bool takeAnyFlag() {
     return any;
 }
 
-/** 활동 — 꺼진 화면이면 켜고 true (그 입력은 동작시키지 않는다) */
-static bool wakeScreen() {
-    if (!screenSleep.touch(millis())) return false;
+/**
+ * 활동 — 꺼진 화면이면 켜고 true (그 입력은 동작시키지 않는다)
+ * @param now loop()의 프레임 시각. tick(now)보다 늦은 millis()를 넣으면 경과 시간이 음수(→ 큰 값)가 되어 화면이 바로 꺼진다
+ */
+static bool wakeScreen(uint32_t now) {
+    if (!screenSleep.touch(now)) return false;
     display.setPower(true);
     return true;
 }
@@ -155,7 +158,7 @@ static void readAccel(uint32_t now) {
         const int32_t d = filtQ8[i] - accelQ8[i];
         if (d > kAccelDeadband || d < -kAccelDeadband) {   // 작은 떨림은 무시
             accelQ8[i] = filtQ8[i];
-            wakeScreen();   // 기울이면 활동
+            wakeScreen(now);   // 기울이면 활동
         }
     }
 }
@@ -242,14 +245,14 @@ static void render(uint32_t now) {
 // ---------------------------------------------------------------- 입력
 static void beep() { buzzer.beep(30, 3000); }
 
-static void handleInput() {
+static void handleInput(uint32_t now) {
     if (!screenSleep.isOn()) {
-        if (takeAnyFlag()) wakeScreen();   // 첫 누름은 깨우기만
+        if (takeAnyFlag()) wakeScreen(now);   // 첫 누름은 깨우기만
         return;
     }
     bool any = false;
     for (uint8_t i = 0; i < ds::kNumButtons; i++) any |= shortFlag[i] || longFlag[i];
-    if (any) screenSleep.touch(millis());
+    if (any) screenSleep.touch(now);
 
     if (takeFlag(longFlag, 3)) {
         shortFlag[3] = false;
@@ -333,7 +336,7 @@ void loop() {
     }
     lastFrame = ((uint32_t)(now - lastFrame) > 3 * kFrameMs) ? now : lastFrame + kFrameMs;
 
-    handleInput();
+    handleInput(now);
     readAccel(now);
     if (screenSleep.tick(now)) display.setPower(false);
 

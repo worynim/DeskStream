@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 
-#define TILT_FLUID_VERSION "0.4.0"
+#define TILT_FLUID_VERSION "0.4.1"
 
 namespace tf {
 
