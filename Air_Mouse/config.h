@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define AIR_MOUSE_VERSION "0.6.2"
+#define AIR_MOUSE_VERSION "0.7.1"
 #define AM_BLE_NAME "DS Air Mouse"
 
 namespace am {
@@ -29,7 +29,11 @@ constexpr uint32_t kDelayMs = 50;
 constexpr uint32_t kFreezeMs = 150;
 
 // ── 움직임 → 커서 ─────────────────────────────────────────────
-constexpr float kDeadzoneDps = 1.0f;         ///< 이보다 느린 회전(°/s)은 손떨림으로 보고 뺀다 (부드럽게 빼서 끊김 없게)
+// 데드존 (0.6.3): 멈춰 있을 때만 손떨림을 막는다. 회전 속도(요·피치 합친 크기)가 kDeadzoneDps를 넘으면 움직이기 시작하고,
+// 그때부터는 아무것도 깎지 않고 다 보낸다. kDeadzoneDps 아래가 kStillMs 이어지면 다시 멈춤.
+// (0.6.2까지는 축마다 늘 1°/s를 빼서, 느리게 돌아오는 움직임이 더 많이 깎여 가운데가 어긋났다)
+constexpr float kDeadzoneDps = 1.0f;         ///< 멈춤 → 움직임 시작 문턱 (°/s)
+constexpr uint32_t kStillMs = 200;           ///< 문턱 아래가 이만큼 이어지면 다시 멈춤
 constexpr float kBaseGainPxPerDeg = 12.0f;   ///< 속도 5단계, 가속 끔일 때 1° = 12px
 constexpr float kGainStep = 1.25f;           ///< 속도 1~10: 1단계마다 배율
 constexpr float kGainStepHigh = 1.15f;       ///< 속도 11~20: 1단계마다 배율 (완만하게 — 20단계 ≈ 1° = 148px)
@@ -44,14 +48,24 @@ constexpr float kGravityTrustG = 0.15f;      ///< 가속도 크기가 1g에서 �
 // ── 가만히 있음 (책상에 내려놓음) · 자이로 바이어스 따라가기 ─────
 constexpr float kRestDps = 1.5f;             ///< 각속도 크기가 이보다 작고
 constexpr float kRestAccelG = 0.02f;         ///< 가속도 변화가 이보다 작은 상태가
-constexpr uint32_t kRestMs = 800;            ///< 이만큼 이어지면 가만히 있음 → 커서 멈춤, 바이어스 갱신
-constexpr float kBiasBlend = 0.01f;          ///< 가만히 있을 때 샘플마다 바이어스를 따라가는 비율
+constexpr uint32_t kRestMs = 800;            ///< 이만큼 이어지면 가만히 있음 → 아무것도 보내지 않음
+constexpr float kBiasBlend = 0.01f;          ///< 바이어스를 배울 때 샘플마다 따라가는 비율
+// 0.7.1: 손에 들고 천천히 돌리는 것을 바이어스로 배워(0.01 → 0.38°/s) 좌우가 1분에 20°쯤 흘렀다.
+// 바이어스는 남은 회전이 이보다 작고(책상 위처럼 정말 가만히) 그 상태가 kBiasLearnMs 이어질 때만 배운다.
+constexpr float kBiasLearnDps = 0.4f;
+constexpr uint32_t kBiasLearnMs = 2000;
 
-// ── 커서 위치 추정 ─────────────────────────────────────────────
-// 커서는 이동량(상대 리포트)으로 움직이고, 장치는 바탕화면(왼쪽·오른쪽 모니터 두 직사각형) 위 커서 위치를 추정한다.
-// 커서가 갈 수 없는 곳(모니터 밖, 높이가 다른 모니터의 빈 곳)으로 가는 이동은 보내지 않고 추정 위치에만 쌓아 두었다가
-// (제한 없음) 되돌아올 때 넘친 만큼 지난 뒤부터 다시 보낸다 — 손 방향과 커서가 어긋나지 않게.
-// 화면 3(가운데로)은 절대 좌표 리포트로 주 모니터 가운데에 보내고 추정 위치도 거기로 맞춘다.
+// ── 각도 = 위치 (0.7.0) ───────────────────────────────────────
+// 앞(롤) 축이 가리키는 방향의 요·피치로 커서 위치를 정한다. 피치는 중력 기준 절대 각도, 요는 위 축 둘레 회전을 적분
+// (나침반이 없어 화면 3으로 기준을 다시 잡는다). 주 모니터 위에서는 절대 좌표 리포트로, 다른 모니터 쪽과 드래그는
+// 이동량(상대 리포트)으로 보낸다. 1° = SPEED 단계 픽셀(kBaseGainPxPerDeg…) × SCALE(맥 픽셀).
+constexpr float kAimMinCutoffHz = 1.0f;   ///< 1€ 필터: 멈춰 있을 때 차단 주파수 (작을수록 떨림이 줄고 느려진다)
+constexpr float kAimBeta = 0.02f;         ///< 1€ 필터: 빠를수록 차단 주파수를 올리는 정도 (클수록 빠른 움직임이 덜 늦다)
+constexpr float kAimDCutoffHz = 1.0f;     ///< 1€ 필터: 속도 추정 차단 주파수
+constexpr uint32_t kAimLogMs = 500;       ///< [AIM] 로그 간격 (바뀌었을 때만)
+constexpr int kMaxReportsPerTick = 2;     ///< 10ms마다 보내는 이동량 보고 수
+
+// ── 모니터 ─────────────────────────────────────────────────────
 struct MonitorPreset {
     const char* name;   ///< 설정 화면 표시 (세로 64px 폭에 맞게 짧게)
     uint16_t w, h;      ///< 해상도 (맥은 논리 해상도). 0이면 모니터 없음
@@ -68,8 +82,11 @@ constexpr uint8_t kMonLeftDefault = 0;    ///< NONE
 constexpr uint8_t kMonRightDefault = 1;   ///< FHD
 constexpr uint8_t kMainDefault = 1;       ///< 주 모니터(맥: 메뉴 막대가 있는 쪽) 0 왼쪽 / 1 오른쪽
 constexpr uint8_t kAlignDefault = (uint8_t)MonAlign::Mid;
-constexpr uint16_t kAbsCenter = 16384;   ///< 절대 좌표 리포트(0~32767)의 가운데
-constexpr int kMaxReportsPerTick = 4;     ///< 한 번에 큰 이동(모니터 넘어가기)은 리포트 여러 개로 나눠 이만큼씩 보낸다
+// 배율 (0.6.4): 맥은 가속을 꺼도 "이동 속도" 설정만큼 이동 1카운트를 1픽셀보다 크게(또는 작게) 옮긴다.
+// 다른 모니터 쪽·드래그 이동량과 각도 → 픽셀 게인에 쓴다.
+// 설정 SCALE → MEAS로 잰다: 주 모니터 맨 위에 붙인 뒤(넘어가도 됨) 천천히 내려 맨 아래에 닿을 때까지 보낸 카운트.
+constexpr float kScaleDefault = 1.0f;   ///< 픽셀/카운트
+constexpr float kScaleMin = 0.3f, kScaleMax = 5.0f;   ///< 잰 값이 이 밖이면 실패로 본다
 
 // ── 센서 (MPU-6050, HW I2C 0x68) ──────────────────────────────
 constexpr uint8_t kMpuAddr = 0x68;

@@ -18,12 +18,7 @@ Vec3 normalize(Vec3 a, Vec3 fallback) {
 
 
 float speedToPx(float dps, uint8_t speed, uint8_t accel) {
-    const float mag = fabsf(dps);
-    // 부드러운 데드존: 0~2dz 구간에서 0부터 서서히 따라붙는다 (dz에서 끊기는 계단이 없다)
-    float v;
-    if (mag <= kDeadzoneDps) v = 0;
-    else if (mag < 2 * kDeadzoneDps) v = (mag - kDeadzoneDps) * (mag - kDeadzoneDps) / kDeadzoneDps;
-    else v = mag - kDeadzoneDps;
+    const float v = fabsf(dps);
     if (speed < kSpeedMin) speed = kSpeedMin;
     if (speed > kSpeedMax) speed = kSpeedMax;
     const uint8_t nAccel = sizeof(kAccelLevels) / sizeof(kAccelLevels[0]);
@@ -60,7 +55,10 @@ Vec3 RestTracker::update(Vec3 rawDps, Vec3 accelG, uint32_t nowMs) {
     if (calm && !_calm) _calmSince = nowMs;
     _calm = calm;
     _resting = calm && (uint32_t)(nowMs - _calmSince) >= kRestMs;
-    if (_resting) _bias = _bias + (rawDps - _bias) * kBiasBlend;
+    const bool still = calm && length(g) < kBiasLearnDps;
+    if (still && !_still) _stillSince = nowMs;
+    _still = still;
+    if (still && (uint32_t)(nowMs - _stillSince) >= kBiasLearnMs) _bias = _bias + (rawDps - _bias) * kBiasBlend;
     return g;
 }
 
@@ -129,110 +127,158 @@ void Pointer::sample(Vec3 rawGyroDps, Vec3 accelG, uint32_t nowMs, float dt, con
     // 피치: 오른쪽 축을 오른손 법칙으로 돌면 앞이 들린다 → 커서 위(y 감소)
     _yaw = dot(w, up);
     _pitch = dot(w, _right);
-    if (paused || _rest.resting()) return;
+    // 데드존: 멈춰 있을 때 문턱 아래 떨림만 버린다. 움직이기 시작하면 멈출 때까지 깎지 않는다 (나간 만큼 돌아오게)
+    const float mag = sqrtf(_yaw * _yaw + _pitch * _pitch);
+    if (mag >= kDeadzoneDps) {
+        _moving = true;
+        _quietSince = nowMs;
+    } else if (_moving && (uint32_t)(nowMs - _quietSince) >= kStillMs) {
+        _moving = false;
+    }
     const float dx = -speedToPx(_yaw, s.speed, s.accel) * dt;
     const float dy = -speedToPx(_pitch, s.speed, s.accel) * dt;
+    if (paused || _rest.resting() || !_moving) return;
     _guard.push(dx, dy, nowMs);
 }
 
-// ---------------------------------------------------------------- CursorEstimate
-static long clampl(long v, long lo, long hi) { return v < lo ? lo : v > hi ? hi : v; }
+// ---------------------------------------------------------------- OneEuro
+static float alphaFor(float cutoffHz, float dt) {
+    const float tau = 1.0f / (6.2831853f * cutoffHz);
+    return 1.0f / (1.0f + tau / dt);
+}
 
-void CursorEstimate::setLayout(int lw, int lh, int rw, int rh, MonAlign align, uint8_t mainIdx) {
-    const bool hasL = lw > 0 && lh > 0, hasR = rw > 0 && rh > 0;
-    if (!hasL && !hasR) {   // 둘 다 없으면 FHD 한 대로 본다
-        lw = 1920;
-        lh = 1080;
+void OneEuro::reset(float v) {
+    _x = v;
+    _dx = 0;
+    _have = true;
+}
+
+float OneEuro::filter(float x, float dt) {
+    if (!_have || dt <= 0) {
+        reset(x);
+        return x;
     }
-    _n = 0;
-    long x = 0;
-    if (hasL || !hasR) {
-        _mon[_n++] = {x, 0, lw, lh};
-        x += lw;
-    }
-    if (hasR) _mon[_n++] = {x, 0, rw, rh};
-    long maxH = 0;
-    for (int i = 0; i < _n; i++) maxH = _mon[i].h > maxH ? _mon[i].h : maxH;
+    const float dx = (x - _x) / dt;
+    _dx += alphaFor(kAimDCutoffHz, dt) * (dx - _dx);
+    const float cutoff = kAimMinCutoffHz + kAimBeta * fabsf(_dx);
+    _x += alphaFor(cutoff, dt) * (x - _x);
+    return _x;
+}
+
+// ---------------------------------------------------------------- Aim
+void Aim::sample(float yawRateDps, float pitchDeg, float dt, uint32_t nowMs, bool resting) {
+    (void)resting;   // 0.7.1: 가만히 있어도 더한다 — 아주 느린 회전을 잃지 않게 (바이어스는 뺀 값)
+    _yaw += yawRateDps * dt;
+    const float y = _fy.filter(_yaw, dt), p = _fp.filter(pitchDeg, dt);
+    _pitch = p;
+    _h[(_head + _n) % kHist] = {nowMs, y, p};
+    if (_n < kHist) _n++;
+    else _head = (_head + 1) % kHist;
+}
+
+bool Aim::delayed(uint32_t t, float& y, float& p) const {
+    if (!_n) return false;
+    // t 이전 가장 최근 값 (없으면 가장 오래된 값)
+    int best = _head;
     for (int i = 0; i < _n; i++) {
-        const long gap = maxH - _mon[i].h;
-        _mon[i].y = align == MonAlign::Top ? 0 : align == MonAlign::Mid ? gap / 2 : gap;
+        const H& h = _h[(_head + i) % kHist];
+        if ((int32_t)(h.t - t) <= 0) best = (_head + i) % kHist;
     }
-    _main = (_n == 2 && mainIdx == 1) ? 1 : 0;   // 고른 쪽이 없으면 남은 한 대
-    center();
-}
-
-void CursorEstimate::center() {
-    const MonRect& m = _mon[_main];
-    _x = _sx = m.x + m.w / 2;
-    _y = _sy = m.y + m.h / 2;
-    _wpN = _wpI = 0;
-}
-
-int CursorEstimate::monitorAt(long px, long py) const {
-    for (int i = 0; i < _n; i++)
-        if (_mon[i].contains(px, py)) return i;
-    return -1;
-}
-
-// 가로는 바탕화면 안으로 잘라 그 아래 모니터를 고르고, 세로는 그 모니터 안으로 자른다
-void CursorEstimate::project(long px, long py, long& ox, long& oy) const {
-    const MonRect& last = _mon[_n - 1];
-    ox = clampl(px, 0, last.x + last.w - 1);
-    int i = 0;
-    while (i < _n - 1 && ox >= _mon[i].x + _mon[i].w) i++;
-    oy = clampl(py, _mon[i].y, _mon[i].y + _mon[i].h - 1);
-}
-
-void CursorEstimate::move(int dx, int dy) {
-    _x += dx;   // 화면 밖으로도 제한 없이 따라간다
-    _y += dy;
-    long tx, ty;
-    project(_x, _y, tx, ty);
-    plan(tx, ty);
-}
-
-// 지금 커서 위치에서 (tx, ty)까지 가는 길. 다른 모니터로 넘어가면 세로로 겹치는 구간으로 먼저 옮긴 뒤 가로로 넘어간다
-void CursorEstimate::plan(long tx, long ty) {
-    _wpN = _wpI = 0;
-    if (tx == _sx && ty == _sy) return;
-    const int from = monitorAt(_sx, _sy), to = monitorAt(tx, ty);
-    if (from >= 0 && to >= 0 && from != to) {
-        const MonRect &a = _mon[from], &b = _mon[to];
-        const long lo = a.y > b.y ? a.y : b.y;
-        const long hi = (a.y + a.h < b.y + b.h ? a.y + a.h : b.y + b.h) - 1;
-        if (lo <= hi) {
-            const long cy = clampl(_sy, lo, hi);
-            if (cy != _sy) {
-                _wpX[_wpN] = _sx;
-                _wpY[_wpN++] = cy;
-            }
-            if (tx != _sx) {
-                _wpX[_wpN] = tx;
-                _wpY[_wpN++] = cy;
-            }
-        }
-    }
-    _wpX[_wpN] = tx;
-    _wpY[_wpN++] = ty;
-}
-
-bool CursorEstimate::peek(int8_t& dx, int8_t& dy) {
-    while (_wpI < _wpN && _sx == _wpX[_wpI] && _sy == _wpY[_wpI]) _wpI++;
-    if (_wpI >= _wpN) return false;
-    dx = (int8_t)clampl(_wpX[_wpI] - _sx, -127, 127);
-    dy = (int8_t)clampl(_wpY[_wpI] - _sy, -127, 127);
+    y = _h[best].y;
+    p = _h[best].p;
     return true;
 }
 
-void CursorEstimate::commit(int8_t dx, int8_t dy) {
-    _sx += dx;
-    _sy += dy;
+void Aim::center() {
+    const int last = (_head + _n - 1 + kHist) % kHist;
+    if (_n) {
+        _y0 = _h[last].y;
+        _p0 = _h[last].p;
+    }
+    _frozen = false;
 }
 
-bool CursorEstimate::next(int8_t& dx, int8_t& dy) {
-    if (!peek(dx, dy)) return false;
-    commit(dx, dy);
+void Aim::buttonEdge(uint32_t nowMs) {
+    float y, p;
+    if (!delayed(nowMs - kDelayMs, y, p)) return;
+    if (!_frozen || (int32_t)(nowMs - _freezeUntil) >= 0) {   // 이미 멈춰 있으면 처음 값을 그대로 쓴다
+        _frY = y;
+        _frP = p;
+    }
+    _frozen = true;
+    _freezeUntil = nowMs + kFreezeMs;
+}
+
+bool Aim::offset(uint32_t nowMs, float& yawDeg, float& pitchDeg) const {
+    float y, p;
+    if (_frozen && (int32_t)(nowMs - _freezeUntil) < 0) {
+        y = _frY;
+        p = _frP;
+    } else if (!delayed(nowMs - kDelayMs, y, p)) {
+        return false;
+    }
+    yawDeg = y - _y0;
+    pitchDeg = p - _p0;
     return true;
+}
+
+// ---------------------------------------------------------------- AimOutput
+static float clampf(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+void AimOutput::setDesk(int mw, int mh, int ox, int oy, int ow, int oh) {
+    _mw = mw > 0 ? mw : 1920;
+    _mh = mh > 0 ? mh : 1080;
+    _ox = ox;
+    _oy = oy;
+    _ow = ow;
+    _oh = oh;
+    _rel = false;
+    _haveAbs = false;
+}
+
+bool AimOutput::plan(float tx, float ty, bool drag, Out& o) const {
+    const bool otherLeft = _ow > 0 && _ox < 0, otherRight = _ow > 0 && _ox >= _mw;
+    const bool toOther = (tx < 0 && otherLeft) || (tx >= _mw && otherRight);
+    if (!toOther && !drag) {
+        o.abs = true;
+        o.px = clampf(tx, 0, _mw - 1);
+        o.py = clampf(ty, 0, _mh - 1);
+        o.ax = (uint16_t)lroundf(o.px * 32767.0f / (_mw - 1));
+        o.ay = (uint16_t)lroundf(o.py * 32767.0f / (_mh - 1));
+        o.dx = o.dy = 0;
+        return !_haveAbs || _rel || o.ax != _lastAx || o.ay != _lastAy;
+    }
+    // 이동량으로: 목표를 그 모니터 안으로 자르고 마지막 위치에서부터
+    const float gx = toOther ? clampf(tx, _ox, _ox + _ow - 1) : clampf(tx, 0, _mw - 1);
+    const float gy = toOther ? clampf(ty, _oy, _oy + _oh - 1) : clampf(ty, 0, _mh - 1);
+    const float fromX = _px, fromY = _py;
+    const long cx = lroundf((gx - fromX) / _scale), cy = lroundf((gy - fromY) / _scale);
+    o.abs = false;
+    o.dx = (int8_t)(cx > 127 ? 127 : cx < -127 ? -127 : cx);
+    o.dy = (int8_t)(cy > 127 ? 127 : cy < -127 ? -127 : cy);
+    o.px = fromX + o.dx * _scale;
+    o.py = fromY + o.dy * _scale;
+    o.ax = o.ay = 0;
+    return o.dx || o.dy;
+}
+
+void AimOutput::commit(const Out& o) {
+    if (o.abs) {
+        _lastAx = o.ax;
+        _lastAy = o.ay;
+        _haveAbs = true;
+    }
+    _rel = !o.abs;
+    _px = o.px;
+    _py = o.py;
+}
+
+// ---------------------------------------------------------------- 배율
+float scaleFromMeasure(int heightPx, long counts) {
+    if (counts < 0) counts = -counts;
+    if (counts == 0) return 0;
+    const float s = (float)heightPx / counts;
+    return s >= kScaleMin && s <= kScaleMax ? s : 0;
 }
 
 }  // namespace am

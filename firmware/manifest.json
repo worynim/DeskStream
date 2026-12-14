@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T19:02:41.001Z",
+  "generatedAt": "2026-12-14T17:01:07.838Z",
   "chip": "ESP32-C3",
   "board": "DeskStream (ESP32-C3 SuperMini · 4× OLED)",
   "flashDefaults": {
@@ -685,14 +685,14 @@
     {
       "id": "Air_Mouse",
       "name": "에어 마우스",
-      "version": "0.6.2",
+      "version": "0.7.1",
       "icon": "🖱️",
       "order": 14,
-      "description": "보드를 손에 쥐고 흔들어 PC 커서를 움직이는 블루투스 마우스. MPU-6050 자이로로 손 회전을 읽고, 중력을 추적해 비틀어 쥐어도 좌우가 수평. 클릭할 때 커서가 흔들리지 않게 막고, 내려놓으면 멈춘다",
-      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. PC·폰 블루투스에서 \"DS Air Mouse\"를 연결하세요. 화면 1: 왼쪽 클릭(누른 채 움직이면 드래그), 화면 2: 오른쪽 클릭, 화면 3: 커서 가운데로, 화면 4: 설정(속도·가속·왼쪽·오른쪽 모니터 해상도·주 모니터·정렬). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정은 NVS(airmouse)에 저장됩니다. 0.6.0 이하에서 올리면 PC·폰에서 예전 \"DS Air Mouse\"를 지우고 다시 페어링하세요.",
+      "description": "보드를 손에 쥐고 가리키는 곳으로 PC 커서를 옮기는 블루투스 마우스. MPU-6050으로 앞쪽이 가리키는 방향(요·피치)을 읽어 커서 위치를 바로 정하므로 오차가 쌓이지 않는다. 비틀어 쥐어도 좌우가 수평, 클릭할 때 흔들림을 막고, 내려놓으면 멈춘다",
+      "note": "MPU-6050(0x68)을 화면 1·2와 같은 HW I2C(SDA 5, SCL 6)에 연결해야 합니다. PC·폰 블루투스에서 \"DS Air Mouse\"를 연결하세요. 화면 1: 왼쪽 클릭(누른 채 움직이면 드래그), 화면 2: 오른쪽 클릭, 화면 3: 지금 가리키는 방향을 주 모니터 가운데로, 화면 4: 설정(속도·왼쪽·오른쪽 모니터 해상도·주 모니터·정렬·SCALE). 켤 때 약 1초 가만히 두세요(자이로 맞추기). 설정은 NVS(airmouse)에 저장됩니다. 0.6.0 이하에서 올리면 PC·폰에서 예전 \"DS Air Mouse\"를 지우고 다시 페어링하세요.",
       "nameEn": "Air Mouse",
-      "descriptionEn": "A Bluetooth mouse you wave in the air: an MPU-6050 gyro reads your hand's rotation, gravity tracking keeps left-right level even when you hold it twisted, clicks don't jiggle the cursor, and it stops when you put it down",
-      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Pair \"DS Air Mouse\" in your PC or phone Bluetooth settings. Screen 1: left click (hold and move to drag), screen 2: right click, screen 3: center the cursor, screen 4: settings (speed, acceleration, left/right monitor resolution, main monitor, alignment). Keep it still for about 1 s at power-on (gyro calibration). Settings are stored in NVS (airmouse). When upgrading from 0.6.0 or earlier, remove the old \"DS Air Mouse\" on the PC/phone and pair again.",
+      "descriptionEn": "A Bluetooth mouse you point with: an MPU-6050 reads where the front of the board points (yaw and pitch) and puts the cursor there, so errors do not add up. Left-right stays level even when you hold it twisted, clicks don't jiggle the cursor, and it stops when you put it down",
+      "noteEn": "Requires an MPU-6050 (0x68) on the same HW I2C bus as screens 1–2 (SDA 5, SCL 6). Pair \"DS Air Mouse\" in your PC or phone Bluetooth settings. Screen 1: left click (hold and move to drag), screen 2: right click, screen 3: make the current direction the center of the main monitor, screen 4: settings (speed, left/right monitor resolution, main monitor, alignment, SCALE). Keep it still for about 1 s at power-on (gyro calibration). Settings are stored in NVS (airmouse). When upgrading from 0.6.0 or earlier, remove the old \"DS Air Mouse\" on the PC/phone and pair again.",
       "fqbn": "esp32:esp32:makergo_c3_supermini:CDCOnBoot=default,CPUFreq=160,PartitionScheme=huge_app",
       "partitionScheme": "huge_app",
       "flash": {
@@ -700,7 +700,7 @@
         "freq": "80m",
         "size": "4MB"
       },
-      "exportedAt": "2026-12-10T17:34:59.760Z",
+      "exportedAt": "2026-12-14T17:01:00.578Z",
       "sourcePath": "Air_Mouse",
       "sourceCommit": null,
       "images": [
@@ -725,8 +725,8 @@
         {
           "offset": "0x10000",
           "path": "firmware/Air_Mouse/Air_Mouse.ino.bin",
-          "size": 734688,
-          "sha256": "37770d71b4acfaf1f6deda0fe3cb386e9b49682d7cec8e2466de0456009cf2d3"
+          "size": 740736,
+          "sha256": "a9796b2ba620d78d5ffc5c65decadad369a67c33e7bdac3d88123506f1df1e9d"
         }
       ]
     },

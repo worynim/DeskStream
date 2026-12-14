@@ -7,7 +7,7 @@
  *   2. 중력 방향을 자이로로 돌리고 가속도로 천천히 맞춘다 → 위쪽(up).
  *   3. 좌우 = 위쪽 축을 도는 회전(요), 위아래 = 오른쪽 축(앞 × 위)을 도는 회전(피치).
  *      쥔 손을 비틀어도(롤) 좌우가 늘 수평으로 움직인다.
- *   4. 데드존·속도·가속을 거쳐 픽셀로 바꾼다.
+ *   4. 데드존(멈춰 있을 때만)·속도·가속을 거쳐 픽셀로 바꾼다.
  *   5. 지연 버퍼(kDelayMs)에 넣고, 오래된 것만 내보낸다. 버튼이 눌리거나 떼지면 버퍼를 버리고 kFreezeMs 멈춘다.
  *   6. 리포트마다 정수 픽셀(-127~127)을 꺼내고 소수점 나머지는 다음에 더한다.
  */
@@ -37,7 +37,7 @@ Vec3 normalize(Vec3 a, Vec3 fallback);
  */
 constexpr Vec3 kForwardAxis = {-1, 0, 0};
 
-/** 속도 단계·가속 단계 → 회전 속도(°/s)를 픽셀/초로 (부호 유지, 데드존 포함) */
+/** 속도 단계·가속 단계 → 회전 속도(°/s)를 픽셀/초로 (부호 유지, 데드존 없음 — 데드존은 Pointer가 한다) */
 float speedToPx(float dps, uint8_t speed, uint8_t accel);
 
 /** 중력(위쪽) 방향 추정 — 센서 축 */
@@ -65,8 +65,8 @@ private:
     Vec3 _bias = {0, 0, 0};
     Vec3 _lastAccel = {0, 0, 1};
     bool _haveAccel = false;
-    bool _calm = false;
-    uint32_t _calmSince = 0;
+    bool _calm = false, _still = false;
+    uint32_t _calmSince = 0, _stillSince = 0;
     bool _resting = false;
 };
 
@@ -114,6 +114,7 @@ public:
     Vec3 up() const { return _grav.up(); }
     float lastYawDps() const { return _yaw; }
     float lastPitchDps() const { return _pitch; }
+    bool moving() const { return _moving; }
 
 private:
     GravityTracker _grav;
@@ -121,53 +122,82 @@ private:
     ClickGuard _guard;
     Vec3 _right = {0, 1, 0};
     float _yaw = 0, _pitch = 0;
+    bool _moving = false;
+    uint32_t _quietSince = 0;
 };
 
-/** 모니터 한 대 (바탕화면 좌표) */
-struct MonRect {
-    long x, y, w, h;
-    bool contains(long px, long py) const { return px >= x && px < x + w && py >= y && py < y + h; }
+/** 1€ 필터 (Casiez 2012): 느릴 때는 떨림을 강하게, 빠를 때는 지연을 적게 */
+class OneEuro {
+public:
+    void reset(float v);
+    float filter(float x, float dt);
+
+private:
+    bool _have = false;
+    float _x = 0, _dx = 0;
 };
 
 /**
- * 커서 위치 추정: 바탕화면(왼쪽·오른쪽 모니터, 가로로 나란히) 위 커서 위치를 들고, 보낼 이동량을 정한다.
- * 손이 가리키는 위치(추정 위치)는 제한 없이 따라가고, 커서는 그 아래(가로 위치가 같은) 모니터 안으로 자른 점으로 보낸다.
- * 다른 모니터로 넘어갈 때는 두 모니터가 세로로 겹치는 구간에서 가로로 넘어가게 나눠 보낸다 (맥은 그 구간에서만 넘어간다).
+ * @brief 각도 = 위치: 요·피치를 걸러 기준(화면 3)에서 몇 도 돌았는지 준다
+ * @details kDelayMs 늦게 내보내고, 버튼을 누르거나 떼면 누르기 전 값으로 kFreezeMs 동안 고정한다 (클릭 흔들림).
+ *          요는 늘 더한다 (바이어스를 뺀 각속도).
  */
-class CursorEstimate {
+class Aim {
 public:
-    /** 왼쪽·오른쪽 모니터 크기(w·h 0이면 없음), 세로 정렬, 주 모니터(0 왼쪽 / 1 오른쪽). 추정 위치는 주 모니터 가운데로 */
-    void setLayout(int lw, int lh, int rw, int rh, MonAlign align, uint8_t mainIdx);
-    /** 주 모니터 가운데로 (커서를 절대 좌표로 거기에 보냈을 때) */
+    void sample(float yawRateDps, float pitchDeg, float dt, uint32_t nowMs, bool resting);
     void center();
-    /** 이동을 더하고 커서가 갈 위치를 다시 정한다 */
-    void move(int dx, int dy);
-    /** 다음에 보낼 이동 한 리포트(축마다 ±127). 없으면 false. 보낸 뒤 commit()으로 확정한다 (보내기 실패면 다시 peek) */
-    bool peek(int8_t& dx, int8_t& dy);
-    void commit(int8_t dx, int8_t dy);
-    /** peek + commit */
-    bool next(int8_t& dx, int8_t& dy);
-
-    long x() const { return _x; }          ///< 추정 위치 (손이 가리키는 곳)
-    long y() const { return _y; }
-    long cursorX() const { return _sx; }   ///< 커서에 보낸 위치
-    long cursorY() const { return _sy; }
-    int monitorCount() const { return _n; }
-    const MonRect& monitor(int i) const { return _mon[i]; }
+    void buttonEdge(uint32_t nowMs);
+    /** 기준에서 돈 각도(°). 아직 값이 없으면 false */
+    bool offset(uint32_t nowMs, float& yawDeg, float& pitchDeg) const;
+    float yaw() const { return _yaw; }
+    float pitch() const { return _pitch; }
 
 private:
-    int monitorAt(long px, long py) const;   ///< 이 점이 있는 모니터, 없으면 -1
-    void project(long px, long py, long& ox, long& oy) const;
-    void plan(long tx, long ty);
-
-    MonRect _mon[2] = {{0, 0, 1920, 1080}, {0, 0, 0, 0}};
-    int _n = 1, _main = 0;
-    long _x = 960, _y = 540;     // 추정 위치
-    long _sx = 960, _sy = 540;   // 커서에 보낸 위치
-    long _wpX[3] = {}, _wpY[3] = {};
-    int _wpN = 0, _wpI = 0;
+    bool delayed(uint32_t t, float& y, float& p) const;
+    static constexpr int kHist = 48;   // 200Hz × 240ms
+    struct H { uint32_t t; float y, p; };
+    H _h[kHist];
+    int _n = 0, _head = 0;
+    OneEuro _fy, _fp;
+    float _yaw = 0, _pitch = 0, _y0 = 0, _p0 = 0;
+    uint32_t _freezeUntil = 0;
+    bool _frozen = false;
+    float _frY = 0, _frP = 0;
 };
 
+/**
+ * @brief 목표 위치(px, 주 모니터 왼쪽 위가 0) → 절대 리포트(주 모니터) 또는 상대 리포트(다른 모니터)
+ * @details 다른 모니터가 없는 쪽으로 나가면 주 모니터 끝에 붙인다. 다른 모니터 쪽은 마지막 위치에서 시작해
+ *          목표까지 이동량(카운트 = px / scale)을 보내고, 주 모니터로 돌아오면 절대 좌표로 다시 정확히 맞춘다.
+ *          drag이면 주 모니터 위에서도 이동량으로 보낸다 — 절대 리포트에는 버튼이 없어 맥이 드래그로 보지 않는다.
+ */
+class AimOutput {
+public:
+    /** mw·mh 주 모니터, ox·oy·ow·oh 다른 모니터 (주 모니터 왼쪽 위 기준, ow = 0이면 없음) */
+    void setDesk(int mw, int mh, int ox, int oy, int ow, int oh);
+    void setScale(float pxPerCount) { _scale = pxPerCount; }
+    struct Out {
+        bool abs;
+        uint16_t ax, ay;   ///< abs: 0~32767
+        int8_t dx, dy;     ///< rel: 카운트
+        float px, py;      ///< 보낸 뒤 커서 위치(px)
+    };
+    /** 보낼 게 있으면 true. 보내는 데 성공하면 commit */
+    bool plan(float tx, float ty, bool drag, Out& o) const;
+    void commit(const Out& o);
+    void forget() { _haveAbs = false; }   ///< 다음에 절대 좌표를 꼭 보낸다
+    bool inRel() const { return _rel; }
+
+private:
+    int _mw = 1920, _mh = 1080, _ox = 0, _oy = 0, _ow = 0, _oh = 0;
+    float _scale = 1.0f;
+    bool _rel = false, _haveAbs = false;
+    uint16_t _lastAx = 0, _lastAy = 0;
+    float _px = 0, _py = 0;   // 커서 위치 추정 (px)
+};
+
+/** 배율 측정: 주 모니터 높이(px)를 지나는 데 보낸 카운트 → 픽셀/카운트. 범위 밖이면 0 */
+float scaleFromMeasure(int heightPx, long counts);
 }  // namespace am
 
 #endif
